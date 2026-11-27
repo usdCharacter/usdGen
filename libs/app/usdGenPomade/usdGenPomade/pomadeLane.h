@@ -11,7 +11,6 @@
 #include "usdGen/api/parkingWord.h"
 
 #include <atomic>
-#include <chrono>
 #include <cstdint>
 #include <memory>
 
@@ -59,20 +58,6 @@ public:
         usdGen::UsdGenUnparkAll(_word);
     }
     void Park(uint32_t seen) { usdGen::UsdGenParkWhileEqual(_word, seen); }
-    // False once `deadline` has passed.
-    bool ParkUntil(uint32_t seen,
-                   std::chrono::steady_clock::time_point deadline)
-    {
-        auto const now = std::chrono::steady_clock::now();
-        if (now >= deadline) {
-            return false;
-        }
-        auto const ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                            deadline - now).count() + 1;
-        usdGen::UsdGenParkWhileEqualFor(
-            _word, seen, uint32_t(ms > 0x7fffffff ? 0x7fffffff : ms));
-        return true;
-    }
 
 private:
     std::atomic<uint32_t> _word{0};

@@ -9,6 +9,7 @@
 #include "usdGenImaging/usdGenImagingSession.h"
 
 #include "usdGen/api/parkingWord.h"
+#include "usdGen/api/serialLane.h"
 
 #include "pxr/base/gf/matrix4d.h"
 #include "pxr/base/gf/vec2f.h"
@@ -3706,20 +3707,17 @@ struct PomadeCommitter::_Lane {
                                                 std::memory_order_acq_rel);
         }
     };
-    // Newest-wins handoffs; the worker parks on `wake`, reading it BEFORE
-    // it checks for work, so a Notify in between makes the park return.
+    explicit _Lane(PomadeCommitter *owner) : lane(&PomadeCommitter::_Pass, owner) {}
+    // Newest-wins handoffs; Notify kicks the serial lane, whose pass drains
+    // them. A kick during a pass runs another pass, so none is lost.
     usdGen::UsdGenNewestWins<Request> pending;
     usdGen::UsdGenAtomicRef<Paths> paths;
     usdGen::UsdGenAtomicRef<Built> ready;
     usdGen::UsdGenRef<Built> partial;  // UI thread: the layer in transfer
     usdGen::UsdGenNewestWins<Diagnostic> diagnostic;
-    std::atomic<uint32_t> wake{0};
+    usdGen::UsdGenSerialLane lane;
 
-    void Notify()
-    {
-        wake.fetch_add(1u, std::memory_order_seq_cst);
-        usdGen::UsdGenUnparkAll(wake);
-    }
+    void Notify() { lane.Kick(); }
 
     uint64_t ReadyVersion() const
     {
@@ -3744,20 +3742,16 @@ struct PomadeCommitter::_Lane {
 PomadeCommitter::PomadeCommitter(PomadeModel *model, PomadeCommitPaths paths)
     : _model(model)
     , _paths(std::move(paths))
-    , _lane(new _Lane())
+    , _lane(new _Lane(this))
 {
     _lane->PublishPaths(_paths);
-    // Every member is live before the lane starts (see the header).
-    _worker = std::thread(&PomadeCommitter::_WorkerLoop, this);
 }
 
 PomadeCommitter::~PomadeCommitter()
 {
+    // Stop, let a queued or running pass finish, then free.
     _stop.store(true, std::memory_order_seq_cst);
-    _lane->Notify();
-    if (_worker.joinable()) {
-        _worker.join();
-    }
+    _lane->lane.Drain();
     _lane.reset();
     usdGen::UsdGenEpochDrain();
 }
@@ -3889,7 +3883,7 @@ void
 PomadeCommitter::Detach()
 {
     // Published before the shelf is cleared: a build finishing now either
-    // sees the flag or has its layer cleared below (see _WorkerLoop).
+    // sees the flag or has its layer cleared below (see _RunPass).
     _detached.store(true);
     if (usdGen::UsdGenRef<_Lane::Built> const old =
             _lane->ready.Exchange(usdGen::UsdGenRef<_Lane::Built>())) {
@@ -3928,10 +3922,16 @@ PomadeCommitter::IsDetached() const
 }
 
 void
-PomadeCommitter::_WorkerLoop()
+PomadeCommitter::_Pass(void *committer) noexcept
 {
+    static_cast<PomadeCommitter *>(committer)->_RunPass();
+}
+
+void
+PomadeCommitter::_RunPass()
+{
+    // Builds until the mailbox is empty; the next Notify kicks a new pass.
     for (;;) {
-        uint32_t const seen = _lane->wake.load(std::memory_order_seq_cst);
         if (_stop.load(std::memory_order_seq_cst)) {
             return;
         }
@@ -3940,8 +3940,7 @@ PomadeCommitter::_WorkerLoop()
             request = _lane->pending.Take();
         }
         if (!request) {
-            usdGen::UsdGenParkWhileEqual(_lane->wake, seen);
-            continue;
+            return;
         }
         if (request->version <= _lane->ReadyVersion()) {
             continue;  // the shelf already carries it (or newer)
@@ -3955,7 +3954,7 @@ PomadeCommitter::_WorkerLoop()
         // Build from the newest published model state, with no stage.
         // Everything from here to the handover is wrapped: a throw in the
         // snapshot or the layer build must leave the previous live layer,
-        // the model and this thread alone (plan/17 §3.4).
+        // the model and this lane alone (plan/17 §3.4).
         SdfLayerRefPtr built;
         std::string err;
         bool builtOk = false;

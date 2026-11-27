@@ -7,6 +7,7 @@
 #include "usdGen/api/epoch.h"
 #include "usdGenSurface/maps/ptexMap.h"
 #include "usdGen/api/parkingWord.h"
+#include "usdGen/api/serialLane.h"
 
 #ifdef USDGEN_POMADE_HAS_CUDA
 #include "usdGenPomade/pomadeKernels.h"
@@ -25,7 +26,6 @@
 #include <filesystem>
 #include <map>
 #include <stdexcept>
-#include <thread>
 
 namespace usdGenPomade {
 
@@ -794,12 +794,13 @@ bool PomadeBakePtex(PomadeBakeInput const &input, std::string const &outPath,
 }
 
 // The lane's shared state. Requests, completions, swap notes and
-// diagnostics are newest-wins handoffs (usdGen::UsdGenNewestWins); the
-// worker parks on `wake`, and WaitCompleted parks on `completedWord`. A
-// waiter reads its word BEFORE it checks for work and parks against that
-// value, so a notify that lands in between changes the word and the park
-// returns at once.
+// diagnostics are newest-wins handoffs (usdGen::UsdGenNewestWins); each one
+// kicks the serial lane, whose pass drains them, and WaitCompleted parks on
+// `completedWord`. A waiter reads its word BEFORE it checks for work and
+// parks against that value, so a notify that lands in between changes the
+// word and the park returns at once.
 struct PomadeBakeWorker::_Lane {
+    explicit _Lane(PomadeBakeWorker *owner) : lane(&PomadeBakeWorker::_Pass, owner) {}
     struct Request : usdGen::UsdGenRefCounted {
         uint64_t version = 0;
         PomadeBakeInput input;
@@ -815,30 +816,39 @@ struct PomadeBakeWorker::_Lane {
     usdGen::UsdGenNewestWins<Completion> completed;
     usdGen::UsdGenNewestWins<Completion> swapped;  // NoteSwapped, for sweeps
     usdGen::UsdGenNewestWins<Diagnostic> diagnostic;
-    std::atomic<uint32_t> wake{0};
     std::atomic<uint32_t> completedWord{0};
+    usdGen::UsdGenSerialLane lane;
+#ifdef USDGEN_POMADE_HAS_CUDA
+    // Lane only: made by the first pass (lowest priority, may be null).
+    cudaStream_t bakeStream = nullptr;
+    bool streamMade = false;
+#endif
 
     static void Notify(std::atomic<uint32_t> &word)
     {
         word.fetch_add(1u, std::memory_order_seq_cst);
         usdGen::UsdGenUnparkAll(word);
     }
+    void Kick() { lane.Kick(); }
 };
 
 PomadeBakeWorker::PomadeBakeWorker()
-    : _lane(new _Lane())
+    : _lane(new _Lane(this))
 {
-    // Every member is live before the lane starts (see the header).
-    _worker = std::thread(&PomadeBakeWorker::_WorkerLoop, this);
 }
 
 PomadeBakeWorker::~PomadeBakeWorker()
 {
+    // Stop, let a queued or running pass finish, then free.
     _stop.store(true, std::memory_order_seq_cst);
-    _Lane::Notify(_lane->wake);
-    if (_worker.joinable()) {
-        _worker.join();
+    _lane->lane.Drain();
+#ifdef USDGEN_POMADE_HAS_CUDA
+    if (_lane->bakeStream) {
+        cudaStreamDestroy(_lane->bakeStream);
     }
+#endif
+    _lane.reset();
+    usdGen::UsdGenEpochDrain();
 }
 
 void PomadeBakeWorker::Enqueue(uint64_t mapVersion, PomadeBakeInput input)
@@ -848,7 +858,7 @@ void PomadeBakeWorker::Enqueue(uint64_t mapVersion, PomadeBakeInput input)
     request->input = std::move(input);
     _pendingVersionAtomic.store(mapVersion);
     _lane->pending.Publish(std::move(request));
-    _Lane::Notify(_lane->wake);
+    _lane->Kick();
 }
 
 bool PomadeBakeWorker::TakeCompleted(uint64_t *mapVersion, std::string *path)
@@ -868,20 +878,19 @@ bool PomadeBakeWorker::TakeCompleted(uint64_t *mapVersion, std::string *path)
 
 void PomadeBakeWorker::NoteSwapped(uint64_t mapVersion, std::string const &path)
 {
-    // Its own wake reason: with no pending bake the worker would otherwise
-    // go straight back to sleep and the file the previous swap pinned
-    // would survive forever.
+    // Its own kick: with no pending bake no pass would run and the file
+    // the previous swap pinned would survive forever.
     auto note = usdGen::UsdGenMakeRef<_Lane::Completion>();
     note->version = mapVersion;
     note->path = path;
     _lane->swapped.Publish(std::move(note));
-    _Lane::Notify(_lane->wake);
+    _lane->Kick();
 }
 
 void PomadeBakeWorker::PauseWorker(bool pause)
 {
     _paused.store(pause, std::memory_order_seq_cst);
-    _Lane::Notify(_lane->wake);
+    _lane->Kick();
 }
 
 bool PomadeBakeWorker::WaitCompleted(uint64_t mapVersion, int timeoutMs)
@@ -912,10 +921,21 @@ std::string PomadeBakeWorker::TakeDiagnostic()
     return d ? std::move(d->text) : std::string();
 }
 
-void PomadeBakeWorker::_WorkerLoop()
+void PomadeBakeWorker::_Pass(void *worker) noexcept
 {
+    static_cast<PomadeBakeWorker *>(worker)->_RunPass();
+}
+
+void PomadeBakeWorker::_RunPass()
+{
+    // Bakes and sweeps until the mailboxes are empty; the next Enqueue,
+    // NoteSwapped or PauseWorker kicks a new pass.
 #ifdef USDGEN_POMADE_HAS_CUDA
-    cudaStream_t bakeStream = _BakeStream();  // lowest priority, may be null
+    if (!_lane->streamMade) {
+        _lane->bakeStream = _BakeStream();  // lowest priority, may be null
+        _lane->streamMade = true;
+    }
+    cudaStream_t const bakeStream = _lane->bakeStream;
 #else
     void *bakeStream = nullptr;
 #endif
@@ -928,7 +948,6 @@ void PomadeBakeWorker::_WorkerLoop()
         return false;
     };
     for (;;) {
-        uint32_t const seen = _lane->wake.load(std::memory_order_seq_cst);
         if (_stop.load(std::memory_order_seq_cst)) {
             break;
         }
@@ -938,7 +957,7 @@ void PomadeBakeWorker::_WorkerLoop()
             if (!request) {
                 if (takeSwapNote()) {
                     // A swap freed an older versioned file and no bake
-                    // follows: sweep and go back to sleep (plan/18 §7 G5).
+                    // follows: sweep and end the pass (plan/18 §7 G5).
                     if (!_lastOutDir.empty()) {
                         _SweepStale(_lastOutDir, _lastBaseName);
                     }
@@ -947,8 +966,7 @@ void PomadeBakeWorker::_WorkerLoop()
             }
         }
         if (!request) {
-            usdGen::UsdGenParkWhileEqual(_lane->wake, seen);
-            continue;
+            break;
         }
         // Coalescing: the mailbox holds only the latest enqueue. A swap
         // note taken here is served by the sweep after this bake.
@@ -975,7 +993,7 @@ void PomadeBakeWorker::_WorkerLoop()
             );
         } catch (std::exception const &e) {
             // §3.4: the map keeps its previous file, the model is untouched
-            // and this thread survives to serve the next enqueue.
+            // and this lane survives to serve the next enqueue.
             _workerThrowCount.fetch_add(1);
             ok = false;
             err = std::string("PomadeBakeWorker: worker threw: ") + e.what();
@@ -1015,11 +1033,7 @@ void PomadeBakeWorker::_WorkerLoop()
         takeSwapNote();
         _SweepStale(input.outDir, input.baseName);
     }
-#ifdef USDGEN_POMADE_HAS_CUDA
-    if (bakeStream) {
-        cudaStreamDestroy(bakeStream);
-    }
-#else
+#ifndef USDGEN_POMADE_HAS_CUDA
     (void)bakeStream;
 #endif
 }
