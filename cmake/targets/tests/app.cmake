@@ -18,4 +18,13 @@ if(USDGEN_BUILD_PYTHON)
         LABELS "T1;python;app" TIMEOUT 60
         FAIL_REGULAR_EXPRESSION "FAIL:|Traceback"
         ENVIRONMENT_MODIFICATION "${_usdgen_app_python_env}")
+
+    # 13.3 B4: ExprTools and PlaybackStatus bindings (plain python, no pxr).
+    add_test(NAME testUsdGenAppExprTools
+        COMMAND "${Python_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/api/python/testUsdGenAppExprTools.py")
+    set_tests_properties(testUsdGenAppExprTools PROPERTIES
+        LABELS "T1;python;app" TIMEOUT 60
+        FAIL_REGULAR_EXPRESSION "FAIL:|Traceback"
+        ENVIRONMENT_MODIFICATION "${_usdgen_app_python_env}")
 endif()

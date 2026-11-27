@@ -6,6 +6,11 @@
 
 #include <nanobind/nanobind.h>
 
+namespace usdGenApp {
+void BindExprTools(nanobind::module_ &m);  // exprTools.cpp (B4)
+}  // namespace usdGenApp
+
 NB_MODULE(_usdGenApp, m) {
     m.attr("__version__") = USDGEN_APP_VERSION;
+    usdGenApp::BindExprTools(m);
 }
