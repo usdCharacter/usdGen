@@ -6,6 +6,11 @@
 
 #include <nanobind/nanobind.h>
 
+namespace usdGenApp {
+void BindPomadeStage(nanobind::module_ &m);  // pomadeStage.cpp (B2)
+}
+
 NB_MODULE(_usdGenApp, m) {
     m.attr("__version__") = USDGEN_APP_VERSION;
+    usdGenApp::BindPomadeStage(m);
 }

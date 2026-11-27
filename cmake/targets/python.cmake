@@ -121,7 +121,9 @@ if(USDGEN_BUILD_PYTHON)
     find_package(nanobind CONFIG REQUIRED
         PATHS "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/nanobind/cmake" NO_DEFAULT_PATH)
     nanobind_add_module(usdGenAppModule NB_STATIC NB_SUPPRESS_WARNINGS
-        "${CMAKE_CURRENT_SOURCE_DIR}/libs/app/usdGenApp/python/module.cpp")
+        "${CMAKE_CURRENT_SOURCE_DIR}/libs/app/usdGenApp/python/module.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/libs/app/usdGenApp/python/pomadeStage.cpp")
+    target_link_libraries(usdGenAppModule PRIVATE usdGenPomade)
     foreach(_usdgen_nb nanobind-static nanobind-static-ft)
         if(TARGET ${_usdgen_nb})
             set_target_properties(${_usdgen_nb} PROPERTIES USDGEN_VENDORED ON)
