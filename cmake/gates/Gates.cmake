@@ -414,3 +414,43 @@ add_test(NAME testUsdGenInstallOnlyApi
 set_tests_properties(testUsdGenInstallOnlyApi PROPERTIES
     LABELS "T0;build;gate;gate:install"
     RUN_SERIAL ON)
+
+# Step 13: nanobind replaces the C ABI and ctypes; app lanes go onto the
+# shared scheduler. Python is scanned for ctypes (vendored usdNoodles aside);
+# hosts and the app for C linkage other than the extension entry point; libs
+# for raw threads other than the scheduler's own workers, the step-8
+# retirement thread and Vulkan's per-queue submit and completion threads.
+set(USDGEN_CTYPES_PATTERN "import ctypes|from ctypes|ctypes[.]|CDLL|cdll[.]")
+set(USDGEN_C_ABI_PATTERN "extern[ ]+\"C\"")
+set(USDGEN_RAW_THREAD_PATTERN "std::j?thread([^:]|$)")
+add_test(NAME testUsdGenNoCtypes
+    COMMAND ${CMAKE_COMMAND}
+        -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+        -DNAME=no-ctypes
+        -DDIRS=plugin,bin,tools,tests,libs
+        "-DEXCLUDE_PATHS=^plugin/usdNoodles/"
+        "-DGLOBS=*.py"
+        "-DPATTERN=${USDGEN_CTYPES_PATTERN}"
+        -DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/noCtypes.txt
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/RatchetScan.cmake)
+# Comment lines naming extern "C" are no hit.
+add_test(NAME testUsdGenNoCAbi
+    COMMAND ${CMAKE_COMMAND}
+        -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+        -DNAME=no-c-abi
+        -DDIRS=libs/hosts,libs/app,libs/usdGenPomade
+        "-DEXCLUDE=usdGenRegister|^[ ]*([*]|/[*]|//)"
+        "-DPATTERN=${USDGEN_C_ABI_PATTERN}"
+        -DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/noCAbi.txt
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/RatchetScan.cmake)
+add_test(NAME testUsdGenNoRawThreads
+    COMMAND ${CMAKE_COMMAND}
+        -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+        -DNAME=no-raw-threads
+        -DDIRS=libs
+        "-DEXCLUDE_PATHS=^libs/core/usdGen/usdGen/exec/(taskScheduler|workerPool)[.]cpp$|^libs/core/usdGen/usdGen/exec/device/executionRetirement[.]cpp$|^libs/core/backends/usdGenVulkan/"
+        "-DPATTERN=${USDGEN_RAW_THREAD_PATTERN}"
+        -DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/noRawThreads.txt
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/RatchetScan.cmake)
+set_tests_properties(testUsdGenNoCtypes testUsdGenNoCAbi testUsdGenNoRawThreads
+    PROPERTIES LABELS "T0;build;gate;gate:app")

@@ -10,6 +10,8 @@
 #   EXCLUDE     optional regex; a PATTERN line that also matches it is no hit
 #   EXCLUDE_PATHS optional regex on the relative path; matching files are skipped
 #   BASELINE    baseline file: "<relative path> <count>" per line, # comments
+#   GLOBS       optional file globs, separated by , or ; (default: C++ and
+#               CUDA sources and headers)
 #   WRITE       optional; ON rewrites BASELINE from the current tree
 
 foreach(_v SOURCE_DIR NAME DIRS PATTERN BASELINE)
@@ -17,6 +19,20 @@ foreach(_v SOURCE_DIR NAME DIRS PATTERN BASELINE)
         message(FATAL_ERROR "RatchetScan: ${_v} is required")
     endif()
 endforeach()
+
+if(NOT DEFINED GLOBS OR "${GLOBS}" STREQUAL "")
+    set(GLOBS "*.h;*.hpp;*.cpp;*.cu;*.cuh;*.inl")
+endif()
+string(REPLACE "," ";" GLOBS "${GLOBS}")
+
+# A list of file(STRINGS) lines is lossy: "[" and "]" group items (bracket
+# nesting) and a line ending in "\" escapes the next separator, so either
+# can swallow following hits. Files whose hits hold one are recounted line
+# by line from file(READ) with those characters carried as \x01-\x04.
+string(ASCII 1 _lb)
+string(ASCII 2 _rb)
+string(ASCII 3 _bs)
+string(ASCII 4 _sc)
 
 set(_allowed "")
 if(EXISTS "${BASELINE}")
@@ -41,10 +57,11 @@ foreach(_dir IN LISTS DIRS)
     if(NOT EXISTS "${SOURCE_DIR}/${_dir}")
         continue()
     endif()
-    file(GLOB_RECURSE _files
-        "${SOURCE_DIR}/${_dir}/*.h" "${SOURCE_DIR}/${_dir}/*.hpp"
-        "${SOURCE_DIR}/${_dir}/*.cpp" "${SOURCE_DIR}/${_dir}/*.cu"
-        "${SOURCE_DIR}/${_dir}/*.cuh" "${SOURCE_DIR}/${_dir}/*.inl")
+    set(_globs "")
+    foreach(_g IN LISTS GLOBS)
+        list(APPEND _globs "${SOURCE_DIR}/${_dir}/${_g}")
+    endforeach()
+    file(GLOB_RECURSE _files ${_globs})
     list(SORT _files)
     foreach(_f IN LISTS _files)
         math(EXPR _scanned "${_scanned} + 1")
@@ -54,11 +71,34 @@ foreach(_dir IN LISTS DIRS)
             continue()
         endif()
         file(STRINGS "${_f}" _hits REGEX "${PATTERN}")
+        if(_hits MATCHES "[][\\]")
+            file(READ "${_f}" _text)
+            string(REPLACE "\\" "${_bs}" _text "${_text}")
+            string(REPLACE ";" "${_sc}" _text "${_text}")
+            string(REPLACE "[" "${_lb}" _text "${_text}")
+            string(REPLACE "]" "${_rb}" _text "${_text}")
+            string(REPLACE "\r" "" _text "${_text}")
+            string(REPLACE "\n" ";" _text "${_text}")
+            set(_hits "")
+            foreach(_h IN LISTS _text)
+                string(REPLACE "${_bs}" "\\" _line "${_h}")
+                string(REPLACE "${_sc}" ";" _line "${_line}")
+                string(REPLACE "${_lb}" "[" _line "${_line}")
+                string(REPLACE "${_rb}" "]" _line "${_line}")
+                if(_line MATCHES "${PATTERN}")
+                    list(APPEND _hits "${_h}")
+                endif()
+            endforeach()
+        endif()
         if(DEFINED EXCLUDE AND NOT "${EXCLUDE}" STREQUAL "" AND _hits)
             # Not list(FILTER): it drops the escaping of a ";" inside a line.
             set(_kept "")
             foreach(_h IN LISTS _hits)
-                if(NOT _h MATCHES "${EXCLUDE}")
+                string(REPLACE "${_bs}" "\\" _line "${_h}")
+                string(REPLACE "${_sc}" ";" _line "${_line}")
+                string(REPLACE "${_lb}" "[" _line "${_line}")
+                string(REPLACE "${_rb}" "]" _line "${_line}")
+                if(NOT _line MATCHES "${EXCLUDE}")
                     string(REPLACE ";" "\\;" _h "${_h}")
                     list(APPEND _kept "${_h}")
                 endif()
@@ -79,6 +119,10 @@ foreach(_dir IN LISTS DIRS)
             set(_fail 1)
             message(SEND_ERROR "${NAME}: new hits in ${_rel} (${_n}):")
             foreach(_h IN LISTS _hits)
+                string(REPLACE "${_bs}" "\\" _h "${_h}")
+                string(REPLACE "${_sc}" ";" _h "${_h}")
+                string(REPLACE "${_lb}" "[" _h "${_h}")
+                string(REPLACE "${_rb}" "]" _h "${_h}")
                 string(STRIP "${_h}" _h)
                 message(SEND_ERROR "    ${_h}")
             endforeach()
