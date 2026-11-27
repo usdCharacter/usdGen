@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Nick Burkard
 # SPDX-License-Identifier: MIT
 #
-# Hosts: usdGenUsd, usdGenSchema, usdGenHydraCurves, usdGenImaging, usdGenPomade, test utils, plugin resources. Included from the root CMakeLists.txt.
+# Hosts: usdGenUsd, usdGenSchema, usdGenHydraCurves, usdGenImaging, test utils, plugin resources. Included from the root CMakeLists.txt.
 
 # ---------------------------------------------------------------------------
 # usdGenUsd (SHARED, host): the only code that maps SdfPath to engine node
@@ -86,29 +86,6 @@ endif()
 # resource dir is resolved at runtime by name (PlugRegistry lookup of
 # "usdGenShaders"), so no per-target macro is needed (10-build-dependencies-
 # testing.md §4.4 alternative).
-
-# ---------------------------------------------------------------------------
-# usdGenPomade (SHARED — plan/17 Pomade authoring model + scene index, P0)
-#
-# PomadeModel, the pomadeApi C ABI, the host-staged transport, the selection
-# and overlay state (pomadeSelection.cpp, pomadeGizmo.cpp: plan/18 V1), the
-# UsdGenPomadeSceneIndexPlugin/SceneIndex (libs/usdGenPomade/usdGenPomade/,
-# imaging under imaging/) and the P1 PomadeCommitter (pomadeCommit.cpp, the
-# only TU that touches usd, for hydrate and Save groom; gate B-1 stays true
-# for usdGen itself). Links usdGen only for the gpu/ primitives
-# (DeviceBuffer, execution resources). The CUDA kernel (pomadeKernels.cu)
-# joins in cuda.cmake's USDGEN_ENABLE_CUDA branch, next to the usdGenCuda wiring.
-# ---------------------------------------------------------------------------
-file(GLOB_RECURSE USDGEN_POMADE_SOURCES libs/usdGenPomade/*.cpp)
-list(FILTER USDGEN_POMADE_SOURCES EXCLUDE REGEX "\\.cu$")
-add_library(usdGenPomade SHARED ${USDGEN_POMADE_SOURCES})
-target_include_directories(usdGenPomade PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/libs/usdGenPomade>
-    $<INSTALL_INTERFACE:include>)
-target_link_libraries(usdGenPomade
-    PUBLIC hd sdf tf gf vt
-    PRIVATE usd usdGeom hio usdGenWithPrimitives usdGen_ptex usdGenImaging)
-usdgen_hidden_library(usdGenPomade)
 
 # ---------------------------------------------------------------------------
 # usdGenTestUtils (STATIC, T0 — no Hydra)

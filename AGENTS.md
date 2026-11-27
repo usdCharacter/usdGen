@@ -16,7 +16,7 @@ usdGen is an OpenUSD 26.08 plugin that generates and grooms hair and fur and pub
 | `libs/hosts/usdGenHydra/usdGenImaging`, `plugin/usdGenImaging` | Hydra scene index, tile publisher, brush and expression C ABI |
 | `libs/hosts/usdGenUsd/usdGenUsd` | USD host: SdfPath to node keys, `Lower`, the stage builder (`walk/`) and image maps (`resolve/`) |
 | `libs/hosts/usdGenUsd/schema` | Hand-written `schema.usda` and the checked-in generated resources (`resources/`) |
-| `libs/usdGenPomade`, `plugin/usdGenPomade`, `plugin/usdGenPomadeTools` | Pomade model, scene index, and usdview tool |
+| `libs/app/usdGenPomade`, `plugin/usdGenPomade`, `plugin/usdGenPomadeTools` | Pomade model, scene index, and usdview tool |
 | `plugin/usdGenTools` | SeExpr editor usdview plugin |
 | `usdGenShaders` | Storm glslfx materials |
 | `examples/` | Scenes. See `examples/README.md` |

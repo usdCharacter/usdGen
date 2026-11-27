@@ -5,7 +5,7 @@ libs/hosts/usdGenHydra/usdGenImaging/usdGenBrushApi.cpp 2
 libs/hosts/usdGenHydra/usdGenImaging/usdGenBrushApi.h 2
 libs/hosts/usdGenHydra/usdGenImaging/usdGenToolsApi.cpp 2
 libs/hosts/usdGenHydra/usdGenImaging/usdGenToolsApi.h 2
-libs/usdGenPomade/usdGenPomade/pomadeApi.cpp 2
-libs/usdGenPomade/usdGenPomade/pomadeApi.h 2
-libs/usdGenPomade/usdGenPomade/pomadeApiStage.cpp 2
-libs/usdGenPomade/usdGenPomade/pomadeApiStage.h 2
+libs/app/usdGenPomade/usdGenPomade/pomadeApi.cpp 2
+libs/app/usdGenPomade/usdGenPomade/pomadeApi.h 2
+libs/app/usdGenPomade/usdGenPomade/pomadeApiStage.cpp 2
+libs/app/usdGenPomade/usdGenPomade/pomadeApiStage.h 2

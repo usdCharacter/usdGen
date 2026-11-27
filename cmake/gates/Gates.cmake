@@ -359,7 +359,7 @@ add_test(NAME testUsdGenNoInternalIncludes
     COMMAND ${CMAKE_COMMAND}
         -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
         -DNAME=no-internal-includes
-        -DDIRS=libs/core/primitives,libs/core/backends,libs/hosts,libs/app,libs/usdGenPomade,tests,plugin
+        -DDIRS=libs/core/primitives,libs/core/backends,libs/hosts,libs/app,tests,plugin
         "-DEXCLUDE_PATHS=^tests/internal/"
         "-DPATTERN=${USDGEN_INTERNAL_INCLUDE_PATTERN}"
         -DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/noInternalIncludes.txt
@@ -371,7 +371,7 @@ add_test(NAME testUsdGenHostsNoExtIncludes
     COMMAND ${CMAKE_COMMAND}
         -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
         -DNAME=hosts-no-ext-includes
-        -DDIRS=libs/hosts,libs/app,libs/usdGenPomade
+        -DDIRS=libs/hosts,libs/app
         "-DEXCLUDE_PATHS=^libs/hosts/usdGenHydra/primitives/"
         "-DPATTERN=${USDGEN_EXT_INCLUDE_PATTERN}"
         -DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/hostsNoExtIncludes.txt
@@ -438,7 +438,7 @@ add_test(NAME testUsdGenNoCAbi
     COMMAND ${CMAKE_COMMAND}
         -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
         -DNAME=no-c-abi
-        -DDIRS=libs/hosts,libs/app,libs/usdGenPomade
+        -DDIRS=libs/hosts,libs/app
         "-DEXCLUDE=usdGenRegister|^[ ]*([*]|/[*]|//)"
         "-DPATTERN=${USDGEN_C_ABI_PATTERN}"
         -DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/noCAbi.txt

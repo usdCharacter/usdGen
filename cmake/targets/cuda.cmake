@@ -185,7 +185,7 @@ if(USDGEN_ENABLE_CUDA)
     # Pomade CUDA lane (plan/17 P0): the tessellation kernel joins
     # usdGenPomade, and the model/transport compile their device mirrors.
     target_sources(usdGenPomade PRIVATE
-        libs/usdGenPomade/usdGenPomade/pomadeKernels.cu)
+        libs/app/usdGenPomade/usdGenPomade/pomadeKernels.cu)
     target_compile_definitions(usdGenPomade PUBLIC USDGEN_POMADE_HAS_CUDA)
     target_link_libraries(usdGenPomade PRIVATE usdGenCuda CUDA::cudart)
     set_target_properties(usdGenPomade PROPERTIES
