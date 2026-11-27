@@ -63,6 +63,14 @@ zlib (thirdparty/zlib)
   Copyright (C) 1995-2022 Jean-loup Gailly and Mark Adler.
   See thirdparty/zlib/LICENSE.
 
+nanobind (thirdparty/nanobind), v3.1.0
+  Copyright (c) 2022 Wenzel Jakob. All rights reserved.
+  BSD-3-Clause. See thirdparty/nanobind/LICENSE.
+
+robin_map (thirdparty/nanobind/ext/robin_map)
+  Copyright (c) 2017 Thibaut Goetghebuer-Planchon.
+  MIT License. See thirdparty/nanobind/ext/robin_map/LICENSE.
+
 usdNoodles/ (vendored node-graph library)
 -----------------------------------------
 

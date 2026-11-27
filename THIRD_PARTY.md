@@ -25,6 +25,7 @@ relicense. Link against an OpenUSD build you supply (`USD` or
 | `thirdparty/ptex` | Ptex | BSD-3-Clause with an upstream non-endorsement clause. `thirdparty/ptex/LICENSE` |
 | `thirdparty/nanoflann/nanoflann.hpp` | nanoflann | BSD-2-Clause, in the header |
 | `thirdparty/zlib` | zlib | zlib License. `thirdparty/zlib/LICENSE` |
+| `thirdparty/nanobind` | nanobind v3.1.0 (commit `68480a9e6883bb1bf65e1925423321e2a89d07f9`), with `ext/robin_map` at commit `4ec1bf19c6a96125ea22062f38c2cf5b958e448e`. Only `LICENSE`, `README.md`, `cmake/`, `include/`, `src/` and robin_map's `LICENSE`, `README.md`, `include/` are kept; upstream docs, tests and CI files are dropped. Files are unmodified | BSD-3-Clause, `thirdparty/nanobind/LICENSE`. robin_map (tsl::robin_map): MIT, `thirdparty/nanobind/ext/robin_map/LICENSE` |
 
 ## RTXCR hair evaluator
 
