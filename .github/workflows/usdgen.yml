@@ -188,7 +188,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
             ninja-build libgl1-mesa-dev xorg-dev libvulkan-dev \
-            glslang-tools spirv-tools mesa-vulkan-drivers
+            glslang-tools spirv-tools mesa-vulkan-drivers \
+            python3-dev python3-numpy
       # Ubuntu 24.04 ships Khronos validation 1.3.275, whose synchronization
       # validation ignores timeline-semaphore host waits (vkWaitSemaphores,
       # vkGetSemaphoreCounterValue): every buffer the engine reuses after
@@ -312,7 +313,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            ninja-build libgl1-mesa-dev xorg-dev
+            ninja-build libgl1-mesa-dev xorg-dev python3-dev python3-numpy
 
       - name: Restore OpenUSD install prefix
         uses: actions/cache/restore@v4
@@ -348,7 +349,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            ninja-build libgl1-mesa-dev xorg-dev
+            ninja-build libgl1-mesa-dev xorg-dev python3-dev python3-numpy
 
       - name: Restore OpenUSD install prefix
         uses: actions/cache/restore@v4
@@ -362,7 +363,8 @@ jobs:
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DUSD_INSTALL_DIR="${GITHUB_WORKSPACE}/usd-install" \
-            -DUSDGEN_WITH_RIGEXEC=OFF
+            -DUSDGEN_WITH_RIGEXEC=OFF \
+            -DUSDGEN_BUILD_PYTHON=ON -DPython_EXECUTABLE=/usr/bin/python3
 
       - name: Build
         # ubuntu-24.04 runners are 4 vCPU / 16GB. ninja -j16 oversubscribes
@@ -473,7 +475,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            ninja-build libgl1-mesa-dev xorg-dev
+            ninja-build libgl1-mesa-dev xorg-dev python3-dev python3-numpy
 
       - name: Restore OpenUSD install prefix
         uses: actions/cache/restore@v4
@@ -632,7 +634,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            ninja-build libgl1-mesa-dev xorg-dev
+            ninja-build libgl1-mesa-dev xorg-dev python3-dev python3-numpy
 
       - name: Restore OpenUSD install prefix
         uses: actions/cache/restore@v4
