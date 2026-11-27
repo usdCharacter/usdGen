@@ -26,9 +26,11 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <new>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 
@@ -68,7 +70,7 @@ enum class PickKind : uint32_t {
 };
 enum class SelectMode : int { Set = 0, Add = 1, Toggle = 2 };
 enum class GizmoKind : int {
-    None = 0,
+    NoGizmo = 0,  // "None" is an X11 macro on Linux
     Translate = 1,
     RingTRS = 2,
     NodeTranslate = 3,
@@ -346,7 +348,7 @@ void BindPomade(nb::module_ &m)
         .value("Add", SelectMode::Add)
         .value("Toggle", SelectMode::Toggle);
     nb::enum_<GizmoKind>(m, "GizmoKind", nb::is_arithmetic())
-        .value("None_", GizmoKind::None)
+        .value("None_", GizmoKind::NoGizmo)
         .value("Translate", GizmoKind::Translate)
         .value("RingTRS", GizmoKind::RingTRS)
         .value("NodeTranslate", GizmoKind::NodeTranslate)
