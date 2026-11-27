@@ -1,7 +1,9 @@
-// usdGenPomade — the stage-contract half of the C ABI (plan/18 V0b).
+// usdGenPomade — the stage-contract half of the Pomade facades and the C ABI
+// forwarders over them (plan/18 V0b).
 #include "usdGenPomade/pomadeApiStage.h"
 
 #include "usdGenPomade/pomadeApiImpl.h"
+#include "usdGenPomade/pomadeFacade.h"
 #include "usdGenPomade/pomadeBake.h"
 #include "usdGenPomade/pomadeCommit.h"
 #include "usdGenPomade/pomadeModel.h"
@@ -14,6 +16,7 @@
 #include <cmath>
 #include <exception>
 #include <string>
+#include <string_view>
 #include <vector>
 
 PXR_NAMESPACE_USING_DIRECTIVE
@@ -27,61 +30,102 @@ void _SetError(std::string const &what)
     _tlStageError = what.empty() ? "unknown pomade error" : what;
 }
 
-usdGenPomade::PomadeModelContextImpl *_Impl(PomadeModelContext *ctx)
+using usdGenPomade::PomadeApi;
+using usdGenPomade::PomadeBakeApi;
+
+// A C handle is the facade object itself.
+PomadeApi *_Api(PomadeModelContext *ctx)
 {
-    return reinterpret_cast<usdGenPomade::PomadeModelContextImpl *>(ctx);
+    return reinterpret_cast<PomadeApi *>(ctx);
 }
 
-usdGenPomade::PomadeModelContextImpl const *_Impl(PomadeModelContext const *ctx)
+PomadeApi const *_Api(PomadeModelContext const *ctx)
 {
-    return reinterpret_cast<usdGenPomade::PomadeModelContextImpl const *>(ctx);
+    return reinterpret_cast<PomadeApi const *>(ctx);
 }
 
-usdGenPomade::PomadeBakeContextImpl *_BImpl(PomadeBakeContext *bake)
+PomadeBakeApi *_Api(PomadeBakeContext *bake)
 {
-    return reinterpret_cast<usdGenPomade::PomadeBakeContextImpl *>(bake);
+    return reinterpret_cast<PomadeBakeApi *>(bake);
 }
 
-// Every entry point has the same shape: check the context, run the model
-// call, translate false into POMADE_ERROR with the model's diagnostic, and
-// never let an exception cross the boundary.
+PomadeBakeApi const *_Api(PomadeBakeContext const *bake)
+{
+    return reinterpret_cast<PomadeBakeApi const *>(bake);
+}
+
+usdGen::UsdGenStatus _Fail(std::string const &what)
+{
+    return usdGen::UsdGenStatus::Error(
+        usdGen::UsdGenStatusCode::Failed,
+        what.empty() ? std::string("unknown pomade error") : what);
+}
+
+// A failure with no message: the C ABI leaves the last error as it was.
+usdGen::UsdGenStatus _Silent()
+{
+    return usdGen::UsdGenStatus::Error(usdGen::UsdGenStatusCode::Failed, {});
+}
+
+// Facade status to the C ABI status code and Pomade_StageGetLastError.
+int _Code(usdGen::UsdGenStatus const &status)
+{
+    if (status.ok()) {
+        return POMADE_OK;
+    }
+    std::string_view const message = status.message();
+    if (!message.empty()) {
+        _tlStageError.assign(message.data(), message.size());
+    }
+    return status.code() == usdGen::UsdGenStatusCode::Unsupported
+               ? POMADE_NOT_IMPLEMENTED
+               : POMADE_ERROR;
+}
+
+int _NullFail(std::string const &what)
+{
+    _SetError(what);
+    return POMADE_ERROR;
+}
+
+template <class R>
+R _NullFail(std::string const &what, R result)
+{
+    _SetError(what);
+    return result;
+}
+
+// Every method has the same shape: run the model call, translate false
+// into a failure with the model's diagnostic, and never let an exception
+// escape.
 template <class Fn>
-int
-_Guard(char const *name, PomadeModelContext *ctx, Fn &&fn)
+usdGen::UsdGenStatus
+_Guard(char const *name, usdGenPomade::PomadeModel &model, Fn &&fn)
 {
     try {
-        if (!ctx) {
-            _SetError(std::string(name) + ": null context");
-            return POMADE_ERROR;
-        }
-        usdGenPomade::PomadeModel &model = _Impl(ctx)->model;
         if (!fn(model)) {
             std::string const diagnostic = model.GetDiagnostic();
-            _SetError(diagnostic.empty() ? std::string(name) + ": failed"
-                                         : diagnostic);
-            return POMADE_ERROR;
+            return _Fail(diagnostic.empty() ? std::string(name) + ": failed"
+                                            : diagnostic);
         }
-        return POMADE_OK;
+        return {};
     } catch (std::exception const &e) {
-        _SetError(e.what());
-        return POMADE_ERROR;
+        return _Fail(e.what());
     } catch (...) {
-        _SetError(std::string(name) + ": unknown exception");
-        return POMADE_ERROR;
+        return _Fail(std::string(name) + ": unknown exception");
     }
 }
 
 // The half both hydrate entry points share once they have a stage.
-int
-_HydrateStage(PomadeModelContext *ctx, UsdStageRefPtr const &stage,
+usdGen::UsdGenStatus
+_HydrateStage(usdGenPomade::PomadeModelContextImpl *impl, UsdStageRefPtr const &stage,
               SdfPath const &groomPath, int *outTubeCount, int *outGuideCount,
               int *outImportedCount)
 {
     usdGenPomade::PomadeHydrateResult const result =
-        usdGenPomade::PomadeHydrateModel(stage, groomPath, &_Impl(ctx)->model);
+        usdGenPomade::PomadeHydrateModel(stage, groomPath, &impl->model);
     if (!result.ok) {
-        _SetError(result.diagnostic);
-        return POMADE_ERROR;
+        return _Fail(result.diagnostic);
     }
     if (outTubeCount) {
         *outTubeCount = int(result.tubeCount);
@@ -92,33 +136,24 @@ _HydrateStage(PomadeModelContext *ctx, UsdStageRefPtr const &stage,
     if (outImportedCount) {
         *outImportedCount = int(result.importedTubeCount);
     }
-    return POMADE_OK;
+    return {};
 }
 
 }  // namespace
 
-extern "C" {
+namespace usdGenPomade {
 
-const char *
-Pomade_StageGetLastError(void)
-{
-    return _tlStageError.c_str();
-}
-
-int
-Pomade_Hydrate(PomadeModelContext *ctx, const char *layerOrStage,
-              const char *groomPath, int *outTubeCount, int *outGuideCount,
-              int *outImportedCount)
+usdGen::UsdGenStatus
+PomadeApi::Hydrate(const char *layerOrStage, const char *groomPath,
+    int *outTubeCount, int *outGuideCount, int *outImportedCount)
 {
     try {
-        if (!ctx || !layerOrStage || !groomPath) {
-            _SetError("Pomade_Hydrate: null argument");
-            return POMADE_ERROR;
+        if (!layerOrStage || !groomPath) {
+            return _Fail("Pomade_Hydrate: null argument");
         }
         SdfPath const path(groomPath);
         if (path.IsEmpty() || !path.IsAbsolutePath()) {
-            _SetError("Pomade_Hydrate: groom path must be absolute");
-            return POMADE_ERROR;
+            return _Fail("Pomade_Hydrate: groom path must be absolute");
         }
         // An identifier of a layer this process already holds (the live
         // sublayer, an anonymous test layer) wins over the file system, so
@@ -131,36 +166,30 @@ Pomade_Hydrate(PomadeModelContext *ctx, const char *layerOrStage,
             stage = UsdStage::Open(std::string(layerOrStage));
         }
         if (!stage) {
-            _SetError(std::string("Pomade_Hydrate: cannot open ") +
+            return _Fail(std::string("Pomade_Hydrate: cannot open ") +
                       layerOrStage);
-            return POMADE_ERROR;
         }
-        return _HydrateStage(ctx, stage, path, outTubeCount, outGuideCount,
+        return _HydrateStage(_Impl(), stage, path, outTubeCount, outGuideCount,
                              outImportedCount);
     } catch (std::exception const &e) {
-        _SetError(e.what());
-        return POMADE_ERROR;
+        return _Fail(e.what());
     } catch (...) {
-        _SetError("Pomade_Hydrate: unknown exception");
-        return POMADE_ERROR;
+        return _Fail("Pomade_Hydrate: unknown exception");
     }
 }
 
-int
-Pomade_HydrateFromLayers(PomadeModelContext *ctx,
-                        const char *const *layerIdentifiers, int layerCount,
-                        const char *groomPath, int *outTubeCount,
-                        int *outGuideCount, int *outImportedCount)
+usdGen::UsdGenStatus
+PomadeApi::HydrateFromLayers(const char *const *layerIdentifiers,
+    int layerCount, const char *groomPath, int *outTubeCount,
+    int *outGuideCount, int *outImportedCount)
 {
     try {
-        if (!ctx || !layerIdentifiers || layerCount < 1 || !groomPath) {
-            _SetError("Pomade_HydrateFromLayers: null argument or no layers");
-            return POMADE_ERROR;
+        if (!layerIdentifiers || layerCount < 1 || !groomPath) {
+            return _Fail("Pomade_HydrateFromLayers: null argument or no layers");
         }
         SdfPath const path(groomPath);
         if (path.IsEmpty() || !path.IsAbsolutePath()) {
-            _SetError("Pomade_HydrateFromLayers: groom path must be absolute");
-            return POMADE_ERROR;
+            return _Fail("Pomade_HydrateFromLayers: groom path must be absolute");
         }
         // Held here for the whole call: an anonymous session layer made
         // below names the others only by identifier, and SdfLayer::Find
@@ -170,17 +199,15 @@ Pomade_HydrateFromLayers(PomadeModelContext *ctx,
         for (int i = 0; i < layerCount; ++i) {
             char const *id = layerIdentifiers[i];
             if (!id || !*id) {
-                _SetError("Pomade_HydrateFromLayers: empty layer identifier");
-                return POMADE_ERROR;
+                return _Fail("Pomade_HydrateFromLayers: empty layer identifier");
             }
             SdfLayerRefPtr layer = SdfLayer::Find(std::string(id));
             if (!layer) {
                 layer = SdfLayer::FindOrOpen(std::string(id));
             }
             if (!layer) {
-                _SetError(std::string("Pomade_HydrateFromLayers: cannot open ") +
+                return _Fail(std::string("Pomade_HydrateFromLayers: cannot open ") +
                           id);
-                return POMADE_ERROR;
             }
             layers.push_back(layer);
         }
@@ -205,149 +232,138 @@ Pomade_HydrateFromLayers(PomadeModelContext *ctx,
             stage = UsdStage::Open(layers[0], session);
         }
         if (!stage) {
-            _SetError(std::string("Pomade_HydrateFromLayers: cannot compose ") +
+            return _Fail(std::string("Pomade_HydrateFromLayers: cannot compose ") +
                       layerIdentifiers[0]);
-            return POMADE_ERROR;
         }
-        return _HydrateStage(ctx, stage, path, outTubeCount, outGuideCount,
+        return _HydrateStage(_Impl(), stage, path, outTubeCount, outGuideCount,
                              outImportedCount);
     } catch (std::exception const &e) {
-        _SetError(e.what());
-        return POMADE_ERROR;
+        return _Fail(e.what());
     } catch (...) {
-        _SetError("Pomade_HydrateFromLayers: unknown exception");
-        return POMADE_ERROR;
+        return _Fail("Pomade_HydrateFromLayers: unknown exception");
     }
 }
 
-int
-Pomade_InsertTubeCenterCV(PomadeModelContext *ctx, int tubeId, int atIndex)
+usdGen::UsdGenStatus
+PomadeApi::InsertTubeCenterCV(int tubeId, int atIndex)
 {
-    return _Guard("Pomade_InsertTubeCenterCV", ctx,
+    return _Guard("Pomade_InsertTubeCenterCV", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &m) {
                       return m.InsertTubeCenterCV(tubeId, atIndex);
                   });
 }
 
-int
-Pomade_DeleteTubeCenterCV(PomadeModelContext *ctx, int tubeId, int index)
+usdGen::UsdGenStatus
+PomadeApi::DeleteTubeCenterCV(int tubeId, int index)
 {
-    return _Guard("Pomade_DeleteTubeCenterCV", ctx,
+    return _Guard("Pomade_DeleteTubeCenterCV", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &m) {
                       return m.DeleteTubeCenterCV(tubeId, index);
                   });
 }
 
-int
-Pomade_SetTubeLengthFor(PomadeModelContext *ctx, int tubeId, float length)
+usdGen::UsdGenStatus
+PomadeApi::SetTubeLengthFor(int tubeId, float length)
 {
-    return _Guard("Pomade_SetTubeLengthFor", ctx,
+    return _Guard("Pomade_SetTubeLengthFor", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &m) {
                       return m.SetTubeLengthFor(tubeId, length);
                   });
 }
 
-int
-Pomade_MatchTubeSurface(PomadeModelContext *ctx, int tubeId)
+usdGen::UsdGenStatus
+PomadeApi::MatchTubeSurface(int tubeId)
 {
-    return _Guard(
-        "Pomade_MatchTubeSurface", ctx,
+    return _Guard("Pomade_MatchTubeSurface", _Impl()->model,
         [&](usdGenPomade::PomadeModel &m) { return m.MatchTubeSurface(tubeId); });
 }
 
-int
-Pomade_SnapTubeRootToScalp(PomadeModelContext *ctx, int tubeId)
+usdGen::UsdGenStatus
+PomadeApi::SnapTubeRootToScalp(int tubeId)
 {
-    return _Guard("Pomade_SnapTubeRootToScalp", ctx,
+    return _Guard("Pomade_SnapTubeRootToScalp", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &m) {
                       return m.SnapTubeRootToScalp(tubeId);
                   });
 }
 
-int
-Pomade_RelaxTubeCenter(PomadeModelContext *ctx, int tubeId, float strength,
-                      int iterations)
+usdGen::UsdGenStatus
+PomadeApi::RelaxTubeCenter(int tubeId, float strength, int iterations)
 {
-    return _Guard("Pomade_RelaxTubeCenter", ctx,
+    return _Guard("Pomade_RelaxTubeCenter", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &m) {
                       return m.RelaxTubeCenter(tubeId, strength, iterations);
                   });
 }
 
-int
-Pomade_MoveTubeSectionRing(PomadeModelContext *ctx, int tubeId, int ring,
-                          float du, float dv)
+usdGen::UsdGenStatus
+PomadeApi::MoveTubeSectionRing(int tubeId, int ring, float du, float dv)
 {
-    return _Guard("Pomade_MoveTubeSectionRing", ctx,
+    return _Guard("Pomade_MoveTubeSectionRing", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &m) {
                       return m.MoveTubeSectionRing(tubeId, ring, du, dv);
                   });
 }
 
-int
-Pomade_ScaleTubeSectionRing(PomadeModelContext *ctx, int tubeId, int ring,
-                           float scale)
+usdGen::UsdGenStatus
+PomadeApi::ScaleTubeSectionRing(int tubeId, int ring, float scale)
 {
-    return _Guard("Pomade_ScaleTubeSectionRing", ctx,
+    return _Guard("Pomade_ScaleTubeSectionRing", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &m) {
                       return m.ScaleTubeSectionRing(tubeId, ring, scale);
                   });
 }
 
-int
-Pomade_TwistTubeSectionRing(PomadeModelContext *ctx, int tubeId, int ring,
-                           float radians)
+usdGen::UsdGenStatus
+PomadeApi::TwistTubeSectionRing(int tubeId, int ring, float radians)
 {
-    return _Guard("Pomade_TwistTubeSectionRing", ctx,
+    return _Guard("Pomade_TwistTubeSectionRing", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &m) {
                       return m.TwistTubeSectionRing(tubeId, ring, radians);
                   });
 }
 
-int
-Pomade_MoveTubeSectionCV(PomadeModelContext *ctx, int tubeId, int ring, int slot,
-                        float du, float dv)
+usdGen::UsdGenStatus
+PomadeApi::MoveTubeSectionCV(int tubeId, int ring, int slot, float du, float dv)
 {
-    return _Guard("Pomade_MoveTubeSectionCV", ctx,
+    return _Guard("Pomade_MoveTubeSectionCV", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &m) {
                       return m.MoveTubeSectionCV(tubeId, ring, slot, du, dv);
                   });
 }
 
-int
-Pomade_AddTubeSectionRing(PomadeModelContext *ctx, int tubeId, float t)
+usdGen::UsdGenStatus
+PomadeApi::AddTubeSectionRing(int tubeId, float t)
 {
-    return _Guard("Pomade_AddTubeSectionRing", ctx,
+    return _Guard("Pomade_AddTubeSectionRing", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &m) {
                       return m.AddTubeSectionRing(tubeId, t);
                   });
 }
 
-int
-Pomade_RemoveTubeSectionRing(PomadeModelContext *ctx, int tubeId, int ring)
+usdGen::UsdGenStatus
+PomadeApi::RemoveTubeSectionRing(int tubeId, int ring)
 {
-    return _Guard("Pomade_RemoveTubeSectionRing", ctx,
+    return _Guard("Pomade_RemoveTubeSectionRing", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &m) {
                       return m.RemoveTubeSectionRing(tubeId, ring);
                   });
 }
 
-int
-Pomade_CopyTubeSectionRing(PomadeModelContext *ctx, int tubeId, int src, int dst)
+usdGen::UsdGenStatus
+PomadeApi::CopyTubeSectionRing(int tubeId, int src, int dst)
 {
-    return _Guard("Pomade_CopyTubeSectionRing", ctx,
+    return _Guard("Pomade_CopyTubeSectionRing", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &m) {
                       return m.CopyTubeSectionRing(tubeId, src, dst);
                   });
 }
 
-int
-Pomade_SetTubeFillParams(PomadeModelContext *ctx, int tubeId, float density,
-                        int cvCount, int seed, float edgeBias,
-                        const float *profile, int profileCount)
+usdGen::UsdGenStatus
+PomadeApi::SetTubeFillParams(int tubeId, float density, int cvCount, int seed,
+    float edgeBias, const float *profile, int profileCount)
 {
-    return _Guard(
-        "Pomade_SetTubeFillParams", ctx, [&](usdGenPomade::PomadeModel &m) {
+    return _Guard("Pomade_SetTubeFillParams", _Impl()->model, [&](usdGenPomade::PomadeModel &m) {
             usdGenPomade::PomadeModel::FillParams params;
             params.density = density;
             params.cvCount = cvCount;
@@ -360,13 +376,11 @@ Pomade_SetTubeFillParams(PomadeModelContext *ctx, int tubeId, float density,
         });
 }
 
-int
-Pomade_GetTubeFillParams(PomadeModelContext *ctx, int tubeId, float *outDensity,
-                        int *outCvCount, int *outSeed, float *outEdgeBias,
-                        int *outProfileCount)
+usdGen::UsdGenStatus
+PomadeApi::GetTubeFillParams(int tubeId, float *outDensity, int *outCvCount,
+    int *outSeed, float *outEdgeBias, int *outProfileCount)
 {
-    return _Guard(
-        "Pomade_GetTubeFillParams", ctx, [&](usdGenPomade::PomadeModel &m) {
+    return _Guard("Pomade_GetTubeFillParams", _Impl()->model, [&](usdGenPomade::PomadeModel &m) {
             usdGenPomade::PomadeModel::FillParams params;
             if (!m.GetTubeFillParams(tubeId, &params)) {
                 return false;
@@ -391,33 +405,23 @@ Pomade_GetTubeFillParams(PomadeModelContext *ctx, int tubeId, float *outDensity,
 }
 
 int
-Pomade_IsTubeFillSuspended(PomadeModelContext const *ctx, int tubeId)
+PomadeApi::IsTubeFillSuspended(int tubeId) const
 {
     try {
-        if (!ctx) {
-            _SetError("Pomade_IsTubeFillSuspended: null context");
-            return -1;
-        }
-        return _Impl(ctx)->model.IsTubeFillSuspended(tubeId) ? 1 : 0;
+        return _Impl()->model.IsTubeFillSuspended(tubeId) ? 1 : 0;
     } catch (...) {
         _SetError("Pomade_IsTubeFillSuspended: unknown exception");
         return -1;
     }
 }
 
-int
-Pomade_GetTubeParent(PomadeModelContext const *ctx, int tubeId, int *outParent,
-                    int *outChildIndex)
+usdGen::UsdGenStatus
+PomadeApi::GetTubeParent(int tubeId, int *outParent, int *outChildIndex) const
 {
     try {
-        if (!ctx) {
-            _SetError("Pomade_GetTubeParent: null context");
-            return POMADE_ERROR;
-        }
         usdGenPomade::PomadeTubeDesc desc;
-        if (!_Impl(ctx)->model.GetTubeDesc(tubeId, &desc)) {
-            _SetError("Pomade_GetTubeParent: unknown tube");
-            return POMADE_ERROR;
+        if (!_Impl()->model.GetTubeDesc(tubeId, &desc)) {
+            return _Fail("Pomade_GetTubeParent: unknown tube");
         }
         if (outParent) {
             *outParent = desc.parentTubeId;
@@ -425,26 +429,20 @@ Pomade_GetTubeParent(PomadeModelContext const *ctx, int tubeId, int *outParent,
         if (outChildIndex) {
             *outChildIndex = desc.childIndex;
         }
-        return POMADE_OK;
+        return {};
     } catch (std::exception const &e) {
-        _SetError(e.what());
-        return POMADE_ERROR;
+        return _Fail(e.what());
     } catch (...) {
-        _SetError("Pomade_GetTubeParent: unknown exception");
-        return POMADE_ERROR;
+        return _Fail("Pomade_GetTubeParent: unknown exception");
     }
 }
 
 int
-Pomade_IsTubePersistent(PomadeModelContext const *ctx, int tubeId)
+PomadeApi::IsTubePersistent(int tubeId) const
 {
     try {
-        if (!ctx) {
-            _SetError("Pomade_IsTubePersistent: null context");
-            return -1;
-        }
         usdGenPomade::PomadeModel::TubeRecord record;
-        if (!_Impl(ctx)->model.GetTubeRecord(tubeId, &record)) {
+        if (!_Impl()->model.GetTubeRecord(tubeId, &record)) {
             _SetError("Pomade_IsTubePersistent: unknown tube");
             return -1;
         }
@@ -455,30 +453,24 @@ Pomade_IsTubePersistent(PomadeModelContext const *ctx, int tubeId)
     }
 }
 
-int
-Pomade_RemoveTubes(PomadeModelContext *ctx, const int *ids, int n)
+usdGen::UsdGenStatus
+PomadeApi::RemoveTubes(const int *ids, int n)
 {
     if (!ids || n <= 0) {
-        _SetError("Pomade_RemoveTubes: no tube ids");
-        return POMADE_ERROR;
+        return _Fail("Pomade_RemoveTubes: no tube ids");
     }
-    return _Guard("Pomade_RemoveTubes", ctx, [&](usdGenPomade::PomadeModel &m) {
+    return _Guard("Pomade_RemoveTubes", _Impl()->model, [&](usdGenPomade::PomadeModel &m) {
         return m.RemoveTubes(std::vector<int>(ids, ids + n), nullptr);
     });
 }
 
-int
-Pomade_BakeEnqueueLevels(PomadeBakeContext *bake)
+usdGen::UsdGenStatus
+PomadeBakeApi::BakeEnqueueLevels()
 {
     try {
-        if (!bake) {
-            _SetError("Pomade_BakeEnqueueLevels: null bake context");
-            return POMADE_ERROR;
-        }
-        usdGenPomade::PomadeBakeContextImpl *impl = _BImpl(bake);
+        usdGenPomade::PomadeBakeContextImpl *impl = _Impl();
         if (!impl->model || !impl->model->HasScalp()) {
-            _SetError("Pomade_BakeEnqueueLevels: no scalp bound");
-            return POMADE_ERROR;
+            return _Fail("Pomade_BakeEnqueueLevels: no scalp bound");
         }
         usdGenPomade::PomadeBakeInput input;
         input.scalp = impl->model->GetScalp();
@@ -489,35 +481,26 @@ Pomade_BakeEnqueueLevels(PomadeBakeContext *bake)
         input.baseName = impl->baseName;
         usdGenPomade::PomadeCollectBakeTubes(*impl->model, &input.tubes);
         impl->worker->Enqueue(impl->model->GetMapVersion(), std::move(input));
-        return POMADE_OK;
+        return {};
     } catch (std::exception const &e) {
-        _SetError(e.what());
-        return POMADE_ERROR;
+        return _Fail(e.what());
     } catch (...) {
-        _SetError("Pomade_BakeEnqueueLevels: unknown exception");
-        return POMADE_ERROR;
+        return _Fail("Pomade_BakeEnqueueLevels: unknown exception");
     }
 }
 
-int
-Pomade_GetTubeSectionFrame(PomadeModelContext *ctx, int tubeId, int ring,
-                          float *outOrigin, float *outFrame, float *outScale,
-                          float *outTwist)
+usdGen::UsdGenStatus
+PomadeApi::GetTubeSectionFrame(int tubeId, int ring, float *outOrigin,
+    float *outFrame, float *outScale, float *outTwist)
 {
     try {
-        if (!ctx) {
-            _SetError("Pomade_GetTubeSectionFrame: null context");
-            return POMADE_ERROR;
-        }
         usdGenPomade::PomadeTubeDesc desc;
-        if (!_Impl(ctx)->model.GetTubeDesc(tubeId, &desc)) {
-            _SetError("Pomade_GetTubeSectionFrame: unknown tube");
-            return POMADE_ERROR;
+        if (!_Impl()->model.GetTubeDesc(tubeId, &desc)) {
+            return _Fail("Pomade_GetTubeSectionFrame: unknown tube");
         }
         if (ring < 0 || ring >= int(desc.sections.size()) ||
             desc.centerX.size() < 2) {
-            _SetError("Pomade_GetTubeSectionFrame: ring out of range");
-            return POMADE_ERROR;
+            return _Fail("Pomade_GetTubeSectionFrame: ring out of range");
         }
         // The same three steps the K11 section candidates take
         // (pomadeModel.cpp _BuildPickSetsLocked): K4 frames over the center
@@ -527,9 +510,8 @@ Pomade_GetTubeSectionFrame(PomadeModelContext *ctx, int tubeId, int ring,
         std::string err;
         if (!usdGenPomade::PomadeTubeFramesCpu(desc, &frames, &err) ||
             frames.empty()) {
-            _SetError(err.empty() ? "Pomade_GetTubeSectionFrame: no frames"
+            return _Fail(err.empty() ? "Pomade_GetTubeSectionFrame: no frames"
                                   : err);
-            return POMADE_ERROR;
         }
         usdGenPomade::PomadeTubeSection const &s = desc.sections[size_t(ring)];
         float center[3] = {0.0f, 0.0f, 0.0f};
@@ -578,26 +560,21 @@ Pomade_GetTubeSectionFrame(PomadeModelContext *ctx, int tubeId, int ring,
         if (outTwist) {
             *outTwist = s.twist;
         }
-        return POMADE_OK;
+        return {};
     } catch (std::exception const &e) {
-        _SetError(e.what());
-        return POMADE_ERROR;
+        return _Fail(e.what());
     } catch (...) {
-        _SetError("Pomade_GetTubeSectionFrame: unknown exception");
-        return POMADE_ERROR;
+        return _Fail("Pomade_GetTubeSectionFrame: unknown exception");
     }
 }
 
-
-int
-Pomade_SculptStrokeShaped(PomadeModelContext *ctx, int tubeId,
-                         const char *brush, const float *viewProj, int w,
-                         int h, float x, float y, float radiusPx,
-                         const float *deltaWorld, float amount,
-                         float tCenter, float tRadius, int preserveLength,
-                         int mirrorX, int *outTouched)
+usdGen::UsdGenStatus
+PomadeApi::SculptStrokeShaped(int tubeId, const char *brush,
+    const float *viewProj, int w, int h, float x, float y, float radiusPx,
+    const float *deltaWorld, float amount, float tCenter, float tRadius,
+    int preserveLength, int mirrorX, int *outTouched)
 {
-    return _Guard("Pomade_SculptStrokeShaped", ctx,
+    return _Guard("Pomade_SculptStrokeShaped", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &model) {
                       return model.SculptStrokeShaped(
                           tubeId, brush, viewProj, w, h, x, y, radiusPx,
@@ -606,19 +583,18 @@ Pomade_SculptStrokeShaped(PomadeModelContext *ctx, int tubeId,
                   });
 }
 
-int
-Pomade_SubdivideTubeEdge(PomadeModelContext *ctx, int tubeId,
-                        const float *worldA, const float *worldB, int seed,
-                        int *outIds, int outCap, int *outCount)
+usdGen::UsdGenStatus
+PomadeApi::SubdivideTubeEdge(int tubeId, const float *worldA,
+    const float *worldB, int seed, int *outIds, int outCap, int *outCount)
 {
     std::vector<int> kids;
-    int const status =
-        _Guard("Pomade_SubdivideTubeEdge", ctx,
+    usdGen::UsdGenStatus const status =
+        _Guard("Pomade_SubdivideTubeEdge", _Impl()->model,
                [&](usdGenPomade::PomadeModel &model) {
                    return model.SubdivideTubeAlongEdge(tubeId, worldA, worldB,
                                                        seed, &kids);
                });
-    if (status != POMADE_OK) {
+    if (!status.ok()) {
         return status;
     }
     if (outCount) {
@@ -626,21 +602,19 @@ Pomade_SubdivideTubeEdge(PomadeModelContext *ctx, int tubeId,
     }
     if (outIds) {
         if (outCap < int(kids.size())) {
-            _SetError("Pomade_SubdivideTubeEdge: output too small");
-            return POMADE_ERROR;
+            return _Fail("Pomade_SubdivideTubeEdge: output too small");
         }
         for (size_t i = 0; i < kids.size(); ++i) {
             outIds[i] = kids[i];
         }
     }
-    return POMADE_OK;
+    return {};
 }
 
-int
-Pomade_SetLevelDrawMode(PomadeModelContext *ctx, int level, int visible,
-                       int xray, int centersOnly)
+usdGen::UsdGenStatus
+PomadeApi::SetLevelDrawMode(int level, int visible, int xray, int centersOnly)
 {
-    return _Guard("Pomade_SetLevelDrawMode", ctx,
+    return _Guard("Pomade_SetLevelDrawMode", _Impl()->model,
                   [&](usdGenPomade::PomadeModel &model) {
                       return model.SetLevelDrawMode(level, visible != 0,
                                                     xray != 0,
@@ -648,21 +622,16 @@ Pomade_SetLevelDrawMode(PomadeModelContext *ctx, int level, int visible,
                   });
 }
 
-int
-Pomade_GetLevelDrawMode(PomadeModelContext const *ctx, int level,
-                       int *outVisible, int *outXray, int *outCentersOnly)
+usdGen::UsdGenStatus
+PomadeApi::GetLevelDrawMode(int level, int *outVisible, int *outXray,
+    int *outCentersOnly) const
 {
     try {
-        if (!ctx) {
-            _SetError("Pomade_GetLevelDrawMode: null context");
-            return POMADE_ERROR;
-        }
         if (level < 1) {
-            _SetError("Pomade_GetLevelDrawMode: level must be >= 1");
-            return POMADE_ERROR;
+            return _Fail("Pomade_GetLevelDrawMode: level must be >= 1");
         }
         usdGenPomade::PomadeModel::LevelDisplay const display =
-            _Impl(ctx)->model.GetLevelDisplay(level);
+            _Impl()->model.GetLevelDisplay(level);
         if (outVisible) {
             *outVisible = display.visible ? 1 : 0;
         }
@@ -672,14 +641,297 @@ Pomade_GetLevelDrawMode(PomadeModelContext const *ctx, int level,
         if (outCentersOnly) {
             *outCentersOnly = display.centersOnly ? 1 : 0;
         }
-        return POMADE_OK;
+        return {};
     } catch (std::exception const &e) {
-        _SetError(e.what());
-        return POMADE_ERROR;
+        return _Fail(e.what());
     } catch (...) {
-        _SetError("Pomade_GetLevelDrawMode: unknown exception");
-        return POMADE_ERROR;
+        return _Fail("Pomade_GetLevelDrawMode: unknown exception");
     }
+}
+
+}  // namespace usdGenPomade
+
+extern "C" {
+
+const char *
+Pomade_StageGetLastError(void)
+{
+    return _tlStageError.c_str();
+}
+
+int
+Pomade_Hydrate(PomadeModelContext *ctx, const char *layerOrStage,
+    const char *groomPath, int *outTubeCount, int *outGuideCount,
+    int *outImportedCount)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_Hydrate: null argument");
+    }
+    return _Code(_Api(ctx)->Hydrate(layerOrStage, groomPath, outTubeCount,
+        outGuideCount, outImportedCount));
+}
+
+int
+Pomade_HydrateFromLayers(PomadeModelContext *ctx,
+    const char *const *layerIdentifiers, int layerCount, const char *groomPath,
+    int *outTubeCount, int *outGuideCount, int *outImportedCount)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_HydrateFromLayers: null argument or no layers");
+    }
+    return _Code(_Api(ctx)->HydrateFromLayers(layerIdentifiers, layerCount,
+        groomPath, outTubeCount, outGuideCount, outImportedCount));
+}
+
+int
+Pomade_InsertTubeCenterCV(PomadeModelContext *ctx, int tubeId, int atIndex)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_InsertTubeCenterCV: null context");
+    }
+    return _Code(_Api(ctx)->InsertTubeCenterCV(tubeId, atIndex));
+}
+
+int
+Pomade_DeleteTubeCenterCV(PomadeModelContext *ctx, int tubeId, int index)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_DeleteTubeCenterCV: null context");
+    }
+    return _Code(_Api(ctx)->DeleteTubeCenterCV(tubeId, index));
+}
+
+int
+Pomade_SetTubeLengthFor(PomadeModelContext *ctx, int tubeId, float length)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_SetTubeLengthFor: null context");
+    }
+    return _Code(_Api(ctx)->SetTubeLengthFor(tubeId, length));
+}
+
+int
+Pomade_MatchTubeSurface(PomadeModelContext *ctx, int tubeId)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_MatchTubeSurface: null context");
+    }
+    return _Code(_Api(ctx)->MatchTubeSurface(tubeId));
+}
+
+int
+Pomade_SnapTubeRootToScalp(PomadeModelContext *ctx, int tubeId)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_SnapTubeRootToScalp: null context");
+    }
+    return _Code(_Api(ctx)->SnapTubeRootToScalp(tubeId));
+}
+
+int
+Pomade_RelaxTubeCenter(PomadeModelContext *ctx, int tubeId, float strength,
+    int iterations)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_RelaxTubeCenter: null context");
+    }
+    return _Code(_Api(ctx)->RelaxTubeCenter(tubeId, strength, iterations));
+}
+
+int
+Pomade_MoveTubeSectionRing(PomadeModelContext *ctx, int tubeId, int ring,
+    float du, float dv)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_MoveTubeSectionRing: null context");
+    }
+    return _Code(_Api(ctx)->MoveTubeSectionRing(tubeId, ring, du, dv));
+}
+
+int
+Pomade_ScaleTubeSectionRing(PomadeModelContext *ctx, int tubeId, int ring,
+    float scale)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_ScaleTubeSectionRing: null context");
+    }
+    return _Code(_Api(ctx)->ScaleTubeSectionRing(tubeId, ring, scale));
+}
+
+int
+Pomade_TwistTubeSectionRing(PomadeModelContext *ctx, int tubeId, int ring,
+    float radians)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_TwistTubeSectionRing: null context");
+    }
+    return _Code(_Api(ctx)->TwistTubeSectionRing(tubeId, ring, radians));
+}
+
+int
+Pomade_MoveTubeSectionCV(PomadeModelContext *ctx, int tubeId, int ring,
+    int slot, float du, float dv)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_MoveTubeSectionCV: null context");
+    }
+    return _Code(_Api(ctx)->MoveTubeSectionCV(tubeId, ring, slot, du, dv));
+}
+
+int
+Pomade_AddTubeSectionRing(PomadeModelContext *ctx, int tubeId, float t)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_AddTubeSectionRing: null context");
+    }
+    return _Code(_Api(ctx)->AddTubeSectionRing(tubeId, t));
+}
+
+int
+Pomade_RemoveTubeSectionRing(PomadeModelContext *ctx, int tubeId, int ring)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_RemoveTubeSectionRing: null context");
+    }
+    return _Code(_Api(ctx)->RemoveTubeSectionRing(tubeId, ring));
+}
+
+int
+Pomade_CopyTubeSectionRing(PomadeModelContext *ctx, int tubeId, int src,
+    int dst)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_CopyTubeSectionRing: null context");
+    }
+    return _Code(_Api(ctx)->CopyTubeSectionRing(tubeId, src, dst));
+}
+
+int
+Pomade_SetTubeFillParams(PomadeModelContext *ctx, int tubeId, float density,
+    int cvCount, int seed, float edgeBias, const float *profile,
+    int profileCount)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_SetTubeFillParams: null context");
+    }
+    return _Code(_Api(ctx)->SetTubeFillParams(tubeId, density, cvCount, seed,
+        edgeBias, profile, profileCount));
+}
+
+int
+Pomade_GetTubeFillParams(PomadeModelContext *ctx, int tubeId, float *outDensity,
+    int *outCvCount, int *outSeed, float *outEdgeBias, int *outProfileCount)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_GetTubeFillParams: null context");
+    }
+    return _Code(_Api(ctx)->GetTubeFillParams(tubeId, outDensity, outCvCount,
+        outSeed, outEdgeBias, outProfileCount));
+}
+
+int
+Pomade_IsTubeFillSuspended(PomadeModelContext const *ctx, int tubeId)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_IsTubeFillSuspended: null context", -1);
+    }
+    return _Api(ctx)->IsTubeFillSuspended(tubeId);
+}
+
+int
+Pomade_GetTubeParent(PomadeModelContext const *ctx, int tubeId, int *outParent,
+    int *outChildIndex)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_GetTubeParent: null context");
+    }
+    return _Code(_Api(ctx)->GetTubeParent(tubeId, outParent, outChildIndex));
+}
+
+int
+Pomade_IsTubePersistent(PomadeModelContext const *ctx, int tubeId)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_IsTubePersistent: null context", -1);
+    }
+    return _Api(ctx)->IsTubePersistent(tubeId);
+}
+
+int
+Pomade_RemoveTubes(PomadeModelContext *ctx, const int *ids, int n)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_RemoveTubes: null context");
+    }
+    return _Code(_Api(ctx)->RemoveTubes(ids, n));
+}
+
+int
+Pomade_BakeEnqueueLevels(PomadeBakeContext *bake)
+{
+    if (!bake) {
+        return _NullFail("Pomade_BakeEnqueueLevels: null bake context");
+    }
+    return _Code(_Api(bake)->BakeEnqueueLevels());
+}
+
+int
+Pomade_GetTubeSectionFrame(PomadeModelContext *ctx, int tubeId, int ring,
+    float *outOrigin, float *outFrame, float *outScale, float *outTwist)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_GetTubeSectionFrame: null context");
+    }
+    return _Code(_Api(ctx)->GetTubeSectionFrame(tubeId, ring, outOrigin,
+        outFrame, outScale, outTwist));
+}
+
+int
+Pomade_SculptStrokeShaped(PomadeModelContext *ctx, int tubeId,
+    const char *brush, const float *viewProj, int w, int h, float x, float y,
+    float radiusPx, const float *deltaWorld, float amount, float tCenter,
+    float tRadius, int preserveLength, int mirrorX, int *outTouched)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_SculptStrokeShaped: null context");
+    }
+    return _Code(_Api(ctx)->SculptStrokeShaped(tubeId, brush, viewProj, w, h, x,
+        y, radiusPx, deltaWorld, amount, tCenter, tRadius, preserveLength,
+        mirrorX, outTouched));
+}
+
+int
+Pomade_SubdivideTubeEdge(PomadeModelContext *ctx, int tubeId,
+    const float *worldA, const float *worldB, int seed, int *outIds, int outCap,
+    int *outCount)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_SubdivideTubeEdge: null context");
+    }
+    return _Code(_Api(ctx)->SubdivideTubeEdge(tubeId, worldA, worldB, seed,
+        outIds, outCap, outCount));
+}
+
+int
+Pomade_SetLevelDrawMode(PomadeModelContext *ctx, int level, int visible,
+    int xray, int centersOnly)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_SetLevelDrawMode: null context");
+    }
+    return _Code(_Api(ctx)->SetLevelDrawMode(level, visible, xray,
+        centersOnly));
+}
+
+int
+Pomade_GetLevelDrawMode(PomadeModelContext const *ctx, int level,
+    int *outVisible, int *outXray, int *outCentersOnly)
+{
+    if (!ctx) {
+        return _NullFail("Pomade_GetLevelDrawMode: null context");
+    }
+    return _Code(_Api(ctx)->GetLevelDrawMode(level, outVisible, outXray,
+        outCentersOnly));
 }
 
 }  // extern "C"
