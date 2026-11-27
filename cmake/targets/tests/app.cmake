@@ -31,4 +31,15 @@ if(USDGEN_BUILD_PYTHON)
         LABELS "T1;python;app;pomade" TIMEOUT 120
         FAIL_REGULAR_EXPRESSION "FAIL:|Traceback"
         ENVIRONMENT_MODIFICATION "${_usdgen_app_python_env};${_usdgen_app_runtime_env}")
+
+    # 13.3 B2: the Pomade stage, committer and bake bindings (no pxr).
+    add_test(NAME testUsdGenAppPomadeStage
+        COMMAND "${Python_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/api/python/testUsdGenAppPomadeStage.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/examples/pomade-braid-hierarchy.usda"
+            "${CMAKE_CURRENT_BINARY_DIR}/Testing/testUsdGenAppPomadeStage")
+    set_tests_properties(testUsdGenAppPomadeStage PROPERTIES
+        LABELS "T1;python;app;pomade" TIMEOUT 300
+        FAIL_REGULAR_EXPRESSION "FAIL:|Traceback"
+        ENVIRONMENT_MODIFICATION "${_usdgen_app_python_env};${_usdgen_app_runtime_env}")
 endif()
