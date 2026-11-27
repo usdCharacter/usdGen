@@ -11,6 +11,7 @@
 namespace usdGenApp {
 void BindPomadeStage(nanobind::module_ &m);  // pomadeStage.cpp (B2)
 void BindBrush(nanobind::module_ &m);        // brush.cpp (B3)
+void BindExprTools(nanobind::module_ &m);    // exprTools.cpp (B4)
 }  // namespace usdGenApp
 
 NB_MODULE(_usdGenApp, m) {
@@ -18,4 +19,5 @@ NB_MODULE(_usdGenApp, m) {
     usdGenApp::BindPomade(m);        // pomade.cpp (B1)
     usdGenApp::BindPomadeStage(m);
     usdGenApp::BindBrush(m);
+    usdGenApp::BindExprTools(m);
 }
