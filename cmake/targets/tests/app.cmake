@@ -18,4 +18,13 @@ if(USDGEN_BUILD_PYTHON)
         LABELS "T1;python;app" TIMEOUT 60
         FAIL_REGULAR_EXPRESSION "FAIL:|Traceback"
         ENVIRONMENT_MODIFICATION "${_usdgen_app_python_env}")
+    # 13.3 B3: brush, overlay, groom-stats and playback bindings (numpy, no pxr).
+    add_test(NAME testUsdGenAppBrush
+        COMMAND "${Python_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/api/python/testUsdGenAppBrush.py"
+            "${USDGEN_APP_PYTHON_DIR}")
+    set_tests_properties(testUsdGenAppBrush PROPERTIES
+        LABELS "T1;python;app" TIMEOUT 60
+        FAIL_REGULAR_EXPRESSION "FAIL:|Traceback"
+        ENVIRONMENT_MODIFICATION "${_usdgen_app_python_env}")
 endif()
