@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Nick Burkard
 // SPDX-License-Identifier: MIT
 // usdGenApp/playback/playbackStatus.h — the playback-status C entry point
-// (frameStatusApi.py), moved out of usdGenImaging (step 13.1).
+// (frameStatusApi.py), moved out of usdGenImaging (step 13.1), and its
+// facade (13.2).
 #ifndef USDGEN_APP_PLAYBACK_STATUS_H
 #define USDGEN_APP_PLAYBACK_STATUS_H
 
@@ -20,6 +21,19 @@ USDGEN_APP_API size_t usdGenImaging_copy_playback_status_json(
 
 #ifdef __cplusplus
 } /* extern "C" */
+
+namespace usdGenApp {
+
+/// The playback-status facade (step 13.2): the C entry point minus its
+/// prefix, same arguments and return.
+class USDGEN_APP_API PlaybackStatus {
+public:
+    static size_t CopyPlaybackStatusJson(const char *selectorJson,
+                                         double requestedFrame, char *buffer,
+                                         size_t capacity);
+};
+
+}  // namespace usdGenApp
 #endif
 
 #endif /* USDGEN_APP_PLAYBACK_STATUS_H */

@@ -1,4 +1,5 @@
 #include "usdGenApp/tools/usdGenToolsApi.h"
+#include "usdGenApp/tools/exprTools.h"
 
 #include "usdGenExpr/expressions/context.h"
 #include "usdGenExpr/expressions/frontend.h"
@@ -341,12 +342,17 @@ std::string DomainList(Domain domains)
 
 }  // namespace
 
-extern "C" {
+namespace usdGenApp {
 
-int UsdGenTools_ApiVersion(void) { return USDGEN_TOOLS_API_VERSION; }
+int
+ExprTools::ApiVersion()
+{
+    return USDGEN_TOOLS_API_VERSION;
+}
 
-int UsdGenTools_CompileExpression(const char *source, int domain, int components,
-                                  char *errBuf, int errLen)
+int
+ExprTools::CompileExpression(const char *source, int domain, int components,
+                             char *errBuf, int errLen)
 {
     if (errBuf && errLen > 0) errBuf[0] = '\0';
     const Domain d = DomainFromCode(domain);
@@ -398,7 +404,8 @@ int UsdGenTools_CompileExpression(const char *source, int domain, int components
     }
 }
 
-int UsdGenTools_ListVariables(int domain, char *buf, int len)
+int
+ExprTools::ListVariables(int domain, char *buf, int len)
 {
     try {
         const Domain requested = DomainFromCode(domain);
@@ -434,7 +441,8 @@ int UsdGenTools_ListVariables(int domain, char *buf, int len)
     }
 }
 
-int UsdGenTools_ListFunctions(char *buf, int len)
+int
+ExprTools::ListFunctions(char *buf, int len)
 {
     try {
         std::string text;
@@ -464,6 +472,32 @@ int UsdGenTools_ListFunctions(char *buf, int len)
     } catch (...) {
         return -1;
     }
+}
+
+}  // namespace usdGenApp
+
+extern "C" {
+
+int UsdGenTools_ApiVersion(void)
+{
+    return usdGenApp::ExprTools::ApiVersion();
+}
+
+int UsdGenTools_CompileExpression(const char *source, int domain, int components,
+                                  char *errBuf, int errLen)
+{
+    return usdGenApp::ExprTools::CompileExpression(source, domain, components,
+                                                   errBuf, errLen);
+}
+
+int UsdGenTools_ListVariables(int domain, char *buf, int len)
+{
+    return usdGenApp::ExprTools::ListVariables(domain, buf, len);
+}
+
+int UsdGenTools_ListFunctions(char *buf, int len)
+{
+    return usdGenApp::ExprTools::ListFunctions(buf, len);
 }
 
 }  // extern "C"

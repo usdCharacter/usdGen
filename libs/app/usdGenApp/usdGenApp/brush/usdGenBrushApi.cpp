@@ -1,5 +1,7 @@
-// usdGenApp — the attribute-brush C ABI (see usdGenBrushApi.h).
+// usdGenApp — the attribute-brush facades (brushFacade.h) and the C ABI
+// forwarders over them (usdGenBrushApi.h).
 #include "usdGenApp/brush/usdGenBrushApi.h"
+#include "usdGenApp/brush/brushFacade.h"
 
 #include "usdGenImaging/attributePreviewSceneIndex.h"
 #include "usdGenImaging/groomSceneIndexPlugin.h"
@@ -590,15 +592,6 @@ struct MeshData {
     }
 };
 
-struct MeshHandle {
-    std::shared_ptr<MeshData> data;
-};
-
-MeshData *MeshOf(void *mesh)
-{
-    return mesh ? static_cast<MeshHandle *>(mesh)->data.get() : nullptr;
-}
-
 // ---------------------------------------------------------------------------
 // Stroke
 // ---------------------------------------------------------------------------
@@ -851,8 +844,6 @@ struct StrokeData {
     }
 };
 
-StrokeData *StrokeOf(void *stroke) { return static_cast<StrokeData *>(stroke); }
-
 void HeatColor(float t, float *rgb)
 {
     t = Clamp01f(t);
@@ -879,20 +870,57 @@ float Normalise(float value, float lo, float hi)
 
 }  // namespace
 
-extern "C" {
+namespace usdGenApp {
 
-int UsdGenBrush_ApiVersion(void) { return USDGEN_BRUSH_API_VERSION; }
+#define USDGEN_APP_FACADE_ALLOC_DEFS(Cls)                                      \
+    void *Cls::operator new(std::size_t size)                                \
+    {                                                                        \
+        return ::operator new(size);                                         \
+    }                                                                        \
+    void Cls::operator delete(void *p) noexcept                              \
+    {                                                                        \
+        ::operator delete(p);                                                \
+    }
 
-void *UsdGenBrush_MeshCreate(const double *worldPoints, int numPoints,
-                             const int *faceVertexIndices, int numFaces)
+USDGEN_APP_FACADE_ALLOC_DEFS(BrushMesh)
+USDGEN_APP_FACADE_ALLOC_DEFS(BrushStroke)
+
+#undef USDGEN_APP_FACADE_ALLOC_DEFS
+
+struct BrushMesh::Data {
+    std::shared_ptr<MeshData> mesh;
+};
+
+struct BrushStroke::Data {
+    StrokeData stroke;
+};
+
+BrushMesh::BrushMesh() : _data(new Data) {}
+
+BrushMesh::~BrushMesh()
 {
-    return UsdGenBrush_MeshCreateMasked(worldPoints, numPoints, faceVertexIndices, numFaces,
-                                        nullptr, 0);
+    delete _data;
 }
 
-void *UsdGenBrush_MeshCreateMasked(const double *worldPoints, int numPoints,
-                                   const int *faceVertexIndices, int numFaces,
-                                   const int *maskFaces, int maskCount)
+BrushStroke::BrushStroke() : _data(new Data) {}
+
+BrushStroke::~BrushStroke()
+{
+    delete _data;
+}
+
+std::unique_ptr<BrushMesh>
+BrushMesh::MeshCreate(const double *worldPoints, int numPoints,
+                      const int *faceVertexIndices, int numFaces)
+{
+    return MeshCreateMasked(worldPoints, numPoints, faceVertexIndices, numFaces,
+                            nullptr, 0);
+}
+
+std::unique_ptr<BrushMesh>
+BrushMesh::MeshCreateMasked(const double *worldPoints, int numPoints,
+                            const int *faceVertexIndices, int numFaces,
+                            const int *maskFaces, int maskCount)
 {
     try {
         if (!worldPoints || !faceVertexIndices || numPoints <= 0 || numFaces <= 0) return nullptr;
@@ -917,40 +945,35 @@ void *UsdGenBrush_MeshCreateMasked(const double *worldPoints, int numPoints,
             }
         }
         data->Build();
-        auto *handle = new MeshHandle;
-        handle->data = std::move(data);
+        std::unique_ptr<BrushMesh> handle(new BrushMesh());
+        handle->_data->mesh = std::move(data);
         return handle;
     } catch (...) {
         return nullptr;
     }
 }
 
-void UsdGenBrush_MeshDestroy(void *mesh)
+int
+BrushMesh::MeshFaceCount() const
 {
-    try {
-        delete static_cast<MeshHandle *>(mesh);
-    } catch (...) {
-    }
-}
-
-int UsdGenBrush_MeshFaceCount(void *mesh)
-{
-    MeshData const *m = MeshOf(mesh);
+    MeshData const *m = _data->mesh.get();
     return m ? m->NumFaces() : -1;
 }
 
-int UsdGenBrush_MeshFaceInMask(void *mesh, int face)
+int
+BrushMesh::MeshFaceInMask(int face) const
 {
-    MeshData const *m = MeshOf(mesh);
+    MeshData const *m = _data->mesh.get();
     if (!m || face < 0 || face >= m->NumFaces()) return -1;
     return m->Allowed(face) ? 1 : 0;
 }
 
-int UsdGenBrush_MeshPick(void *mesh, const double *rayOrigin3, const double *rayDir3,
-                         int *outFace, float *outU, float *outV, double *outPoint3)
+int
+BrushMesh::MeshPick(const double *rayOrigin3, const double *rayDir3,
+    int *outFace, float *outU, float *outV, double *outPoint3) const
 {
     try {
-        MeshData const *m = MeshOf(mesh);
+        MeshData const *m = _data->mesh.get();
         if (!m || !rayOrigin3 || !rayDir3) return -1;
         Vec3 const o{rayOrigin3[0], rayOrigin3[1], rayOrigin3[2]};
         Vec3 const d{rayDir3[0], rayDir3[1], rayDir3[2]};
@@ -971,12 +994,13 @@ int UsdGenBrush_MeshPick(void *mesh, const double *rayOrigin3, const double *ray
     }
 }
 
-int UsdGenBrush_MeshFootprint(void *mesh, int face, float u, float v, const double *point3,
-                              float worldRadius, int *outFaces, float *outU, float *outV,
-                              float *outRadiusUV, int cap)
+int
+BrushMesh::MeshFootprint(int face, float u, float v, const double *point3,
+    float worldRadius, int *outFaces, float *outU, float *outV,
+    float *outRadiusUV, int cap) const
 {
     try {
-        MeshData const *m = MeshOf(mesh);
+        MeshData const *m = _data->mesh.get();
         if (!m || face < 0 || face >= m->NumFaces() || cap <= 0) return -1;
         if (!std::isfinite(u) || !std::isfinite(v) || !std::isfinite(worldRadius) ||
             worldRadius < 0.0f)
@@ -999,18 +1023,21 @@ int UsdGenBrush_MeshFootprint(void *mesh, int face, float u, float v, const doub
     }
 }
 
-float UsdGenBrush_MeshFaceEdgeLen(void *mesh, int face)
+float
+BrushMesh::MeshFaceEdgeLen(int face) const
 {
-    MeshData const *m = MeshOf(mesh);
+    MeshData const *m = _data->mesh.get();
     if (!m || face < 0 || face >= m->NumFaces()) return 0.0f;
     float const e = m->edges[size_t(face)];
     return std::isfinite(e) ? e : 0.0f;
 }
 
-int UsdGenBrush_MeshSuggestResolution(void *mesh, int budgetTexels, char *infoBuf, int infoLen)
+int
+BrushMesh::MeshSuggestResolution(int budgetTexels, char *infoBuf,
+    int infoLen) const
 {
     try {
-        MeshData const *m = MeshOf(mesh);
+        MeshData const *m = _data->mesh.get();
         if (!m) return -1;
         int const F = m->NumFaces();
         if (budgetTexels <= 0) budgetTexels = 4000000;
@@ -1032,12 +1059,14 @@ int UsdGenBrush_MeshSuggestResolution(void *mesh, int budgetTexels, char *infoBu
     }
 }
 
-void *UsdGenBrush_StrokeCreate(void *mesh, int numFaces, int resolution, int channels,
-                               const float *baseCorners, float defaultValue)
+std::unique_ptr<BrushStroke>
+BrushStroke::StrokeCreate(BrushMesh const *mesh, int numFaces, int resolution,
+                          int channels, const float *baseCorners,
+                          float defaultValue)
 {
     try {
-        MeshHandle *mh = static_cast<MeshHandle *>(mesh);
-        if (mh && mh->data->NumFaces() != numFaces) return nullptr;
+        BrushMesh::Data const *mh = mesh ? mesh->_data : nullptr;
+        if (mh && mh->mesh->NumFaces() != numFaces) return nullptr;
         UsdGenAttributeMapSpec spec;
         spec.numFaces = numFaces;
         spec.resolution = resolution;
@@ -1046,8 +1075,9 @@ void *UsdGenBrush_StrokeCreate(void *mesh, int numFaces, int resolution, int cha
         std::string error;
         auto base = UsdGenAttributeMap::Create(spec, &error);
         if (!base) return nullptr;
-        auto *s = new StrokeData;
-        if (mh) s->mesh = mh->data;
+        std::unique_ptr<BrushStroke> stroke(new BrushStroke());
+        StrokeData *s = &stroke->_data->stroke;
+        if (mh) s->mesh = mh->mesh;
         s->numFaces = numFaces;
         s->res = resolution;
         s->channels = channels;
@@ -1069,26 +1099,19 @@ void *UsdGenBrush_StrokeCreate(void *mesh, int numFaces, int resolution, int cha
         s->painter = s->FreshPainter();
         s->working = s->painter->map;
         s->touchedFlag.assign(size_t(numFaces), 0);
-        return s;
+        return stroke;
     } catch (...) {
         return nullptr;
     }
 }
 
-void UsdGenBrush_StrokeDestroy(void *stroke)
+int
+BrushStroke::StrokeDab(int face, float u, float v, float radiusUV,
+    float hardness, float strength, float value, int channel, int mode,
+    int falloff, int isMove, float spacing)
 {
     try {
-        delete StrokeOf(stroke);
-    } catch (...) {
-    }
-}
-
-int UsdGenBrush_StrokeDab(void *stroke, int face, float u, float v, float radiusUV,
-                          float hardness, float strength, float value, int channel, int mode,
-                          int falloff, int isMove, float spacing)
-{
-    try {
-        StrokeData *s = StrokeOf(stroke);
+        StrokeData *s = &_data->stroke;
         if (!s) return -1;
         if (face < 0 || face >= s->numFaces) return -2;
         if (!std::isfinite(u) || !std::isfinite(v)) return -3;
@@ -1152,10 +1175,11 @@ int UsdGenBrush_StrokeDab(void *stroke, int face, float u, float v, float radius
     }
 }
 
-int UsdGenBrush_StrokeTakeTouched(void *stroke, int *outFaces, int cap)
+int
+BrushStroke::StrokeTakeTouched(int *outFaces, int cap)
 {
     try {
-        StrokeData *s = StrokeOf(stroke);
+        StrokeData *s = &_data->stroke;
         if (!s) return -1;
         std::sort(s->touched.begin(), s->touched.end());
         int const total = int(s->touched.size());
@@ -1171,28 +1195,32 @@ int UsdGenBrush_StrokeTakeTouched(void *stroke, int *outFaces, int cap)
     }
 }
 
-int UsdGenBrush_StrokeDabCount(void *stroke)
+int
+BrushStroke::StrokeDabCount() const
 {
-    StrokeData *s = StrokeOf(stroke);
+    StrokeData *s = &_data->stroke;
     return s ? int(s->dabs.size()) : -1;
 }
 
-int UsdGenBrush_StrokeFaceCount(void *stroke)
+int
+BrushStroke::StrokeFaceCount() const
 {
-    StrokeData *s = StrokeOf(stroke);
+    StrokeData *s = &_data->stroke;
     return s ? s->numFaces : -1;
 }
 
-int UsdGenBrush_StrokeChannels(void *stroke)
+int
+BrushStroke::StrokeChannels() const
 {
-    StrokeData *s = StrokeOf(stroke);
+    StrokeData *s = &_data->stroke;
     return s ? s->channels : -1;
 }
 
-int UsdGenBrush_StrokeWorkingCorners(void *stroke, float *out)
+int
+BrushStroke::StrokeWorkingCorners(float *out)
 {
     try {
-        StrokeData *s = StrokeOf(stroke);
+        StrokeData *s = &_data->stroke;
         if (!s || !out) return -1;
         s->ExtractCorners(*s->working, out);
         return s->numFaces * 4 * s->channels;
@@ -1201,10 +1229,11 @@ int UsdGenBrush_StrokeWorkingCorners(void *stroke, float *out)
     }
 }
 
-int UsdGenBrush_StrokeCommitCorners(void *stroke, float *out)
+int
+BrushStroke::StrokeCommitCorners(float *out)
 {
     try {
-        StrokeData *s = StrokeOf(stroke);
+        StrokeData *s = &_data->stroke;
         if (!s || !out) return -1;
         auto painter = s->FreshPainter();
         for (auto const &dab : s->dabs) s->ApplyPrimary(*painter, dab, false, nullptr);
@@ -1215,10 +1244,11 @@ int UsdGenBrush_StrokeCommitCorners(void *stroke, float *out)
     }
 }
 
-void UsdGenBrush_StrokeAbort(void *stroke)
+void
+BrushStroke::StrokeAbort()
 {
     try {
-        StrokeData *s = StrokeOf(stroke);
+        StrokeData *s = &_data->stroke;
         if (!s) return;
         s->dabs.clear();
         s->painter = s->FreshPainter();
@@ -1228,11 +1258,12 @@ void UsdGenBrush_StrokeAbort(void *stroke)
     }
 }
 
-int UsdGenBrush_StrokePreviewColors(void *stroke, int channel, int colorMap, float lo, float hi,
-                                    float *outRGB)
+int
+BrushStroke::StrokePreviewColors(int channel, int colorMap, float lo, float hi,
+    float *outRGB)
 {
     try {
-        StrokeData *s = StrokeOf(stroke);
+        StrokeData *s = &_data->stroke;
         if (!s || !outRGB || channel < 0 || channel >= s->channels) return -1;
         if (colorMap != USDGEN_BRUSH_COLORMAP_HEAT && colorMap != USDGEN_BRUSH_COLORMAP_GRAY)
             return -1;
@@ -1253,7 +1284,13 @@ int UsdGenBrush_StrokePreviewColors(void *stroke, int channel, int colorMap, flo
     }
 }
 
-int UsdGenBrush_PreviewSet(const char *primPath, const float *rgbFaceVarying, int count)
+int
+BrushPreview::ApiVersion()
+{ return USDGEN_BRUSH_API_VERSION; }
+
+int
+BrushPreview::PreviewSet(const char *primPath, const float *rgbFaceVarying,
+    int count)
 {
     try {
         if (!primPath || !rgbFaceVarying || count <= 0) return 0;
@@ -1271,7 +1308,8 @@ int UsdGenBrush_PreviewSet(const char *primPath, const float *rgbFaceVarying, in
     }
 }
 
-int UsdGenBrush_PreviewClear(const char *primPath)
+int
+BrushPreview::PreviewClear(const char *primPath)
 {
     try {
         if (!primPath) return 0;
@@ -1283,7 +1321,8 @@ int UsdGenBrush_PreviewClear(const char *primPath)
     }
 }
 
-int UsdGenBrush_PreviewClearAll(void)
+int
+BrushPreview::PreviewClearAll()
 {
     try {
         return int(usdGenImaging::UsdGenAttributePreviewRegistry::Get().ClearAll());
@@ -1292,7 +1331,8 @@ int UsdGenBrush_PreviewClearAll(void)
     }
 }
 
-int UsdGenBrush_PreviewIndexCount(void)
+int
+BrushPreview::PreviewIndexCount()
 {
     try {
         return int(usdGenImaging::UsdGenAttributePreviewRegistry::Get().IndexCount());
@@ -1301,18 +1341,21 @@ int UsdGenBrush_PreviewIndexCount(void)
     }
 }
 
-long long UsdGenBrush_GroomCookCount(void)
+long long
+BrushPreview::GroomCookCount()
 {
     return (long long)PXR_NS::UsdGenGroomSceneIndex::ProcessCookCount();
 }
 
-long long UsdGenBrush_GroomPublishCount(void)
+long long
+BrushPreview::GroomPublishCount()
 {
     return (long long)PXR_NS::UsdGenGroomSceneIndex::ProcessPublishCount();
 }
 
-int UsdGenBrush_GroomCurveStats(const char *groomPath, long long *curves,
-                                double *totalLength)
+int
+BrushPreview::GroomCurveStats(const char *groomPath, long long *curves,
+    double *totalLength)
 {
     if (curves) *curves = 0;
     if (totalLength) *totalLength = 0.0;
@@ -1330,6 +1373,188 @@ int UsdGenBrush_GroomCurveStats(const char *groomPath, long long *curves,
     } catch (...) {
         return -1;
     }
+}
+
+}  // namespace usdGenApp
+
+namespace {
+
+using usdGenApp::BrushMesh;
+using usdGenApp::BrushPreview;
+using usdGenApp::BrushStroke;
+
+// A C handle is the facade object itself.
+BrushMesh *_Mesh(void *mesh) { return static_cast<BrushMesh *>(mesh); }
+BrushStroke *_Stroke(void *stroke) { return static_cast<BrushStroke *>(stroke); }
+
+}  // namespace
+
+extern "C" {
+
+int UsdGenBrush_ApiVersion(void)
+{
+    return BrushPreview::ApiVersion();
+}
+
+void *UsdGenBrush_MeshCreate(const double *worldPoints, int numPoints,
+                             const int *faceVertexIndices, int numFaces)
+{
+    return BrushMesh::MeshCreate(worldPoints, numPoints, faceVertexIndices,
+                                 numFaces).release();
+}
+
+void *UsdGenBrush_MeshCreateMasked(const double *worldPoints, int numPoints,
+                                   const int *faceVertexIndices, int numFaces,
+                                   const int *maskFaces, int maskCount)
+{
+    return BrushMesh::MeshCreateMasked(worldPoints, numPoints,
+                                       faceVertexIndices, numFaces, maskFaces,
+                                       maskCount).release();
+}
+
+void UsdGenBrush_MeshDestroy(void *mesh)
+{
+    delete _Mesh(mesh);
+}
+
+int UsdGenBrush_MeshFaceCount(void *mesh)
+{
+    return mesh ? _Mesh(mesh)->MeshFaceCount() : -1;
+}
+
+int UsdGenBrush_MeshFaceInMask(void *mesh, int face)
+{
+    return mesh ? _Mesh(mesh)->MeshFaceInMask(face) : -1;
+}
+
+int UsdGenBrush_MeshPick(void *mesh, const double *rayOrigin3,
+    const double *rayDir3, int *outFace, float *outU, float *outV,
+    double *outPoint3)
+{
+    if (!mesh) return -1;
+    return _Mesh(mesh)->MeshPick(rayOrigin3, rayDir3, outFace, outU, outV, outPoint3);
+}
+
+int UsdGenBrush_MeshFootprint(void *mesh, int face, float u, float v,
+    const double *point3, float worldRadius, int *outFaces, float *outU,
+    float *outV, float *outRadiusUV, int cap)
+{
+    if (!mesh) return -1;
+    return _Mesh(mesh)->MeshFootprint(face, u, v, point3, worldRadius, outFaces, outU,
+        outV, outRadiusUV, cap);
+}
+
+float UsdGenBrush_MeshFaceEdgeLen(void *mesh, int face)
+{
+    return mesh ? _Mesh(mesh)->MeshFaceEdgeLen(face) : 0.0f;
+}
+
+int UsdGenBrush_MeshSuggestResolution(void *mesh, int budgetTexels, char *infoBuf,
+    int infoLen)
+{
+    if (!mesh) return -1;
+    return _Mesh(mesh)->MeshSuggestResolution(budgetTexels, infoBuf, infoLen);
+}
+
+void *UsdGenBrush_StrokeCreate(void *mesh, int numFaces, int resolution, int channels,
+                               const float *baseCorners, float defaultValue)
+{
+    return BrushStroke::StrokeCreate(_Mesh(mesh), numFaces, resolution,
+                                     channels, baseCorners, defaultValue)
+        .release();
+}
+
+void UsdGenBrush_StrokeDestroy(void *stroke)
+{
+    delete _Stroke(stroke);
+}
+
+int UsdGenBrush_StrokeDab(void *stroke, int face, float u, float v, float radiusUV,
+    float hardness, float strength, float value, int channel, int mode,
+    int falloff, int isMove, float spacing)
+{
+    if (!stroke) return -1;
+    return _Stroke(stroke)->StrokeDab(face, u, v, radiusUV, hardness, strength, value,
+        channel, mode, falloff, isMove, spacing);
+}
+
+int UsdGenBrush_StrokeTakeTouched(void *stroke, int *outFaces, int cap)
+{
+    return stroke ? _Stroke(stroke)->StrokeTakeTouched(outFaces, cap) : -1;
+}
+
+int UsdGenBrush_StrokeDabCount(void *stroke)
+{
+    return stroke ? _Stroke(stroke)->StrokeDabCount() : -1;
+}
+
+int UsdGenBrush_StrokeFaceCount(void *stroke)
+{
+    return stroke ? _Stroke(stroke)->StrokeFaceCount() : -1;
+}
+
+int UsdGenBrush_StrokeChannels(void *stroke)
+{
+    return stroke ? _Stroke(stroke)->StrokeChannels() : -1;
+}
+
+int UsdGenBrush_StrokeWorkingCorners(void *stroke, float *out)
+{
+    return stroke ? _Stroke(stroke)->StrokeWorkingCorners(out) : -1;
+}
+
+int UsdGenBrush_StrokeCommitCorners(void *stroke, float *out)
+{
+    return stroke ? _Stroke(stroke)->StrokeCommitCorners(out) : -1;
+}
+
+void UsdGenBrush_StrokeAbort(void *stroke)
+{
+    if (stroke) _Stroke(stroke)->StrokeAbort();
+}
+
+int UsdGenBrush_StrokePreviewColors(void *stroke, int channel, int colorMap,
+    float lo, float hi, float *outRGB)
+{
+    if (!stroke) return -1;
+    return _Stroke(stroke)->StrokePreviewColors(channel, colorMap, lo, hi, outRGB);
+}
+
+int UsdGenBrush_PreviewSet(const char *primPath, const float *rgbFaceVarying,
+    int count)
+{
+    return BrushPreview::PreviewSet(primPath, rgbFaceVarying, count);
+}
+
+int UsdGenBrush_PreviewClear(const char *primPath)
+{
+    return BrushPreview::PreviewClear(primPath);
+}
+
+int UsdGenBrush_PreviewClearAll(void)
+{
+    return BrushPreview::PreviewClearAll();
+}
+
+int UsdGenBrush_PreviewIndexCount(void)
+{
+    return BrushPreview::PreviewIndexCount();
+}
+
+long long UsdGenBrush_GroomCookCount(void)
+{
+    return BrushPreview::GroomCookCount();
+}
+
+long long UsdGenBrush_GroomPublishCount(void)
+{
+    return BrushPreview::GroomPublishCount();
+}
+
+int UsdGenBrush_GroomCurveStats(const char *groomPath, long long *curves,
+    double *totalLength)
+{
+    return BrushPreview::GroomCurveStats(groomPath, curves, totalLength);
 }
 
 }  // extern "C"

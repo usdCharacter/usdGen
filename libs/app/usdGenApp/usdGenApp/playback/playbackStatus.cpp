@@ -9,9 +9,13 @@
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
-// C linkage from the declaration in playbackStatus.h.
-size_t usdGenImaging_copy_playback_status_json(
-    const char* selectorJson, double requestedFrame, char* buffer, size_t capacity) {
+namespace usdGenApp {
+
+size_t
+PlaybackStatus::CopyPlaybackStatusJson(const char *selectorJson,
+                                       double requestedFrame, char *buffer,
+                                       size_t capacity)
+{
     try {
         std::string const status = UsdGenGroomSceneIndex::PlaybackStatusJson(
             selectorJson ? selectorJson : "", requestedFrame);
@@ -19,4 +23,13 @@ size_t usdGenImaging_copy_playback_status_json(
         if (buffer && capacity >= required) std::memcpy(buffer, status.c_str(), required);
         return required;
     } catch (...) { return 0; }
+}
+
+}  // namespace usdGenApp
+
+// C linkage from the declaration in playbackStatus.h.
+size_t usdGenImaging_copy_playback_status_json(
+    const char* selectorJson, double requestedFrame, char* buffer, size_t capacity) {
+    return usdGenApp::PlaybackStatus::CopyPlaybackStatusJson(selectorJson, requestedFrame,
+                                                             buffer, capacity);
 }
