@@ -14,6 +14,7 @@
 
 #include "usdGenPomade/pomadeModel.h"
 
+#include "usdGen/api/cow.h"
 #include "usdGen/api/epoch.h"
 
 #include <map>
@@ -30,10 +31,22 @@ struct PomadeModelState : usdGen::UsdGenRefCounted {
     int tubeRegionId = -1;
     std::vector<int> l1TubeIds;
     std::vector<int> tubeIds;
-    // Every tube but 0 that GetTubeRecord answers for.
-    std::map<int, PomadeModel::TubeRecord> records;
+    // Every tube but 0 that GetTubeRecord answers for, as the model's own
+    // Cow handles: publishing copies no tube data.
+    std::map<int, usdGen::UsdGenCow<PomadeModel::HierarchyTube>> tubes;
     PomadeModel::GraphSnapshot graph;
     std::shared_ptr<PomadeScalpMesh const> scalp;
+
+    // GetTubeRecord over the captured tubes (any thread).
+    bool GetRecord(int id, PomadeModel::TubeRecord *out) const
+    {
+        auto const it = tubes.find(id);
+        if (it == tubes.end() || !out) {
+            return false;
+        }
+        PomadeModel::TubeRecordFromHierarchy(*it->second, out);
+        return true;
+    }
 };
 
 using PomadeModelStateRef = usdGen::UsdGenRef<PomadeModelState const>;

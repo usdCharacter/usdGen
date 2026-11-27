@@ -38,6 +38,8 @@
 #include "usdGenPomade/pomadeTessellate.h"
 #include "usdGenPomade/pomadeTube.h"
 
+#include "usdGen/api/cow.h"
+
 #include <atomic>
 #include <array>
 #include <cstdint>
@@ -47,8 +49,13 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
+
+namespace usdGen {
+class UsdGenElementSet;
+}
 
 namespace usdGenPomade {
 
@@ -91,6 +98,12 @@ struct USDGENPOMADE_API PomadeGuideSet {
                                    // the live refill stamps each producer)
     int guideCount = 0;
     int cvCount = 0;
+
+    // The same guides as a usdGenCurves CurveSet (positions, curve ids and
+    // ragged offsets when counts differ) for engine-facing consumers. Built
+    // on each call; null when empty, inconsistent or before usdGenCurves
+    // registered its type. PomadeModel::GuideCurveSet caches it per set.
+    usdGen::UsdGenRef<const usdGen::UsdGenElementSet> AsCurveSet() const;
 };
 
 class USDGENPOMADE_API PomadeModel {
@@ -654,6 +667,9 @@ public:
         bool hasTube = false;
     };
     bool GetTubeRecord(int tubeId, TubeRecord *out) const;
+    // The record of a store tube (GetTubeRecord's non-zero branch).
+    static void TubeRecordFromHierarchy(HierarchyTube const &entry,
+                                        TubeRecord *out);
     // Drop every store tube (tube 0 is untouched) and reset the group-id
     // mint, so a hydrate rebuilds the hierarchy into a known-empty model
     // and re-mints the same ids. Clears the undo stack: its snapshots name
@@ -749,6 +765,8 @@ public:
                                           // density mid-drag, full on release)
     PomadeGuideSet const &GetGuides() const;  // UI-thread-only, current set
     std::vector<PomadeGuideRoot> const &GetRoots() const;  // UI-thread-only
+    // GetGuides().AsCurveSet(), built once per guide set (UI thread).
+    usdGen::UsdGenRef<const usdGen::UsdGenElementSet> GuideCurveSet() const;
 
     // -- P3: pick (plan/17 §4.6, K11) -----------------------------------------
     // Screen-space pick over the host mirrors with a kind mask (a
@@ -1005,13 +1023,15 @@ private:
     // P4 hierarchy store (authoring thread). Holds every
     // tube but the first L1 root: subdivided children, imports, on-the-fly
     // parents AND the second and later L1 roots (parentTubeId -1, level 1).
-    std::map<int, HierarchyTube> _tubes;  // non-zero tubes by id
+    // Copy-on-write per tube: undo snapshots and the published state share
+    // the handles; writers go through Edit(), which detaches a shared tube.
+    std::map<int, usdGen::UsdGenCow<HierarchyTube>> _tubes;  // non-zero tubes by id
     // Region ownership (plan/18 §7 G14). _regionTube is keyed by the
     // CURRENT region id and rebuilt by SyncRegionTubes after every graph
     // edit; _tubeRegionKey holds the sorted node loop each L1 tube was
     // rooted in, which is the identity that survives re-extraction.
-    std::map<int, int> _regionTube;
-    std::map<int, std::vector<int>> _tubeRegionKey;
+    usdGen::UsdGenCow<std::map<int, int>> _regionTube;
+    usdGen::UsdGenCow<std::map<int, std::vector<int>>> _tubeRegionKey;
     // The smallest free positive multiple of 16 (the next L1 root id).
     int _NextL1TubeIdLocked() const;
     // Sorted alive node ids of region `regionId`'s loop, or empty.
@@ -1106,40 +1126,44 @@ private:
                                  float const *secT, float const *secU,
                                  float const *secV, int nSec, int ringVerts,
                                  int *outTubeId);
-    // The graph half of an undo step (V1, plan/18 §2.5). Held by shared
-    // pointer and cached against _mapVersion: a tube edit's snapshot
-    // copies the pointer (the graph cannot have changed), and only a
-    // graph edit pays for a real copy. Restoring goes through the public
+    // The graph half of an undo step (V1, plan/18 §2.5). Held by Cow and
+    // cached against _mapVersion: a tube edit's snapshot copies the handle
+    // (the graph cannot have changed), and only a graph edit pays for a
+    // real copy. Restoring goes through the public
     // PomadeScalpGraph::Restore + a re-rasterise, exactly like hydrate.
     struct GraphUndoState {
+        bool hasScalp = false;  // false = no scalp (nothing to restore)
         std::vector<PomadeGraphNode> nodes;
         std::vector<std::pair<int, int>> edges;
         std::vector<std::pair<int, int>> linked;
         float snapRadius = 0.05f;
     };
+    using GraphUndoRef = usdGen::UsdGenCow<GraphUndoState>;
     // Rollback snapshot: moves/sculpts restore everything when a later
-    // propagation step fails (no partial application).
+    // propagation step fails (no partial application). Every piece is a
+    // Cow handle, so a snapshot shares storage with the live model and
+    // with the other snapshots until one side edits.
     struct HierarchyRollback {
-        std::map<int, HierarchyTube> tubes;
-        std::vector<float> cx, cy, cz;
-        std::vector<PomadeTubeSection> sections;
+        std::map<int, usdGen::UsdGenCow<HierarchyTube>> tubes;
+        usdGen::UsdGenCow<std::vector<float>> cx, cy, cz;
+        usdGen::UsdGenCow<std::vector<PomadeTubeSection>> sections;
         PomadeTubeShape shape;
         bool useSections = false;
-        std::vector<PomadeGuideRoot> roots;
-        std::map<int, std::vector<PomadeGuideRoot>> tubeRoots;
-        PomadeGuideSet guides;
+        usdGen::UsdGenCow<std::vector<PomadeGuideRoot>> roots;
+        usdGen::UsdGenCow<std::map<int, std::vector<PomadeGuideRoot>>> tubeRoots;
+        usdGen::UsdGenCow<PomadeGuideSet> guides;
         bool generatedCurvesSuppressed = false;
         OutputSettings output;
         // Tube 0's fill params live outside _tubes, so they travel here: a
         // Fill-panel density edit is an undo step (SS-02) and Ctrl+Z has
         // to put the density back, not only the guides it grew.
         FillParams fill;
-        std::shared_ptr<GraphUndoState const> graph;  // null = no scalp
+        GraphUndoRef graph;  // graph->hasScalp false = no scalp
         // Region ownership travels with the step (plan/18 §7 G14): undoing
         // a stub build has to put the region->tube map back, or the next
         // build would append a second tube for the same region.
-        std::map<int, int> regionTube;
-        std::map<int, std::vector<int>> tubeRegionKey;
+        usdGen::UsdGenCow<std::map<int, int>> regionTube;
+        usdGen::UsdGenCow<std::map<int, std::vector<int>>> tubeRegionKey;
         int tube0Region = -1;
         bool tube0RootFramePinned = false;
         PomadeFrame tube0RootFrame;
@@ -1170,21 +1194,24 @@ private:
     void _PushUndoSnapshotLocked(HierarchyRollback const &snap);
     void _EnforceUndoBudgetLocked();
     void _ClearUndoLocked();
-    static uint64_t _UndoSnapshotBytes(HierarchyRollback const &snap);
+    // Unique-bytes ledger of one stack: a piece shared by several
+    // snapshots (same Cow identity) is counted once. Value: (snapshots
+    // holding it, its bytes when first counted).
+    using UndoPieceCounts =
+        std::unordered_map<void const *, std::pair<uint32_t, uint64_t>>;
+    static void _UndoAccount(HierarchyRollback const &snap, bool add,
+                             UndoPieceCounts *pieces, uint64_t *bytes);
     // V1 undo/redo internals (authoring thread). The graph state is
     // cached against _mapVersion; restoring a step re-derives the region
     // maps the way hydrate does.
-    std::shared_ptr<GraphUndoState const> _GraphUndoStateLocked() const;
-    void _RestoreGraphUndoLocked(
-        std::shared_ptr<GraphUndoState const> const &state);
+    GraphUndoRef _GraphUndoStateLocked() const;
+    void _RestoreGraphUndoLocked(GraphUndoRef const &state);
     // Push an undo step for a graph edit that has ALREADY been applied:
     // the tube half of the model is untouched by a graph edit, so the
     // current tube state is the pre-edit one, and `before` (captured at
     // the top of the edit) supplies the pre-edit graph. Two lines per
     // graph mutator instead of a full pre-edit snapshot each.
-    void _PushGraphUndoLocked(
-        std::shared_ptr<GraphUndoState const> const &before,
-        char const *label);
+    void _PushGraphUndoLocked(GraphUndoRef const &before, char const *label);
     void _ClearRedoLocked();
     // Every tube id in the model, ascending (tube 0 when built, then the
     // store). The selection prunes against this on read.
@@ -1304,7 +1331,7 @@ private:
     // K4 frame cache refreshed by Sync. _useSections selects the K5
     // display path; the legacy cylinder path stays until then (the P0/P1
     // position contract).
-    std::vector<PomadeTubeSection> _sections;
+    usdGen::UsdGenCow<std::vector<PomadeTubeSection>> _sections;
     std::vector<PomadeFrame> _frames;
     bool _useSections = false;
     int _segmentsPerSpan = 8;
@@ -1316,9 +1343,12 @@ private:
     // _tubeRoots keyed by tube id, so a frozen leaf keeps its own prefix
     // while its siblings re-sample. A one-tube groom keeps its roots in
     // _tubeRoots[0] and the merged copy in _roots, identical in content.
-    std::vector<PomadeGuideRoot> _roots;
-    std::map<int, std::vector<PomadeGuideRoot>> _tubeRoots;
-    PomadeGuideSet _guides;
+    usdGen::UsdGenCow<std::vector<PomadeGuideRoot>> _roots;
+    usdGen::UsdGenCow<std::map<int, std::vector<PomadeGuideRoot>>> _tubeRoots;
+    usdGen::UsdGenCow<PomadeGuideSet> _guides;
+    // GuideCurveSet's cache (keyed by the _guides handle it was built from).
+    struct _GuideCurves;
+    std::unique_ptr<_GuideCurves> _guideCurves;
     bool _generatedCurvesSuppressed = false;
     bool _generatedCurvesVisible = true;
     float _previewFraction = 0.25f;
@@ -1344,8 +1374,7 @@ private:
     std::vector<std::pair<int, std::string>> _refillDrops;
     // Single writer: every member is owned by the authoring thread. Other
     // threads read only the published state below (GetVersion is atomic):
-    // a usdGen::UsdGenAtomicRef behind this pointer, so this header needs no
-    // usdGen include.
+    // a usdGen::UsdGenAtomicRef behind this pointer.
     struct _Published;
     std::unique_ptr<_Published> _published;
     // P2 state. The bake and commit workers never read the live model:
@@ -1374,13 +1403,18 @@ private:
     // P6 undo stack (authoring thread): pre-mutation snapshots, oldest
     // first, bounded by count AND bytes (either bound evicts oldest).
     std::deque<HierarchyRollback> _undoStack;
-    uint64_t _undoBytes = 0;  // running total over the stack
+    uint64_t _undoBytes = 0;  // unique bytes over the stack
+    UndoPieceCounts _undoPieces;
     int _undoMaxDepth = 50;
     uint64_t _undoMaxBytes = 256u * 1024u * 1024u;
     // V1 redo (plan/18 §2.5): the states undo left, newest last. Any new
     // mutation clears it. Budgeted like the undo stack.
     std::deque<HierarchyRollback> _redoStack;
     uint64_t _redoBytes = 0;
+    UndoPieceCounts _redoPieces;
+    // Tube 0's center columns live in _host (plain vectors); a snapshot
+    // reuses the last snapshot's column when the bytes are unchanged.
+    mutable usdGen::UsdGenCow<std::vector<float>> _snapCx, _snapCy, _snapCz;
     // The label the next pushed step takes; BeginGesture sets it and the
     // push consumes it, so one-shot edits outside a gesture read "edit".
     std::string _nextUndoLabel;
@@ -1394,7 +1428,7 @@ private:
     mutable PomadeSelection _selection;
     PomadeGizmoRecord _gizmo;
     PomadeBrushRingRecord _brush;
-    mutable std::shared_ptr<GraphUndoState const> _graphUndoCache;
+    mutable GraphUndoRef _graphUndoCache;
     mutable uint64_t _graphUndoCacheMap = ~uint64_t(0);
     // V0 viewport display state (authoring thread).
     // Sparse: a level with no entry reads the LevelDisplay default.

@@ -930,12 +930,7 @@ PomadeSnapshotFromState(PomadeModelState const &state)
 {
     PomadeSnapshot snapshot;
     auto getRecord = [&](int id, PomadeModel::TubeRecord *out) {
-        auto it = state.records.find(id);
-        if (it == state.records.end()) {
-            return false;
-        }
-        *out = it->second;
-        return true;
+        return state.GetRecord(id, out);
     };
     auto copyBoundaryBindings = [](PomadeTubeDesc const &desc,
                                    PomadeSnapshotTube *entry) {

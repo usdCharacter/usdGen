@@ -22,7 +22,7 @@ target_include_directories(usdGenPomade PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/libs/app/usdGenPomade>
     $<INSTALL_INTERFACE:include>)
 target_link_libraries(usdGenPomade
-    PUBLIC hd sdf tf gf vt
+    PUBLIC hd sdf tf gf vt usdGen
     PRIVATE usd usdGeom hio usdGenWithPrimitives usdGen_ptex usdGenImaging)
 usdgen_hidden_library(usdGenPomade)
 

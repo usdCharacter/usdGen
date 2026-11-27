@@ -6,6 +6,10 @@
 #include "usdGenPomade/pomadeModelState.h"
 #include "usdGenSurface/concaveMaterialRemap.h"
 
+#include "usdGen/api/elementSet.h"
+#include "usdGenCurves/types/curveBuffer.h"
+#include "usdGenCurves/types/curveSet.h"
+
 #ifdef USDGEN_POMADE_HAS_CUDA
 #include "usdGenPomade/pomadeKernels.h"
 #include "usdGenCuda/gpu/deviceBuffer.h"
@@ -23,6 +27,24 @@
 #include <set>
 
 namespace usdGenPomade {
+
+namespace {
+
+using TubeCow = usdGen::UsdGenCow<PomadeModel::HierarchyTube>;
+
+// Replace a Cow's value: in place when no snapshot shares it (references
+// handed out stay valid), else in a fresh block.
+template <class T>
+void _CowSet(usdGen::UsdGenCow<T> *cow, T value)
+{
+    if (cow->IsUnique()) {
+        cow->Edit() = std::move(value);
+    } else {
+        *cow = usdGen::UsdGenCow<T>(std::move(value));
+    }
+}
+
+}  // namespace
 
 struct PomadeModel::_Device {
 #ifdef USDGEN_POMADE_HAS_CUDA
@@ -66,9 +88,16 @@ struct PomadeModel::_Published {
     usdGen::UsdGenAtomicRef<PomadeModelState const> cell;
 };
 
+struct PomadeModel::_GuideCurves {
+    usdGen::UsdGenCow<PomadeGuideSet> source;  // pins the set it was built from
+    usdGen::UsdGenRef<const usdGen::UsdGenElementSet> set;
+    bool built = false;
+};
+
 PomadeModel::PomadeModel()
-    : _device(new _Device())
+    : _guideCurves(new _GuideCurves())
     , _published(new _Published())
+    , _device(new _Device())
 {
 #ifdef USDGEN_POMADE_HAS_CUDA
     if (cudaStreamCreate(&_device->stream) == cudaSuccess) {
@@ -759,7 +788,7 @@ PomadeModel::BuildTestTube(PomadeTubeShape shape)
         seed.centerX = _host.centerX;
         seed.centerY = _host.centerY;
         seed.centerZ = _host.centerZ;
-        _sections = PomadeDefaultSections(seed);
+        _CowSet(&_sections, PomadeDefaultSections(seed));
     }
     _useSections = false;
     _tubeRegionId = -1;
@@ -768,9 +797,9 @@ PomadeModel::BuildTestTube(PomadeTubeShape shape)
     _frameReference = {{1.0f, 0.0f, 0.0f,
                         0.0f, 1.0f, 0.0f,
                         0.0f, 0.0f, 1.0f}};
-    _roots.clear();
-    _tubeRoots.clear();
-    _guides = PomadeGuideSet();
+    _CowSet(&_roots, {});
+    _CowSet(&_tubeRoots, {});
+    _CowSet(&_guides, PomadeGuideSet());
     ++_guideVersion;
     if (!Sync()) {
         return false;
@@ -1062,13 +1091,14 @@ PomadeModel::CaptureState() const
     state->tubeRegionId = GetTubeRegionId();
     state->l1TubeIds = L1TubeIds();
     state->tubeIds = TubeIds();
+    // Handles, not copies: the state shares each tube with the model.
     auto capture = [&](int id) {
-        if (id == 0 || state->records.count(id)) {
+        if (id == 0 || state->tubes.count(id)) {
             return;
         }
-        TubeRecord record;
-        if (GetTubeRecord(id, &record)) {
-            state->records.emplace(id, std::move(record));
+        auto const it = _tubes.find(id);
+        if (it != _tubes.end()) {
+            state->tubes.emplace(id, it->second);
         }
     };
     for (int id : state->l1TubeIds) {
@@ -1103,7 +1133,7 @@ PomadeModel::Snapshot() const
     snapshot.centerX = _host.centerX;
     snapshot.centerY = _host.centerY;
     snapshot.centerZ = _host.centerZ;
-    snapshot.sections = _sections;
+    snapshot.sections = *_sections;
     snapshot.rootFramePinned = _rootFramePinned;
     snapshot.rootFrame = _rootFrame;
     snapshot.frameReference = _frameReference;
@@ -1143,7 +1173,7 @@ PomadeModel::Restore(TubeSnapshot const &snapshot)
     // circles on the legacy display path.
     if (snapshot.sections.empty()) {
         TubeSnapshot seed = snapshot;
-        _sections = PomadeDefaultSections(seed);
+        _CowSet(&_sections, PomadeDefaultSections(seed));
         _useSections = false;
     } else {
         if (snapshot.sections.size() < 2) {
@@ -1157,12 +1187,12 @@ PomadeModel::Restore(TubeSnapshot const &snapshot)
                 return false;
             }
         }
-        _sections = snapshot.sections;
+        _CowSet(&_sections, snapshot.sections);
         _useSections = true;
     }
-    _roots.clear();
-    _tubeRoots.clear();
-    _guides = PomadeGuideSet();
+    _CowSet(&_roots, {});
+    _CowSet(&_tubeRoots, {});
+    _CowSet(&_guides, PomadeGuideSet());
     ++_guideVersion;
     _fill = snapshot.fill;
     _subdivide = snapshot.subdivide;
@@ -1750,7 +1780,7 @@ PomadeModel::GraphMoveNode(int nodeId, PomadeHit const &hit)
     if (_gestureDepth > 0) {
         PomadeScalpGraph gestureGraph;
         std::string restoreError;
-        if (!_gestureBase.graph ||
+        if (!_gestureBase.graph->hasScalp ||
             !gestureGraph.Restore(*_scalp, _gestureBase.graph->nodes,
                                   _gestureBase.graph->edges,
                                   _gestureBase.graph->linked,
@@ -3131,19 +3161,20 @@ PomadeModel::PinRegionRootFrames()
         any = true;
     }
     for (auto &kv : _tubes) {
-        PomadeTubeDesc &desc = kv.second.actual;
-        if (desc.parentTubeId >= 0 || desc.regionId < 0) {
+        if (kv.second->actual.parentTubeId >= 0 ||
+            kv.second->actual.regionId < 0) {
             continue;
         }
+        PomadeTubeDesc &desc = kv.second.Edit().actual;
         if (!pin(&desc)) {
             _diagnostic = "PomadeModel::PinRegionRootFrames: bad L1 region";
             return false;
         }
         // L1's derived copy is the live root baseline; descendants already
         // carry their own parent-relative geometry and are not re-derived.
-        kv.second.derived.rootFramePinned = desc.rootFramePinned;
-        kv.second.derived.rootFrame = desc.rootFrame;
-        kv.second.derived.frameReference = desc.frameReference;
+        kv.second.Edit().derived.rootFramePinned = desc.rootFramePinned;
+        kv.second.Edit().derived.rootFrame = desc.rootFrame;
+        kv.second.Edit().derived.frameReference = desc.frameReference;
         any = true;
     }
     _diagnostic.clear();
@@ -3161,15 +3192,15 @@ PomadeModel::_InstallTube0DescLocked(PomadeTubeDesc const &desc)
     _host.centerX = desc.centerX;
     _host.centerY = desc.centerY;
     _host.centerZ = desc.centerZ;
-    _sections = desc.sections;
+    _CowSet(&_sections, desc.sections);
     _useSections = true;  // authored tubes always take the K5 path
     _tubeRegionId = desc.regionId;
     _rootFramePinned = desc.rootFramePinned;
     _rootFrame = desc.rootFrame;
     _frameReference = desc.frameReference;
-    _roots.clear();
-    _tubeRoots.clear();
-    _guides = PomadeGuideSet();
+    _CowSet(&_roots, {});
+    _CowSet(&_tubeRoots, {});
+    _CowSet(&_guides, PomadeGuideSet());
     ++_guideVersion;
     if (!Sync()) {
         return false;
@@ -3207,8 +3238,8 @@ PomadeModel::BuildTubeFromRegion(int regionId, int centerCount, int ringVerts,
     // place, the first build takes tube 0, and every later region appends
     // a new L1 root.
     int target = -1;
-    auto const owner = _regionTube.find(regionId);
-    if (owner != _regionTube.end()) {
+    auto const owner = _regionTube->find(regionId);
+    if (owner != _regionTube->end()) {
         target = owner->second;
     } else if (_host.centerX.size() < 2) {
         target = 0;  // the model has no first L1 tube yet
@@ -3239,11 +3270,11 @@ PomadeModel::BuildTubeFromRegion(int regionId, int centerCount, int ringVerts,
             entry.derived = desc;
             PomadeClearDeltas(desc, &entry.deltas);
             entry.fill = _fill;
-            _tubes[target] = entry;
+            _tubes.insert_or_assign(target, TubeCow(entry));
         } else {
-            it->second.actual = desc;
-            it->second.derived = desc;
-            PomadeClearDeltas(desc, &it->second.deltas);
+            it->second.Edit().actual = desc;
+            it->second.Edit().derived = desc;
+            PomadeClearDeltas(desc, &it->second.Edit().deltas);
         }
         _dirty |= PomadeDirty_Topology | PomadeDirty_Points;
         ok = _PropagateDownLocked(target);
@@ -3253,8 +3284,8 @@ PomadeModel::BuildTubeFromRegion(int regionId, int centerCount, int ringVerts,
         return false;
     }
     _PushUndoSnapshotLocked(snap);
-    _regionTube[regionId] = target;
-    _tubeRegionKey[target] = _RegionKeyLocked(regionId);
+    _regionTube.Edit()[regionId] = target;
+    _tubeRegionKey.Edit()[target] = _RegionKeyLocked(regionId);
     ++_version;
     ++_mapVersion;  // a new L1 root changes the level-0 channel layout
     return true;
@@ -3263,8 +3294,8 @@ PomadeModel::BuildTubeFromRegion(int regionId, int centerCount, int ringVerts,
 int
 PomadeModel::TubeForRegion(int regionId) const
 {
-    auto const it = _regionTube.find(regionId);
-    if (it != _regionTube.end()) {
+    auto const it = _regionTube->find(regionId);
+    if (it != _regionTube->end()) {
         return it->second;
     }
     if (_tubeRegionId == regionId && _host.centerX.size() >= 2) {
@@ -3297,8 +3328,8 @@ PomadeModel::_L1TubeIdsLocked() const
         out.push_back(0);
     }
     for (auto const &kv : _tubes) {
-        if (kv.first > 0 && kv.second.actual.parentTubeId < 0 &&
-            kv.second.members.empty() && !kv.second.transientParent) {
+        if (kv.first > 0 && kv.second->actual.parentTubeId < 0 &&
+            kv.second->members.empty() && !kv.second->transientParent) {
             out.push_back(kv.first);
         }
     }
@@ -3323,28 +3354,28 @@ bool
 PomadeModel::_SubtreeCarriesDeltasLocked(int tubeId) const
 {
     for (auto const &kv : _tubes) {
-        if (kv.second.actual.parentTubeId != tubeId) {
+        if (kv.second->actual.parentTubeId != tubeId) {
             continue;
         }
-        if (kv.second.imported) {
+        if (kv.second->imported) {
             return true;
         }
-        for (float d : kv.second.deltas.centerDu) {
+        for (float d : kv.second->deltas.centerDu) {
             if (std::fabs(d) > 1e-7f) {
                 return true;
             }
         }
-        for (float d : kv.second.deltas.centerDv) {
+        for (float d : kv.second->deltas.centerDv) {
             if (std::fabs(d) > 1e-7f) {
                 return true;
             }
         }
-        for (float d : kv.second.deltas.centerDw) {
+        for (float d : kv.second->deltas.centerDw) {
             if (std::fabs(d) > 1e-7f) {
                 return true;
             }
         }
-        for (auto const &sec : kv.second.deltas.sections) {
+        for (auto const &sec : kv.second->deltas.sections) {
             for (float d : sec.u) {
                 if (std::fabs(d) > 1e-7f) {
                     return true;
@@ -3373,13 +3404,15 @@ PomadeModel::_DropSubtreeLocked(int tubeId)
         // the group itself plus every root and recursed forever (Delete
         // on the first group of a session). A group has no subtree.
         _tubes.erase(tubeId);
-        _tubeRegionKey.erase(tubeId);
+        if (_tubeRegionKey->count(tubeId)) {
+            _tubeRegionKey.Edit().erase(tubeId);
+        }
         _PruneActiveCutLocked();
         return;
     }
     std::vector<int> kids;
     for (auto const &kv : _tubes) {
-        if (kv.second.actual.parentTubeId == tubeId) {
+        if (kv.second->actual.parentTubeId == tubeId) {
             kids.push_back(kv.first);
         }
     }
@@ -3387,7 +3420,9 @@ PomadeModel::_DropSubtreeLocked(int tubeId)
         _DropSubtreeLocked(k);
     }
     _tubes.erase(tubeId);
-    _tubeRegionKey.erase(tubeId);
+    if (_tubeRegionKey->count(tubeId)) {
+        _tubeRegionKey.Edit().erase(tubeId);
+    }
     _PruneActiveCutLocked();
 }
 
@@ -3425,9 +3460,9 @@ PomadeModel::_RerootTubeLocked(int tubeId, int regionId)
     if (it == _tubes.end()) {
         return false;
     }
-    it->second.actual = desc;
-    it->second.derived = desc;
-    PomadeClearDeltas(desc, &it->second.deltas);
+    it->second.Edit().actual = desc;
+    it->second.Edit().derived = desc;
+    PomadeClearDeltas(desc, &it->second.Edit().deltas);
     _dirty |= PomadeDirty_Topology | PomadeDirty_Points;
     return _PropagateDownLocked(tubeId);
 }
@@ -3448,18 +3483,18 @@ PomadeModel::_SyncRegionTubesLocked(std::vector<int> *outRebuilt,
     std::vector<int> const l1 = _L1TubeIdsLocked();
     std::map<int, std::vector<int>> keys;
     for (int id : l1) {
-        auto const it = _tubeRegionKey.find(id);
-        if (it != _tubeRegionKey.end() && !it->second.empty()) {
+        auto const it = _tubeRegionKey->find(id);
+        if (it != _tubeRegionKey->end() && !it->second.empty()) {
             keys[id] = it->second;
         }
     }
     if (keys.empty()) {
-        _regionTube.clear();
+        _CowSet(&_regionTube, {});
         for (int id : l1) {
             PomadeTubeDesc desc;
             if (_TubeDescLocked(id, &desc) && desc.regionId >= 0 &&
                 desc.regionId < _graph.RegionCount()) {
-                _regionTube[desc.regionId] = id;
+                _regionTube.Edit()[desc.regionId] = id;
             }
         }
         return true;
@@ -3529,15 +3564,15 @@ PomadeModel::_SyncRegionTubesLocked(std::vector<int> *outRebuilt,
         }
         auto tubeIt = _tubes.find(tubeId);
         if (tubeIt != _tubes.end()) {
-            tubeIt->second.actual.regionId = region;
-            tubeIt->second.derived.regionId = region;
+            tubeIt->second.Edit().actual.regionId = region;
+            tubeIt->second.Edit().derived.regionId = region;
         }
     };
     if (rebuilt.empty() && removed.empty()) {
-        _regionTube.clear();
+        _CowSet(&_regionTube, {});
         for (auto const &kv : claim) {
-            _regionTube[kv.first] = kv.second;
-            _tubeRegionKey[kv.second] = current[size_t(kv.first)];
+            _regionTube.Edit()[kv.first] = kv.second;
+            _tubeRegionKey.Edit()[kv.second] = current[size_t(kv.first)];
             rekey(kv.second, kv.first);
         }
         return true;
@@ -3570,10 +3605,10 @@ PomadeModel::_SyncRegionTubesLocked(std::vector<int> *outRebuilt,
     for (int id : removed) {
         _DropSubtreeLocked(id);
     }
-    _regionTube.clear();
+    _CowSet(&_regionTube, {});
     for (auto const &kv : claim) {
-        _regionTube[kv.first] = kv.second;
-        _tubeRegionKey[kv.second] = current[size_t(kv.first)];
+        _regionTube.Edit()[kv.first] = kv.second;
+        _tubeRegionKey.Edit()[kv.second] = current[size_t(kv.first)];
         rekey(kv.second, kv.first);
     }
     _dirty |= PomadeDirty_Topology | PomadeDirty_Points;
@@ -3626,10 +3661,10 @@ PomadeModel::InstallL1Tube(int tubeId, TubeRecord const &record)
     entry.fill = record.fill;
     entry.lockParents = record.lockParents;
     entry.lockChildren = record.lockChildren;
-    _tubes[tubeId] = entry;
+    _tubes.insert_or_assign(tubeId, TubeCow(entry));
     if (entry.actual.regionId >= 0) {
-        _regionTube[entry.actual.regionId] = tubeId;
-        _tubeRegionKey[tubeId] = _RegionKeyLocked(entry.actual.regionId);
+        _regionTube.Edit()[entry.actual.regionId] = tubeId;
+        _tubeRegionKey.Edit()[tubeId] = _RegionKeyLocked(entry.actual.regionId);
     }
     ++_version;
     ++_mapVersion;
@@ -3820,28 +3855,28 @@ PomadeModel::GetCenterCV(int cv, float *x, float *y, float *z) const
 int
 PomadeModel::GetSectionCount() const
 {
-    return int(_sections.size());
+    return int(_sections->size());
 }
 
 bool
 PomadeModel::GetSection(int ring, PomadeTubeSection *section) const
 {
-    if (ring < 0 || ring >= int(_sections.size()) || !section) {
+    if (ring < 0 || ring >= int(_sections->size()) || !section) {
         return false;
     }
-    *section = _sections[size_t(ring)];
+    *section = (*_sections)[size_t(ring)];
     return true;
 }
 
 bool
 PomadeModel::MoveSectionRing(int ring, float du, float dv)
 {
-    if (ring < 0 || ring >= int(_sections.size())) {
+    if (ring < 0 || ring >= int(_sections->size())) {
         _diagnostic = "PomadeModel::MoveSectionRing: ring out of range";
         return false;
     }
     _PushUndoLocked();
-    PomadeTubeSection &s = _sections[size_t(ring)];
+    PomadeTubeSection &s = _sections.Edit()[size_t(ring)];
     for (size_t i = 0; i < s.u.size(); ++i) {
         s.u[i] += du;
         s.v[i] += dv;
@@ -3858,12 +3893,12 @@ PomadeModel::MoveSectionRing(int ring, float du, float dv)
 bool
 PomadeModel::ScaleSectionRing(int ring, float scale)
 {
-    if (ring < 0 || ring >= int(_sections.size()) || !(scale > 0.0f)) {
+    if (ring < 0 || ring >= int(_sections->size()) || !(scale > 0.0f)) {
         _diagnostic = "PomadeModel::ScaleSectionRing: bad ring or scale";
         return false;
     }
     _PushUndoLocked();
-    _sections[size_t(ring)].scale *= scale;
+    _sections.Edit()[size_t(ring)].scale *= scale;
     _useSections = true;
     if (!Sync()) {
         return false;
@@ -3876,12 +3911,12 @@ PomadeModel::ScaleSectionRing(int ring, float scale)
 bool
 PomadeModel::TwistSectionRing(int ring, float radians)
 {
-    if (ring < 0 || ring >= int(_sections.size())) {
+    if (ring < 0 || ring >= int(_sections->size())) {
         _diagnostic = "PomadeModel::TwistSectionRing: ring out of range";
         return false;
     }
     _PushUndoLocked();
-    _sections[size_t(ring)].twist += radians;
+    _sections.Edit()[size_t(ring)].twist += radians;
     _useSections = true;
     if (!Sync()) {
         return false;
@@ -3894,13 +3929,13 @@ PomadeModel::TwistSectionRing(int ring, float radians)
 bool
 PomadeModel::MoveSectionCV(int ring, int slot, float du, float dv)
 {
-    if (ring < 0 || ring >= int(_sections.size()) || slot < 0 ||
-        slot >= int(_sections[size_t(ring)].u.size())) {
+    if (ring < 0 || ring >= int(_sections->size()) || slot < 0 ||
+        slot >= int((*_sections)[size_t(ring)].u.size())) {
         _diagnostic = "PomadeModel::MoveSectionCV: ring/slot out of range";
         return false;
     }
     _PushUndoLocked();
-    PomadeTubeSection &s = _sections[size_t(ring)];
+    PomadeTubeSection &s = _sections.Edit()[size_t(ring)];
     s.u[size_t(slot)] += du;
     s.v[size_t(slot)] += dv;
     _useSections = true;
@@ -3915,24 +3950,24 @@ PomadeModel::MoveSectionCV(int ring, int slot, float du, float dv)
 bool
 PomadeModel::AddSectionRing(float t)
 {
-    int const nSec = int(_sections.size());
+    int const nSec = int(_sections->size());
     if (nSec < 2) {
         _diagnostic = "PomadeModel::AddSectionRing: no tube";
         return false;
     }
-    float const t0 = _sections.front().t;
-    float const t1 = _sections.back().t;
+    float const t0 = _sections->front().t;
+    float const t1 = _sections->back().t;
     if (!(t > t0) || !(t < t1)) {
         _diagnostic = "PomadeModel::AddSectionRing: t must sit strictly "
                       "inside the section range";
         return false;
     }
     int k = 0;
-    while (k + 1 < nSec - 1 && _sections[size_t(k + 1)].t < t) {
+    while (k + 1 < nSec - 1 && (*_sections)[size_t(k + 1)].t < t) {
         ++k;
     }
-    PomadeTubeSection const &s0 = _sections[size_t(k)];
-    PomadeTubeSection const &s1 = _sections[size_t(k + 1)];
+    PomadeTubeSection const &s0 = (*_sections)[size_t(k)];
+    PomadeTubeSection const &s1 = (*_sections)[size_t(k + 1)];
     float f = (s1.t > s0.t) ? (t - s0.t) / (s1.t - s0.t) : 0.0f;
     f = f < 0.0f ? 0.0f : (f > 1.0f ? 1.0f : f);
     PomadeTubeSection added;
@@ -3946,7 +3981,8 @@ PomadeModel::AddSectionRing(float t)
     added.scale = s0.scale + (s1.scale - s0.scale) * f;
     added.twist = s0.twist + (s1.twist - s0.twist) * f;
     _PushUndoLocked();
-    _sections.insert(_sections.begin() + k + 1, std::move(added));
+    std::vector<PomadeTubeSection> &sections = _sections.Edit();
+    sections.insert(sections.begin() + k + 1, std::move(added));
     _useSections = true;
     if (!Sync()) {
         return false;
@@ -3959,13 +3995,14 @@ PomadeModel::AddSectionRing(float t)
 bool
 PomadeModel::RemoveSectionRing(int ring)
 {
-    if (ring < 0 || ring >= int(_sections.size()) ||
-        _sections.size() <= 2) {
+    if (ring < 0 || ring >= int(_sections->size()) ||
+        _sections->size() <= 2) {
         _diagnostic = "PomadeModel::RemoveSectionRing: need >= 2 rings left";
         return false;
     }
     _PushUndoLocked();
-    _sections.erase(_sections.begin() + ring);
+    std::vector<PomadeTubeSection> &sections = _sections.Edit();
+    sections.erase(sections.begin() + ring);
     _useSections = true;
     if (!Sync()) {
         return false;
@@ -3978,15 +4015,16 @@ PomadeModel::RemoveSectionRing(int ring)
 bool
 PomadeModel::CopySectionRing(int src, int dst)
 {
-    if (src < 0 || src >= int(_sections.size()) || dst < 0 ||
-        dst >= int(_sections.size())) {
+    if (src < 0 || src >= int(_sections->size()) || dst < 0 ||
+        dst >= int(_sections->size())) {
         _diagnostic = "PomadeModel::CopySectionRing: ring out of range";
         return false;
     }
     _PushUndoLocked();
-    float const t = _sections[size_t(dst)].t;
-    _sections[size_t(dst)] = _sections[size_t(src)];
-    _sections[size_t(dst)].t = t;
+    float const t = (*_sections)[size_t(dst)].t;
+    std::vector<PomadeTubeSection> &sections = _sections.Edit();
+    sections[size_t(dst)] = sections[size_t(src)];
+    sections[size_t(dst)].t = t;
     _useSections = true;
     if (!Sync()) {
         return false;
@@ -4173,7 +4211,7 @@ PomadeModel::_BuildTubeDescLocked() const
     desc.centerX = _host.centerX;
     desc.centerY = _host.centerY;
     desc.centerZ = _host.centerZ;
-    desc.sections = _sections;
+    desc.sections = *_sections;
     desc.ringVerts = _shape.ringVerts;
     desc.regionId = _tubeRegionId;
     desc.level = 1;
@@ -4202,8 +4240,8 @@ void PomadeModel::_AttachTubeRootLocked(PomadeTubeDesc *desc) const
             break;
         }
         auto const it = _tubes.find(parent);
-        if (it == _tubes.end() || it->second.actual.centerX.empty()) return;
-        auto const &p = it->second.actual;
+        if (it == _tubes.end() || it->second->actual.centerX.empty()) return;
+        auto const &p = it->second->actual;
         support[0] = p.centerX[0]; support[1] = p.centerY[0];
         support[2] = p.centerZ[0];
         parent = p.parentTubeId;
@@ -4309,14 +4347,14 @@ PomadeModel::GenerateGuides(float fraction)
 bool
 PomadeModel::ClearGeneratedCurves()
 {
-    if (_generatedCurvesSuppressed && _guides.guideCount == 0) {
+    if (_generatedCurvesSuppressed && _guides->guideCount == 0) {
         return true;
     }
     HierarchyRollback const snap = _SnapshotHierarchyLocked();
     _generatedCurvesSuppressed = true;
-    _roots.clear();
-    _tubeRoots.clear();
-    _guides = PomadeGuideSet();
+    _CowSet(&_roots, {});
+    _CowSet(&_tubeRoots, {});
+    _CowSet(&_guides, PomadeGuideSet());
     _refillDrops.clear();
     ++_guideVersion;
     _dirty |= PomadeDirty_Guides;
@@ -4354,9 +4392,9 @@ PomadeModel::SetGeneratedCurvesSuppressed(bool suppressed)
 {
     _generatedCurvesSuppressed = suppressed;
     if (suppressed) {
-        _roots.clear();
-        _tubeRoots.clear();
-        _guides = PomadeGuideSet();
+        _CowSet(&_roots, {});
+        _CowSet(&_tubeRoots, {});
+        _CowSet(&_guides, PomadeGuideSet());
         _refillDrops.clear();
         ++_guideVersion;
         _dirty |= PomadeDirty_Guides;
@@ -4379,7 +4417,7 @@ PomadeModel::_RefillGuidesLocked(float fraction)
         producing.push_back(0);
     }
     for (auto const &kv : _tubes) {
-        if (kv.second.imported || !kv.second.members.empty() ||
+        if (kv.second->imported || !kv.second->members.empty() ||
             _FillSuspendedLocked(kv.first)) {
             continue;
         }
@@ -4406,8 +4444,8 @@ PomadeModel::_RefillGuidesLocked(float fraction)
             }
         }
         for (auto const &kv : _tubes) {
-            int const regionId = kv.second.actual.regionId;
-            if (kv.second.actual.level != 1 || regionId < 0 ||
+            int const regionId = kv.second->actual.regionId;
+            if (kv.second->actual.level != 1 || regionId < 0 ||
                 regionId >= _graph.RegionCount()) {
                 continue;
             }
@@ -4429,7 +4467,7 @@ PomadeModel::_RefillGuidesLocked(float fraction)
         std::vector<int> order;
         order.push_back(0);
         for (auto const &kv : _tubes) {
-            if (kv.second.actual.parentTubeId < 0) {
+            if (kv.second->actual.parentTubeId < 0) {
                 order.push_back(kv.first);
             }
         }
@@ -4445,7 +4483,7 @@ PomadeModel::_RefillGuidesLocked(float fraction)
                 continue;
             }
             for (auto const &kv : _tubes) {
-                if (kv.second.actual.parentTubeId == parentId) {
+                if (kv.second->actual.parentTubeId == parentId) {
                     order.push_back(kv.first);
                 }
             }
@@ -4455,11 +4493,11 @@ PomadeModel::_RefillGuidesLocked(float fraction)
             }
             std::vector<std::pair<int, int>> cells;  // (childIndex, tubeId)
             for (auto const &kv : _tubes) {
-                if (kv.second.actual.parentTubeId == parentId &&
-                    !kv.second.imported &&
-                    !kv.second.actual.centerX.empty()) {
+                if (kv.second->actual.parentTubeId == parentId &&
+                    !kv.second->imported &&
+                    !kv.second->actual.centerX.empty()) {
                     cells.push_back(std::make_pair(
-                        kv.second.actual.childIndex, kv.first));
+                        kv.second->actual.childIndex, kv.first));
                 }
             }
             if (cells.empty()) {
@@ -4474,7 +4512,7 @@ PomadeModel::_RefillGuidesLocked(float fraction)
                 if (pit == _tubes.end()) {
                     continue;
                 }
-                parentCenter = pit->second.actual.centerX;
+                parentCenter = pit->second->actual.centerX;
             }
             if (parentCenter.size() < 2) {
                 continue;
@@ -4484,8 +4522,8 @@ PomadeModel::_RefillGuidesLocked(float fraction)
                 parentY = _host.centerY;
                 parentZ = _host.centerZ;
             } else {
-                parentY = _tubes[parentId].actual.centerY;
-                parentZ = _tubes[parentId].actual.centerZ;
+                parentY = _tubes[parentId]->actual.centerY;
+                parentZ = _tubes[parentId]->actual.centerZ;
             }
             std::vector<PomadeFrame> parentFrames;
             std::string perr;
@@ -4496,7 +4534,7 @@ PomadeModel::_RefillGuidesLocked(float fraction)
             if (parentId == 0) {
                 parentDesc = _BuildTubeDescLocked();
             } else {
-                parentDesc = _tubes[parentId].actual;
+                parentDesc = _tubes[parentId]->actual;
             }
             if (!PomadeTubeFramesCpu(parentDesc, &parentFrames, &perr) ||
                 parentFrames.empty()) {
@@ -4507,7 +4545,7 @@ PomadeModel::_RefillGuidesLocked(float fraction)
             std::vector<float> childCenters;
             childCenters.reserve(cells.size() * 3);
             for (auto const &cell : cells) {
-                PomadeTubeDesc const &desc = _tubes[cell.second].actual;
+                PomadeTubeDesc const &desc = _tubes[cell.second]->actual;
                 childCenters.push_back(desc.centerX[0]);
                 childCenters.push_back(desc.centerY[0]);
                 childCenters.push_back(desc.centerZ[0]);
@@ -4560,16 +4598,16 @@ PomadeModel::_RefillGuidesLocked(float fraction)
         for (;;) {
             auto childIt = _tubes.find(childId);
             if (childIt == _tubes.end() ||
-                childIt->second.actual.parentTubeId < 0) {
+                childIt->second->actual.parentTubeId < 0) {
                 break;
             }
-            int const parentId = childIt->second.actual.parentTubeId;
+            int const parentId = childIt->second->actual.parentTubeId;
             std::vector<std::pair<int, int>> children;
             for (auto const &kv : _tubes) {
-                if (kv.second.actual.parentTubeId == parentId &&
-                    !kv.second.imported &&
-                    !kv.second.actual.centerX.empty()) {
-                    children.emplace_back(kv.second.actual.childIndex, kv.first);
+                if (kv.second->actual.parentTubeId == parentId &&
+                    !kv.second->imported &&
+                    !kv.second->actual.centerX.empty()) {
+                    children.emplace_back(kv.second->actual.childIndex, kv.first);
                 }
             }
             std::sort(children.begin(), children.end());
@@ -4584,7 +4622,7 @@ PomadeModel::_RefillGuidesLocked(float fraction)
                 if (parentIt == _tubes.end()) {
                     break;
                 }
-                parent = parentIt->second.actual;
+                parent = parentIt->second->actual;
             }
             std::vector<PomadeFrame> parentFrames;
             std::string frameErr;
@@ -4599,7 +4637,7 @@ PomadeModel::_RefillGuidesLocked(float fraction)
             cell.rootCenter[2] = parent.centerZ[0];
             cell.frame = parentFrames[0];
             for (size_t i = 0; i < children.size(); ++i) {
-                PomadeTubeDesc const &sibling = _tubes[children[i].second].actual;
+                PomadeTubeDesc const &sibling = _tubes[children[i].second]->actual;
                 cell.childCenters.push_back(sibling.centerX[0]);
                 cell.childCenters.push_back(sibling.centerY[0]);
                 cell.childCenters.push_back(sibling.centerZ[0]);
@@ -4623,8 +4661,8 @@ PomadeModel::_RefillGuidesLocked(float fraction)
             fill = _fill;
         } else {
             auto it = _tubes.find(tubeId);
-            tube = it->second.actual;
-            fill = it->second.fill;
+            tube = it->second->actual;
+            fill = it->second->fill;
         }
         if (tube.centerX.size() < 2 || tube.sections.size() < 2) {
             note(tubeId, "PomadeModel::RefillGuides: degenerate tube");
@@ -4670,8 +4708,8 @@ PomadeModel::_RefillGuidesLocked(float fraction)
         // prefix of the full stream on the next refill and grow its count.
         std::vector<PomadeGuideRoot> exactFreezeStore;
         {
-            auto sit = _tubeRoots.find(tubeId);
-            if (sit != _tubeRoots.end()) {
+            auto sit = _tubeRoots->find(tubeId);
+            if (sit != _tubeRoots->end()) {
                 roots = sit->second;
             }
         }
@@ -4761,19 +4799,20 @@ PomadeModel::_RefillGuidesLocked(float fraction)
     }
     // Dropped tubes leave no roots behind; living tubes keep their
     // freeze stores (a suspended parent keeps its own for the merge).
-    for (auto it = _tubeRoots.begin(); it != _tubeRoots.end();) {
+    std::map<int, std::vector<PomadeGuideRoot>> &tubeRoots = _tubeRoots.Edit();
+    for (auto it = tubeRoots.begin(); it != tubeRoots.end();) {
         if (it->first != 0 && _tubes.find(it->first) == _tubes.end()) {
-            it = _tubeRoots.erase(it);
+            it = tubeRoots.erase(it);
         } else {
             ++it;
         }
     }
     for (auto const &kv : newStores) {
-        _tubeRoots[kv.first] = kv.second;
+        tubeRoots[kv.first] = kv.second;
     }
-    _roots = std::move(mergedRoots);
+    _CowSet(&_roots, std::move(mergedRoots));
     merged.guideCount = int(merged.ids.size());
-    _guides = std::move(merged);
+    _CowSet(&_guides, std::move(merged));
     if (tube0FramesOk) {
         _frames = tube0Frames;
     }
@@ -4794,18 +4833,76 @@ PomadeModel::GetGuidePreview() const
     if (!_generatedCurvesVisible) {
         return preview;
     }
-    preview.points = _guides.points;
-    preview.counts = _guides.counts;
-    preview.tubeIds = _guides.tubeIds;
-    preview.guideCount = _guides.guideCount;
-    preview.cvCount = _guides.cvCount;
+    preview.points = _guides->points;
+    preview.counts = _guides->counts;
+    preview.tubeIds = _guides->tubeIds;
+    preview.guideCount = _guides->guideCount;
+    preview.cvCount = _guides->cvCount;
     return preview;
 }
 
 PomadeGuideSet const &
 PomadeModel::GetGuides() const
 {
-    return _guides;
+    return *_guides;
+}
+
+usdGen::UsdGenRef<const usdGen::UsdGenElementSet>
+PomadeGuideSet::AsCurveSet() const
+{
+    if (guideCount <= 0 || counts.size() != size_t(guideCount)) {
+        return {};
+    }
+    size_t total = 0;
+    bool uniform = true;
+    for (int c : counts) {
+        if (c < 1) {
+            return {};
+        }
+        total += size_t(c);
+        uniform = uniform && c == counts.front();
+    }
+    if (total * 3 != points.size() || total > size_t(UINT32_MAX)) {
+        return {};
+    }
+    usdGen::UsdGenCurveBuffer b;
+    b.totalCurves = uint32_t(guideCount);
+    b.totalCvs = uint32_t(total);
+    b.px.resize(total);
+    b.py.resize(total);
+    b.pz.resize(total);
+    float *px = b.px.data();
+    float *py = b.py.data();
+    float *pz = b.pz.data();
+    for (size_t i = 0; i < total; ++i) {
+        px[i] = points[3 * i + 0];
+        py[i] = points[3 * i + 1];
+        pz[i] = points[3 * i + 2];
+    }
+    if (ids.size() == size_t(guideCount)) {
+        b.curveId.assign(ids.begin(), ids.end());
+    }
+    if (!uniform) {
+        b.cvOffsets.resize(size_t(guideCount) + 1);
+        int *offsets = b.cvOffsets.data();
+        offsets[0] = 0;
+        for (size_t i = 0; i < counts.size(); ++i) {
+            offsets[i + 1] = offsets[i] + counts[i];
+        }
+    }
+    return usdGen::UsdGenCurveSetFromBuffer(b, 1, 1);
+}
+
+usdGen::UsdGenRef<const usdGen::UsdGenElementSet>
+PomadeModel::GuideCurveSet() const
+{
+    _GuideCurves &cache = *_guideCurves;
+    if (!cache.built || !cache.source.SameAs(_guides)) {
+        cache.source = _guides;  // pinned: the identity cannot be reused
+        cache.set = _guides->AsCurveSet();
+        cache.built = true;
+    }
+    return cache.set;
 }
 
 std::vector<std::pair<int, std::string>>
@@ -4817,7 +4914,7 @@ PomadeModel::RefillDrops() const
 std::vector<PomadeGuideRoot> const &
 PomadeModel::GetRoots() const
 {
-    return _roots;
+    return *_roots;
 }
 
 // -- P3: pick -------------------------------------------------------------
@@ -5314,10 +5411,10 @@ PomadeModel::_BuildPickSetsLocked(_PickScratch *scratch,
         sets.regionIds = scratch->regionIds.data();
         sets.regionCount = int(scratch->regionIds.size());
     }
-    if (!_guides.points.empty() && _guides.cvCount > 0) {
-        sets.guideCVs = _guides.points.data();
-        sets.guideCount = _guides.guideCount;
-        sets.guideCvCount = _guides.cvCount;
+    if (!_guides->points.empty() && _guides->cvCount > 0) {
+        sets.guideCVs = _guides->points.data();
+        sets.guideCount = _guides->guideCount;
+        sets.guideCvCount = _guides->cvCount;
     }
     return sets;
 }
@@ -5593,7 +5690,7 @@ PomadeModel::_PruneActiveCutLocked()
         bool hasChild = false;
         if (_TubeDescLocked(*it, &desc)) {
             for (auto const &entry : _tubes) {
-                if (entry.second.actual.parentTubeId == *it) {
+                if (entry.second->actual.parentTubeId == *it) {
                     hasChild = true;
                     break;
                 }
@@ -5623,7 +5720,7 @@ PomadeModel::_IsTubeVisibleInActiveCutLocked(int tubeId) const
     // blank the frontier while an undo/redo restore is being reconciled.
     if (_expandedTubeIds.count(tubeId) != 0) {
         for (auto const &entry : _tubes) {
-            if (entry.second.actual.parentTubeId == tubeId) {
+            if (entry.second->actual.parentTubeId == tubeId) {
                 return false;
             }
         }
@@ -5935,17 +6032,17 @@ PomadeModel::_ItemPositionLocked(PomadeSelectionItem const &item,
         return false;
     }
     case PomadePick_Guide: {
-        if (_guides.cvCount <= 0 || item.id < 0 ||
-            item.id >= _guides.guideCount) {
+        if (_guides->cvCount <= 0 || item.id < 0 ||
+            item.id >= _guides->guideCount) {
             return false;
         }
-        size_t const root = size_t(item.id) * size_t(_guides.cvCount) * 3;
-        if (root + 2 >= _guides.points.size()) {
+        size_t const root = size_t(item.id) * size_t(_guides->cvCount) * 3;
+        if (root + 2 >= _guides->points.size()) {
             return false;
         }
-        out[0] = _guides.points[root + 0];
-        out[1] = _guides.points[root + 1];
-        out[2] = _guides.points[root + 2];
+        out[0] = _guides->points[root + 0];
+        out[1] = _guides->points[root + 1];
+        out[2] = _guides->points[root + 2];
         return true;
     }
     case PomadePick_Level: {
@@ -6446,7 +6543,7 @@ bool PomadeModel::_TubeDescLocked(int tubeId, PomadeTubeDesc *out) const
     if (it == _tubes.end()) {
         return false;
     }
-    *out = it->second.actual;
+    *out = it->second->actual;
     _AttachTubeRootLocked(out);
     return true;
 }
@@ -6481,14 +6578,14 @@ bool PomadeModel::_WriteDescToTube0Locked(PomadeTubeDesc const &desc)
     _host.centerX = desc.centerX;
     _host.centerY = desc.centerY;
     _host.centerZ = desc.centerZ;
-    _sections = desc.sections;
+    _CowSet(&_sections, desc.sections);
     _useSections = true;
     _rootFramePinned = desc.rootFramePinned;
     _rootFrame = desc.rootFrame;
     _frameReference = desc.frameReference;
-    _roots.clear();
-    _tubeRoots.clear();
-    _guides = PomadeGuideSet();
+    _CowSet(&_roots, {});
+    _CowSet(&_tubeRoots, {});
+    _CowSet(&_guides, PomadeGuideSet());
     ++_guideVersion;
     if (!Sync()) {
         return false;
@@ -6631,17 +6728,17 @@ PomadeModel::_ConformRegionRootSectionLocked(
         _host.centerX[0] = candidate.centerX[0];
         _host.centerY[0] = candidate.centerY[0];
         _host.centerZ[0] = candidate.centerZ[0];
-        _sections.front() = std::move(candidate.sections.front());
+        _sections.Edit().front() = std::move(candidate.sections.front());
     } else {
         auto it = _tubes.find(tubeId);
         if (it == _tubes.end()) {
             return false;
         }
-        it->second.actual = candidate;
+        it->second.Edit().actual = candidate;
         // L1 roots retain their rigidly transported center cage.  Keep the
         // reference aligned with the section-zero-only attachment edit;
         // children get fresh attachment references below.
-        it->second.derived = std::move(candidate);
+        it->second.Edit().derived = std::move(candidate);
     }
     if (outChanged) {
         *outChanged = true;
@@ -6654,7 +6751,7 @@ PomadeModel::_PropagateAttachmentDownLocked(int tubeId)
 {
     std::vector<int> kids;
     for (auto const &kv : _tubes) {
-        if (kv.second.actual.parentTubeId == tubeId) {
+        if (kv.second->actual.parentTubeId == tubeId) {
             kids.push_back(kv.first);
         }
     }
@@ -6685,7 +6782,7 @@ PomadeModel::_PropagateAttachmentDownLocked(int tubeId)
         if (parentIt == _tubes.end()) {
             return false;
         }
-        params = parentIt->second.subdivide;
+        params = parentIt->second->subdivide;
     }
     std::vector<PomadeTubeDesc> derivedAll;
     if (!PomadeSubdivideTubeCpu(parent, parentFrames, params, &derivedAll,
@@ -6698,10 +6795,10 @@ PomadeModel::_PropagateAttachmentDownLocked(int tubeId)
         if (it == _tubes.end()) {
             return false;
         }
-        HierarchyTube &entry = it->second;
-        if (entry.imported) {
+        if (it->second->imported) {
             continue;
         }
+        HierarchyTube &entry = it->second.Edit();
         int const childIndex = entry.actual.childIndex;
         if (childIndex < 0 || size_t(childIndex) >= derivedAll.size()) {
             _diagnostic = "PomadeDeriveChildCpu: child index out of range";
@@ -6839,11 +6936,11 @@ PomadeModel::_PropagateAttachmentDownLocked(int tubeId)
             // Grandchildren bind this child's upper slots by number: follow
             // the relabel (their section-0 triples are rebuilt below).
             for (auto &gkv : _tubes) {
-                if (gkv.second.actual.parentTubeId != kid) {
+                if (gkv.second->actual.parentTubeId != kid) {
                     continue;
                 }
-                for (PomadeTubeDesc *desc :
-                     {&gkv.second.actual, &gkv.second.derived}) {
+                HierarchyTube &grand = gkv.second.Edit();
+                for (PomadeTubeDesc *desc : {&grand.actual, &grand.derived}) {
                     for (PomadeParentBoundaryBinding &binding :
                          desc->inheritedBoundaryBindings) {
                         if (binding.section > 0 && binding.parentSlot >= 0 &&
@@ -6867,7 +6964,7 @@ bool PomadeModel::_PropagateDownLocked(int tubeId)
     // Children in ascending id order (map order is deterministic).
     std::vector<int> kids;
     for (auto const &kv : _tubes) {
-        if (kv.second.actual.parentTubeId == tubeId) {
+        if (kv.second->actual.parentTubeId == tubeId) {
             kids.push_back(kv.first);
         }
     }
@@ -6899,7 +6996,7 @@ bool PomadeModel::_PropagateDownLocked(int tubeId)
         if (pit == _tubes.end()) {
             return false;
         }
-        params = pit->second.subdivide;
+        params = pit->second->subdivide;
     }
     // TN-1: derive ALL children with one subdivision (was: a full
     // subdivide per child, twice — inside the sculpt and again for the
@@ -6917,12 +7014,12 @@ bool PomadeModel::_PropagateDownLocked(int tubeId)
         if (it == _tubes.end()) {
             return false;
         }
-        HierarchyTube &entry = it->second;
-        if (entry.imported) {
+        if (it->second->imported) {
             continue;  // bridge imports keep their explicit shape: K6
                        // never re-derives them (and their subtree, rooted
                        // at an unchanged actual, cannot move either)
         }
+        HierarchyTube &entry = it->second.Edit();
         int const childIndex = entry.actual.childIndex;
         if (childIndex < 0 ||
             size_t(childIndex) >= derivedAll.size()) {
@@ -6981,11 +7078,11 @@ bool PomadeModel::_PropagateUpLocked(
     if (it == _tubes.end()) {
         return true;  // tube 0 has no parent
     }
-    int const parentId = it->second.actual.parentTubeId;
+    int const parentId = it->second->actual.parentTubeId;
     if (parentId < 0) {
         return true;
     }
-    if (_globalLockParents || it->second.lockParents) {
+    if (_globalLockParents || it->second->lockParents) {
         return true;  // the edited tube gates the whole upward chain
     }
     // Gather the parent's children actuals in ascending id order.  A direct
@@ -6997,18 +7094,18 @@ bool PomadeModel::_PropagateUpLocked(
     std::vector<PomadeTubeDesc> priorSibs;
     bool havePriorSibs = beforeEdit != nullptr;
     for (auto const &kv : _tubes) {
-        if (kv.second.actual.parentTubeId == parentId) {
-            sibs.push_back(kv.second.actual);
+        if (kv.second->actual.parentTubeId == parentId) {
+            sibs.push_back(kv.second->actual);
             if (havePriorSibs) {
                 auto const old = beforeEdit->tubes.find(kv.first);
                 if (old == beforeEdit->tubes.end() ||
-                    old->second.actual.parentTubeId != parentId) {
+                    old->second->actual.parentTubeId != parentId) {
                     // Do not make an incomplete snapshot look like a stable
                     // before-state.  The merge retains its legacy path.
                     havePriorSibs = false;
                     priorSibs.clear();
                 } else {
-                    priorSibs.push_back(old->second.actual);
+                    priorSibs.push_back(old->second->actual);
                 }
             }
         }
@@ -7034,14 +7131,14 @@ bool PomadeModel::_PropagateUpLocked(
         if (pit == _tubes.end()) {
             return false;
         }
-        if (pit->second.imported) {
+        if (pit->second->imported) {
             // Bridge imports keep their explicit shape: K7 reads them
             // (as siblings, above) but never overwrites them. The chain
             // still continues upward so ancestors refresh against the
             // import's unchanged actual.
             return _PropagateUpLocked(parentId, beforeEdit);
         }
-        params = pit->second.subdivide;
+        params = pit->second->subdivide;
     }
     std::string derr;
     PomadeTubeDesc agg;
@@ -7073,11 +7170,11 @@ bool PomadeModel::_PropagateUpLocked(
             return false;
         }
         for (auto &kv : _tubes) {
-            HierarchyTube &child = kv.second;
-            if (child.actual.parentTubeId != rewrittenParentId ||
-                child.imported) {
+            if (kv.second->actual.parentTubeId != rewrittenParentId ||
+                kv.second->imported) {
                 continue;
             }
+            HierarchyTube &child = kv.second.Edit();
             int const childIndex = child.actual.childIndex;
             if (childIndex < 0 || size_t(childIndex) >= freshAll.size()) {
                 _diagnostic = "PomadeDeriveChildCpu: child index out of range";
@@ -7139,28 +7236,28 @@ bool PomadeModel::_PropagateUpLocked(
     // its deltas against its derived baseline (hint-exact merges pass
     // through untouched).
     PomadeTubeDesc refit;
-    if (!_FitAggregateForWriteback(agg, pit->second.actual, &refit, &derr)) {
+    if (!_FitAggregateForWriteback(agg, pit->second->actual, &refit, &derr)) {
         _diagnostic = derr;
         return false;
     }
-    refit.tubeId = pit->second.actual.tubeId;
-    refit.regionId = pit->second.actual.regionId;
-    refit.level = pit->second.actual.level;
-    refit.parentTubeId = pit->second.actual.parentTubeId;
-    refit.childIndex = pit->second.actual.childIndex;
+    refit.tubeId = pit->second->actual.tubeId;
+    refit.regionId = pit->second->actual.regionId;
+    refit.level = pit->second->actual.level;
+    refit.parentTubeId = pit->second->actual.parentTubeId;
+    refit.childIndex = pit->second->actual.childIndex;
     std::vector<PomadeFrame> dframes;
-    if (!PomadeTubeFramesCpu(pit->second.derived, &dframes, &derr)) {
+    if (!PomadeTubeFramesCpu(pit->second->derived, &dframes, &derr)) {
         _diagnostic = derr;
         return false;
     }
     PomadeShapeDeltas deltas;
-    if (!PomadeComputeDeltasCpu(refit, pit->second.derived, dframes, &deltas,
+    if (!PomadeComputeDeltasCpu(refit, pit->second->derived, dframes, &deltas,
                                &derr)) {
         _diagnostic = derr;
         return false;
     }
-    pit->second.actual = refit;
-    pit->second.deltas = deltas;
+    pit->second.Edit().actual = refit;
+    pit->second.Edit().deltas = deltas;
     if (!rebaseDirectChildren(parentId)) {
         return false;
     }
@@ -7206,7 +7303,7 @@ bool PomadeModel::SubdivideTube(int tubeId, int count, const char *splitMode,
         return false;
     }
     for (auto const &kv : _tubes) {
-        if (kv.second.actual.parentTubeId == tubeId) {
+        if (kv.second->actual.parentTubeId == tubeId) {
             _diagnostic =
                 "PomadeModel::SubdivideTube: tube already has children "
                 "(merge or re-subdivide instead)";
@@ -7230,7 +7327,7 @@ bool PomadeModel::SubdivideTube(int tubeId, int count, const char *splitMode,
     {
         auto pit = _tubes.find(tubeId);
         if (pit != _tubes.end()) {
-            inherited = pit->second.fill;
+            inherited = pit->second->fill;
         }
     }
     // Reject (model untouched, nothing to roll back yet) a split whose
@@ -7252,7 +7349,7 @@ bool PomadeModel::SubdivideTube(int tubeId, int count, const char *splitMode,
         PomadeClearDeltas(k, &entry.deltas);
         entry.fill = inherited;
         int const id = k.tubeId;
-        _tubes[id] = entry;
+        _tubes.insert_or_assign(id, TubeCow(entry));
         outChildren->push_back(id);
     }
     if (tubeId == 0) {
@@ -7265,7 +7362,7 @@ bool PomadeModel::SubdivideTube(int tubeId, int count, const char *splitMode,
     } else {
         auto pit = _tubes.find(tubeId);
         if (pit != _tubes.end()) {
-            pit->second.subdivide = params;
+            pit->second.Edit().subdivide = params;
         }
     }
     // plan/18 §2.3: a subdivide of a selected parent moves the selection
@@ -7282,7 +7379,7 @@ bool PomadeModel::MergeChildren(int tubeId)
 {
     std::vector<int> kids;
     for (auto const &kv : _tubes) {
-        if (kv.second.actual.parentTubeId == tubeId) {
+        if (kv.second->actual.parentTubeId == tubeId) {
             kids.push_back(kv.first);
         }
     }
@@ -7291,7 +7388,7 @@ bool PomadeModel::MergeChildren(int tubeId)
     }
     std::vector<PomadeTubeDesc> actuals;
     for (int id : kids) {
-        actuals.push_back(_tubes.find(id)->second.actual);
+        actuals.push_back(_tubes.find(id)->second->actual);
     }
     PomadeTubeDesc parentDesc;
     if (!_TubeDescLocked(tubeId, &parentDesc)) {
@@ -7312,7 +7409,7 @@ bool PomadeModel::MergeChildren(int tubeId)
         if (pit == _tubes.end()) {
             return false;
         }
-        params = pit->second.subdivide;
+        params = pit->second->subdivide;
     }
     std::string derr;
     PomadeTubeDesc merged;
@@ -7330,7 +7427,7 @@ bool PomadeModel::MergeChildren(int tubeId)
     std::vector<int> doomed = kids;
     for (size_t i = 0; i < doomed.size(); ++i) {
         for (auto const &kv : _tubes) {
-            if (kv.second.actual.parentTubeId == doomed[i]) {
+            if (kv.second->actual.parentTubeId == doomed[i]) {
                 doomed.push_back(kv.first);
             }
         }
@@ -7354,29 +7451,29 @@ bool PomadeModel::MergeChildren(int tubeId)
             return false;
         }
         PomadeTubeDesc refit;
-        if (!_FitAggregateForWriteback(merged, pit->second.actual, &refit,
+        if (!_FitAggregateForWriteback(merged, pit->second->actual, &refit,
                                        &derr)) {
             _diagnostic = derr;
             return false;
         }
-        refit.tubeId = pit->second.actual.tubeId;
-        refit.regionId = pit->second.actual.regionId;
-        refit.level = pit->second.actual.level;
-        refit.parentTubeId = pit->second.actual.parentTubeId;
-        refit.childIndex = pit->second.actual.childIndex;
+        refit.tubeId = pit->second->actual.tubeId;
+        refit.regionId = pit->second->actual.regionId;
+        refit.level = pit->second->actual.level;
+        refit.parentTubeId = pit->second->actual.parentTubeId;
+        refit.childIndex = pit->second->actual.childIndex;
         std::vector<PomadeFrame> dframes;
-        if (!PomadeTubeFramesCpu(pit->second.derived, &dframes, &derr)) {
+        if (!PomadeTubeFramesCpu(pit->second->derived, &dframes, &derr)) {
             _diagnostic = derr;
             return false;
         }
         PomadeShapeDeltas deltas;
-        if (!PomadeComputeDeltasCpu(refit, pit->second.derived, dframes,
+        if (!PomadeComputeDeltasCpu(refit, pit->second->derived, dframes,
                                    &deltas, &derr)) {
             _diagnostic = derr;
             return false;
         }
-        pit->second.actual = refit;
-        pit->second.deltas = deltas;
+        pit->second.Edit().actual = refit;
+        pit->second.Edit().deltas = deltas;
     }
     ++_version;
     ++_mapVersion;
@@ -7392,11 +7489,11 @@ bool PomadeModel::MergeSelected(std::vector<int> const &tubeIds, int *outKept)
     }
     int const parentId = _tubes.find(tubeIds[0]) == _tubes.end()
                              ? -2
-                             : _tubes.find(tubeIds[0])->second.actual.parentTubeId;
+                             : _tubes.find(tubeIds[0])->second->actual.parentTubeId;
     for (int id : tubeIds) {
         auto it = _tubes.find(id);
         if (it == _tubes.end() ||
-            it->second.actual.parentTubeId != parentId || parentId < 0) {
+            it->second->actual.parentTubeId != parentId || parentId < 0) {
             _diagnostic =
                 "PomadeModel::MergeSelected: want siblings sharing a parent";
             return false;
@@ -7404,7 +7501,7 @@ bool PomadeModel::MergeSelected(std::vector<int> const &tubeIds, int *outKept)
     }
     std::vector<PomadeTubeDesc> actuals;
     for (int id : tubeIds) {
-        actuals.push_back(_tubes.find(id)->second.actual);
+        actuals.push_back(_tubes.find(id)->second->actual);
     }
     std::string derr;
     PomadeTubeDesc merged;
@@ -7415,30 +7512,30 @@ bool PomadeModel::MergeSelected(std::vector<int> const &tubeIds, int *outKept)
     int const kept = tubeIds[0];
     auto kit = _tubes.find(kept);
     PomadeTubeDesc refit;
-    if (!_FitAggregateForWriteback(merged, kit->second.actual, &refit,
+    if (!_FitAggregateForWriteback(merged, kit->second->actual, &refit,
                                    &derr)) {
         _diagnostic = derr;
         return false;
     }
     refit.tubeId = kept;
-    refit.regionId = kit->second.actual.regionId;
-    refit.level = kit->second.actual.level;
+    refit.regionId = kit->second->actual.regionId;
+    refit.level = kit->second->actual.level;
     refit.parentTubeId = parentId;
-    refit.childIndex = kit->second.actual.childIndex;
+    refit.childIndex = kit->second->actual.childIndex;
     std::vector<PomadeFrame> dframes;
-    if (!PomadeTubeFramesCpu(kit->second.derived, &dframes, &derr)) {
+    if (!PomadeTubeFramesCpu(kit->second->derived, &dframes, &derr)) {
         _diagnostic = derr;
         return false;
     }
     PomadeShapeDeltas deltas;
-    if (!PomadeComputeDeltasCpu(refit, kit->second.derived, dframes, &deltas,
+    if (!PomadeComputeDeltasCpu(refit, kit->second->derived, dframes, &deltas,
                                &derr)) {
         _diagnostic = derr;
         return false;
     }
     _PushUndoLocked();
-    kit->second.actual = refit;
-    kit->second.deltas = deltas;
+    kit->second.Edit().actual = refit;
+    kit->second.Edit().deltas = deltas;
     for (size_t i = 1; i < tubeIds.size(); ++i) {
         _tubes.erase(tubeIds[i]);
     }
@@ -7497,7 +7594,14 @@ bool PomadeModel::RemoveTubes(std::vector<int> const &tubeIds, int *outRemoved)
     // A group parent must not keep naming a member that no longer exists:
     // the committer would serialise a dangling member path.
     for (auto &kv : _tubes) {
-        std::vector<int> &members = kv.second.members;
+        std::vector<int> const &current = kv.second->members;
+        if (std::none_of(current.begin(), current.end(),
+                         [&gone](int member) {
+                             return gone.count(member) > 0;
+                         })) {
+            continue;  // untouched: keep sharing the undo snapshot's copy
+        }
+        std::vector<int> &members = kv.second.Edit().members;
         members.erase(std::remove_if(members.begin(), members.end(),
                                      [&gone](int member) {
                                          return gone.count(member) > 0;
@@ -7529,14 +7633,14 @@ int PomadeModel::GetTubeLevel(int tubeId) const
         return _host.centerX.size() >= 2 ? 1 : -1;
     }
     auto it = _tubes.find(tubeId);
-    return it == _tubes.end() ? -1 : it->second.actual.level;
+    return it == _tubes.end() ? -1 : it->second->actual.level;
 }
 
 std::vector<int> PomadeModel::GetTubeChildren(int tubeId) const
 {
     std::vector<int> kids;
     for (auto const &kv : _tubes) {
-        if (kv.second.actual.parentTubeId == tubeId) {
+        if (kv.second->actual.parentTubeId == tubeId) {
             kids.push_back(kv.first);
         }
     }
@@ -7549,7 +7653,7 @@ int PomadeModel::GetTubeCenterCount(int tubeId) const
         return _host.centerX.size() >= 2 ? int(_host.centerX.size()) : -1;
     }
     auto it = _tubes.find(tubeId);
-    return it == _tubes.end() ? -1 : int(it->second.actual.centerX.size());
+    return it == _tubes.end() ? -1 : int(it->second->actual.centerX.size());
 }
 
 bool PomadeModel::GetTubeCenterCV(int tubeId, int cv, float *x, float *y,
@@ -7572,13 +7676,13 @@ bool PomadeModel::GetTubeCenterCV(int tubeId, int cv, float *x, float *y,
     if (it == _tubes.end()) {
         return false;
     }
-    int const n = int(it->second.actual.centerX.size());
+    int const n = int(it->second->actual.centerX.size());
     if (cv < 0 || cv >= n) {
         return false;
     }
-    *x = it->second.actual.centerX[size_t(cv)];
-    *y = it->second.actual.centerY[size_t(cv)];
-    *z = it->second.actual.centerZ[size_t(cv)];
+    *x = it->second->actual.centerX[size_t(cv)];
+    *y = it->second->actual.centerY[size_t(cv)];
+    *z = it->second->actual.centerZ[size_t(cv)];
     return true;
 }
 
@@ -7597,37 +7701,37 @@ PomadeModel::GetTubeCenterHandle(int tubeId, int cv, float *x, float *y,
     return PomadeCenterHandlePointCpu(desc, cv, x, y, z, &err);
 }
 
-std::shared_ptr<PomadeModel::GraphUndoState const>
+PomadeModel::GraphUndoRef
 PomadeModel::_GraphUndoStateLocked() const
 {
     if (!_scalp || !_scalp->finalized) {
-        return nullptr;
+        return GraphUndoRef();  // hasScalp false
     }
-    if (_graphUndoCache && _graphUndoCacheMap == _mapVersion) {
+    if (_graphUndoCache->hasScalp && _graphUndoCacheMap == _mapVersion) {
         return _graphUndoCache;  // the graph cannot have changed
     }
-    auto state = std::make_shared<GraphUndoState>();
+    GraphUndoState state;
+    state.hasScalp = true;
     for (auto const &nd : _graph.Nodes()) {
         if (nd.alive) {
-            state->nodes.push_back(nd);
+            state.nodes.push_back(nd);
         }
     }
     for (auto const &e : _graph.Edges()) {
         if (e.alive) {
-            state->edges.emplace_back(e.a, e.b);
+            state.edges.emplace_back(e.a, e.b);
         }
     }
-    state->linked = _graph.LinkedPairs();
-    state->snapRadius = _snapRadius;
-    _graphUndoCache = state;
+    state.linked = _graph.LinkedPairs();
+    state.snapRadius = _snapRadius;
+    _graphUndoCache = GraphUndoRef(std::move(state));
     _graphUndoCacheMap = _mapVersion;
     return _graphUndoCache;
 }
 
-void PomadeModel::_RestoreGraphUndoLocked(
-    std::shared_ptr<GraphUndoState const> const &state)
+void PomadeModel::_RestoreGraphUndoLocked(GraphUndoRef const &state)
 {
-    if (!state || !_scalp || !_scalp->finalized) {
+    if (!state->hasScalp || !_scalp || !_scalp->finalized) {
         return;
     }
     std::string err;
@@ -7647,14 +7751,33 @@ void PomadeModel::_RestoreGraphUndoLocked(
     _dirty |= PomadeDirty_Graph | PomadeDirty_Regions;
 }
 
+namespace {
+
+// The last snapshot's column when the live bytes still match it, else a
+// fresh copy (bytewise, so -0/+0 and NaN payloads round-trip exactly).
+usdGen::UsdGenCow<std::vector<float>>
+_ShareColumn(usdGen::UsdGenCow<std::vector<float>> *last,
+             std::vector<float> const &live)
+{
+    std::vector<float> const &prev = **last;
+    if (prev.size() != live.size() ||
+        (!live.empty() &&
+         std::memcmp(prev.data(), live.data(), live.size() * sizeof(float)))) {
+        *last = usdGen::UsdGenCow<std::vector<float>>(live);
+    }
+    return *last;
+}
+
+}  // namespace
+
 PomadeModel::HierarchyRollback
 PomadeModel::_SnapshotHierarchyLocked() const
 {
     HierarchyRollback snap;
-    snap.tubes = _tubes;
-    snap.cx = _host.centerX;
-    snap.cy = _host.centerY;
-    snap.cz = _host.centerZ;
+    snap.tubes = _tubes;  // handles: unchanged tubes share storage
+    snap.cx = _ShareColumn(&_snapCx, _host.centerX);
+    snap.cy = _ShareColumn(&_snapCy, _host.centerY);
+    snap.cz = _ShareColumn(&_snapCz, _host.centerZ);
     snap.sections = _sections;
     snap.shape = _shape;
     snap.useSections = _useSections;
@@ -7678,9 +7801,13 @@ void PomadeModel::_RestoreHierarchyLocked(HierarchyRollback const &snap)
 {
     std::string keep = _diagnostic;
     _tubes = snap.tubes;
-    _host.centerX = snap.cx;
-    _host.centerY = snap.cy;
-    _host.centerZ = snap.cz;
+    _host.centerX = *snap.cx;
+    _host.centerY = *snap.cy;
+    _host.centerZ = *snap.cz;
+    // The live columns now equal the snapshot's: the next snapshot shares.
+    _snapCx = snap.cx;
+    _snapCy = snap.cy;
+    _snapCz = snap.cz;
     _sections = snap.sections;
     _shape = snap.shape;
     _useSections = snap.useSections;
@@ -7718,7 +7845,7 @@ PomadeModel::_TransportRegionAttachmentsLocked(
     HierarchyRollback const &reference,
     std::vector<int> const &movedNodeIds)
 {
-    if (!_scalp || !reference.graph) {
+    if (!_scalp || !reference.graph->hasScalp) {
         _diagnostic = "PomadeModel::GraphMoveNodes: missing graph support";
         return false;
     }
@@ -7743,10 +7870,10 @@ PomadeModel::_TransportRegionAttachmentsLocked(
             return false;
         }
         if (tubeId == 0) {
-            out->centerX = reference.cx;
-            out->centerY = reference.cy;
-            out->centerZ = reference.cz;
-            out->sections = reference.sections;
+            out->centerX = *reference.cx;
+            out->centerY = *reference.cy;
+            out->centerZ = *reference.cz;
+            out->sections = *reference.sections;
             out->ringVerts = reference.shape.ringVerts;
             out->tubeId = 0;
             out->regionId = reference.tube0Region;
@@ -7762,7 +7889,7 @@ PomadeModel::_TransportRegionAttachmentsLocked(
         if (it == reference.tubes.end()) {
             return false;
         }
-        *out = it->second.actual;
+        *out = it->second->actual;
         return true;
     };
 
@@ -7774,7 +7901,7 @@ PomadeModel::_TransportRegionAttachmentsLocked(
             pending.pop_back();
             ids.push_back(id);
             for (auto const &kv : reference.tubes) {
-                if (kv.second.actual.parentTubeId == id) {
+                if (kv.second->actual.parentTubeId == id) {
                     pending.push_back(kv.first);
                 }
             }
@@ -7809,8 +7936,7 @@ PomadeModel::_TransportRegionAttachmentsLocked(
     auto transportCachedRoots = [&](std::vector<int> const &ids,
                                     PomadeRigidTransform const &rigid) {
         for (int id : ids) {
-            auto rootsIt = _tubeRoots.find(id);
-            if (rootsIt == _tubeRoots.end()) {
+            if (_tubeRoots->find(id) == _tubeRoots->end()) {
                 continue;
             }
             PomadeTubeDesc desc;
@@ -7829,7 +7955,7 @@ PomadeModel::_TransportRegionAttachmentsLocked(
                               "transported guide radius";
                 return false;
             }
-            for (PomadeGuideRoot &root : rootsIt->second) {
+            for (PomadeGuideRoot &root : _tubeRoots.Edit()[id]) {
                 float const p[3] = {root.px, root.py, root.pz};
                 float moved[3] = {
                     rigid.rotation[0] * p[0] + rigid.rotation[1] * p[1] +
@@ -7873,8 +7999,8 @@ PomadeModel::_TransportRegionAttachmentsLocked(
             continue;
         }
         std::vector<int> key;
-        auto const keyIt = reference.tubeRegionKey.find(root);
-        if (keyIt != reference.tubeRegionKey.end()) {
+        auto const keyIt = reference.tubeRegionKey->find(root);
+        if (keyIt != reference.tubeRegionKey->end()) {
             key = keyIt->second;
         } else if (rootSource.regionId < oldGraph.RegionCount()) {
             key = _StableRegionLoopKey(
@@ -7900,8 +8026,8 @@ PomadeModel::_TransportRegionAttachmentsLocked(
                 } else {
                     auto current = _tubes.find(id);
                     if (current != _tubes.end()) {
-                        current->second.actual.regionId = newRegion;
-                        current->second.derived.regionId = newRegion;
+                        current->second.Edit().actual.regionId = newRegion;
+                        current->second.Edit().derived.regionId = newRegion;
                     }
                 }
             }
@@ -7910,7 +8036,7 @@ PomadeModel::_TransportRegionAttachmentsLocked(
         }
         bool const importedRoot =
             root != 0 && reference.tubes.count(root) != 0 &&
-            reference.tubes.at(root).imported;
+            reference.tubes.at(root)->imported;
         _RegionSupport from, to;
         if (!_RegionSupportFromGraph(*_scalp,
                                      oldGraph.Regions()[size_t(oldRegion)],
@@ -7989,7 +8115,7 @@ PomadeModel::_TransportRegionAttachmentsLocked(
                 _host.centerX = std::move(after.centerX);
                 _host.centerY = std::move(after.centerY);
                 _host.centerZ = std::move(after.centerZ);
-                _sections = std::move(after.sections);
+                _CowSet(&_sections, std::move(after.sections));
                 _useSections = true;
                 _tubeRegionId = newRegion;
                 _rootFramePinned = after.rootFramePinned;
@@ -8003,10 +8129,10 @@ PomadeModel::_TransportRegionAttachmentsLocked(
                               "is incomplete";
                 return false;
             }
-            HierarchyTube entry = sourceIt->second;
-            if (!PomadeRigidTransformTubeCpu(sourceIt->second.actual, rigid,
+            HierarchyTube entry = *sourceIt->second;
+            if (!PomadeRigidTransformTubeCpu(sourceIt->second->actual, rigid,
                                              &entry.actual, &err) ||
-                !PomadeRigidTransformTubeCpu(sourceIt->second.derived, rigid,
+                !PomadeRigidTransformTubeCpu(sourceIt->second->derived, rigid,
                                              &entry.derived, &err)) {
                 _diagnostic = err;
                 return false;
@@ -8019,7 +8145,7 @@ PomadeModel::_TransportRegionAttachmentsLocked(
             // (and can turn a deliberate zero marker into a sculpt delta).
             // A later ordinary K6 parent edit re-computes them in its new
             // derived frame, as it has always done.
-            _tubes[id] = std::move(entry);
+            _tubes.insert_or_assign(id, TubeCow(std::move(entry)));
         }
         // Rigidly transported roots keep their exact residuals for pure
         // support motion.  If the graph boundary itself changed, constrain
@@ -8046,10 +8172,10 @@ PomadeModel::_TransportRegionAttachmentsLocked(
     // region ids may change after extraction. Rebuild this cheap index from
     // the reference rather than invoking _SyncRegionTubesLocked, which is
     // intentionally allowed to re-root on topological graph edits.
-    _regionTube.clear();
+    _CowSet(&_regionTube, {});
     _tubeRegionKey = reference.tubeRegionKey;
     for (auto const &kv : movedOwners) {
-        _regionTube[kv.first] = kv.second;
+        _regionTube.Edit()[kv.first] = kv.second;
     }
     if (!_host.centerX.empty() && !Sync()) {
         return false;
@@ -8072,14 +8198,16 @@ PomadeModel::_TransportRegionAttachmentsLocked(
     return true;
 }
 
-// Accounted bytes of one undo snapshot (payload only: vector contents
-// plus a per-node allowance for the map and section structs; vector
-// capacities and allocator overhead are deliberately excluded — the
-// budget is approximate by contract, and this side under-reports).
-uint64_t
-PomadeModel::_UndoSnapshotBytes(HierarchyRollback const &snap)
+// Unique bytes of the undo stacks (payload only: vector contents plus a
+// per-node allowance for the maps and section structs; vector capacities
+// and allocator overhead are deliberately excluded -- the budget is
+// approximate by contract). Each Cow piece counts once per stack however
+// many snapshots share it; the per-snapshot remainder (map nodes, scalars,
+// label) counts per snapshot.
+void
+PomadeModel::_UndoAccount(HierarchyRollback const &snap, bool add,
+                          UndoPieceCounts *pieces, uint64_t *bytes)
 {
-    uint64_t bytes = 0;
     auto sectionBytes = [](std::vector<PomadeTubeSection> const &sections) {
         uint64_t sub = 0;
         for (auto const &s : sections) {
@@ -8096,38 +8224,89 @@ PomadeModel::_UndoSnapshotBytes(HierarchyRollback const &snap)
         sub += sectionBytes(d.sections);
         return sub;
     };
+    auto rootsBytes = [](std::vector<PomadeGuideRoot> const &roots) {
+        return uint64_t(roots.size()) * sizeof(PomadeGuideRoot);
+    };
+    auto piece = [&](void const *identity, auto const &measure) {
+        if (add) {
+            auto &entry = (*pieces)[identity];
+            if (entry.first++ == 0) {
+                entry.second = measure();
+                *bytes += entry.second;
+            }
+            return;
+        }
+        auto it = pieces->find(identity);
+        if (it == pieces->end()) {
+            return;
+        }
+        if (--it->second.first == 0) {
+            *bytes -= it->second.second;
+            pieces->erase(it);
+        }
+    };
     for (auto const &kv : snap.tubes) {
-        bytes += 64;  // map node + key
-        bytes += descBytes(kv.second.actual);
-        bytes += descBytes(kv.second.derived);
-        bytes += 32;  // deltas shell
-        bytes += uint64_t(kv.second.deltas.centerDu.size() +
-                          kv.second.deltas.centerDv.size() +
-                          kv.second.deltas.centerDw.size()) *
-                 sizeof(float);
-        bytes += sectionBytes(kv.second.deltas.sections);
-        bytes += 32;  // subdivide params + flags + members shell
-        bytes += uint64_t(kv.second.members.size()) * sizeof(int);
+        HierarchyTube const &tube = *kv.second;
+        piece(kv.second.Identity(), [&] {
+            uint64_t sub = descBytes(tube.actual) + descBytes(tube.derived);
+            sub += 32;  // deltas shell
+            sub += uint64_t(tube.deltas.centerDu.size() +
+                            tube.deltas.centerDv.size() +
+                            tube.deltas.centerDw.size()) *
+                   sizeof(float);
+            sub += sectionBytes(tube.deltas.sections);
+            sub += 32;  // subdivide params + flags + members shell
+            sub += uint64_t(tube.members.size()) * sizeof(int);
+            return sub;
+        });
     }
-    bytes += uint64_t(snap.cx.size() + snap.cy.size() + snap.cz.size()) *
-             sizeof(float);
-    bytes += sectionBytes(snap.sections);
-    bytes += sizeof(snap.shape) + sizeof(snap.useSections);
-    bytes += uint64_t(snap.roots.size()) * sizeof(PomadeGuideRoot);
-    bytes += 32;  // guide set shell
-    bytes += uint64_t(snap.guides.points.size()) * sizeof(float);
-    bytes += uint64_t(snap.guides.counts.size()) * sizeof(int);
-    if (snap.graph) {
-        // Counted per step even though consecutive steps share the state:
-        // over-reporting evicts a little early, which is the safe side of
-        // an approximate budget (and a graph is kilobytes, not megabytes).
-        bytes += uint64_t(snap.graph->nodes.size()) * sizeof(PomadeGraphNode);
-        bytes += uint64_t(snap.graph->edges.size() +
-                          snap.graph->linked.size()) *
-                 (2 * sizeof(int));
+    for (auto const *column : {&snap.cx, &snap.cy, &snap.cz}) {
+        piece(column->Identity(), [&] {
+            return uint64_t((*column)->size()) * sizeof(float);
+        });
     }
-    bytes += uint64_t(snap.label.size());
-    return bytes;
+    piece(snap.sections.Identity(),
+          [&] { return sectionBytes(*snap.sections); });
+    piece(snap.roots.Identity(), [&] { return rootsBytes(*snap.roots); });
+    piece(snap.tubeRoots.Identity(), [&] {
+        uint64_t sub = 0;
+        for (auto const &kv : *snap.tubeRoots) {
+            sub += 32 + rootsBytes(kv.second);  // map node + roots
+        }
+        return sub;
+    });
+    piece(snap.guides.Identity(), [&] {
+        PomadeGuideSet const &g = *snap.guides;
+        return uint64_t(32) +  // guide set shell
+               uint64_t(g.points.size()) * sizeof(float) +
+               uint64_t(g.counts.size() + g.tubeIds.size()) * sizeof(int) +
+               uint64_t(g.ids.size()) * sizeof(uint64_t) +
+               uint64_t(g.frames.size()) * sizeof(double);
+    });
+    piece(snap.graph.Identity(), [&] {
+        GraphUndoState const &g = *snap.graph;
+        return uint64_t(g.nodes.size()) * sizeof(PomadeGraphNode) +
+               uint64_t(g.edges.size() + g.linked.size()) * (2 * sizeof(int));
+    });
+    piece(snap.regionTube.Identity(), [&] {
+        return uint64_t(snap.regionTube->size()) * 32;  // map nodes
+    });
+    piece(snap.tubeRegionKey.Identity(), [&] {
+        uint64_t sub = 0;
+        for (auto const &kv : *snap.tubeRegionKey) {
+            sub += 32 + uint64_t(kv.second.size()) * sizeof(int);
+        }
+        return sub;
+    });
+    // Per snapshot: its own map nodes, the scalars and the label.
+    uint64_t const own = uint64_t(snap.tubes.size()) * 64 +
+                         sizeof(snap.shape) + sizeof(snap.useSections) +
+                         uint64_t(snap.label.size());
+    if (add) {
+        *bytes += own;
+    } else {
+        *bytes -= own;
+    }
 }
 
 void PomadeModel::_EnforceUndoBudgetLocked()
@@ -8135,7 +8314,7 @@ void PomadeModel::_EnforceUndoBudgetLocked()
     while (!_undoStack.empty() &&
            (int(_undoStack.size()) > _undoMaxDepth ||
             _undoBytes > _undoMaxBytes)) {
-        _undoBytes -= _UndoSnapshotBytes(_undoStack.front());
+        _UndoAccount(_undoStack.front(), false, &_undoPieces, &_undoBytes);
         _undoStack.pop_front();
     }
 }
@@ -8144,6 +8323,7 @@ void PomadeModel::_ClearRedoLocked()
 {
     _redoStack.clear();
     _redoBytes = 0;
+    _redoPieces.clear();
 }
 
 void PomadeModel::_PushUndoSnapshotLocked(HierarchyRollback const &snap)
@@ -8165,7 +8345,7 @@ void PomadeModel::_PushUndoSnapshotLocked(HierarchyRollback const &snap)
     labelled.label = _nextUndoLabel.empty() ? std::string("edit")
                                             : _nextUndoLabel;
     _nextUndoLabel.clear();
-    _undoBytes += _UndoSnapshotBytes(labelled);
+    _UndoAccount(labelled, true, &_undoPieces, &_undoBytes);
     _undoStack.push_back(std::move(labelled));
     _EnforceUndoBudgetLocked();
 }
@@ -8176,7 +8356,7 @@ void PomadeModel::_PushUndoLocked()
 }
 
 void PomadeModel::_PushGraphUndoLocked(
-    std::shared_ptr<GraphUndoState const> const &before, char const *label)
+    GraphUndoRef const &before, char const *label)
 {
     HierarchyRollback snap = _SnapshotHierarchyLocked();
     snap.graph = before;
@@ -8205,17 +8385,17 @@ bool PomadeModel::Undo(uint32_t *outDirty)
     }
     HierarchyRollback snap = std::move(_undoStack.back());
     _undoStack.pop_back();
-    _undoBytes -= _UndoSnapshotBytes(snap);
+    _UndoAccount(snap, false, &_undoPieces, &_undoBytes);
     // What we are about to leave becomes the redo step, under the same
     // label: undoing "sculpt" makes "sculpt" the thing Ctrl+Y redoes.
     HierarchyRollback forward = _SnapshotHierarchyLocked();
     forward.label = snap.label;
-    _redoBytes += _UndoSnapshotBytes(forward);
+    _UndoAccount(forward, true, &_redoPieces, &_redoBytes);
     _redoStack.push_back(std::move(forward));
     while (!_redoStack.empty() &&
            (int(_redoStack.size()) > _undoMaxDepth ||
             _redoBytes > _undoMaxBytes)) {
-        _redoBytes -= _UndoSnapshotBytes(_redoStack.front());
+        _UndoAccount(_redoStack.front(), false, &_redoPieces, &_redoBytes);
         _redoStack.pop_front();
     }
     _RestoreHierarchyLocked(snap);
@@ -8244,13 +8424,13 @@ bool PomadeModel::Redo(uint32_t *outDirty)
     }
     HierarchyRollback snap = std::move(_redoStack.back());
     _redoStack.pop_back();
-    _redoBytes -= _UndoSnapshotBytes(snap);
+    _UndoAccount(snap, false, &_redoPieces, &_redoBytes);
     // Push the state we leave straight onto the undo stack: going through
     // _PushUndoSnapshotLocked would clear the redo stack we are walking.
     HierarchyRollback back = _SnapshotHierarchyLocked();
     back.label = snap.label;
     if (_undoMaxDepth > 0) {
-        _undoBytes += _UndoSnapshotBytes(back);
+        _UndoAccount(back, true, &_undoPieces, &_undoBytes);
         _undoStack.push_back(std::move(back));
         _EnforceUndoBudgetLocked();
     }
@@ -8339,7 +8519,7 @@ bool PomadeModel::CancelGesture(uint32_t *outDirty)
     // history is concerned. Pushes were suppressed while it was open, so
     // the top of the stack is that step.
     if (!_undoStack.empty()) {
-        _undoBytes -= _UndoSnapshotBytes(_undoStack.back());
+        _UndoAccount(_undoStack.back(), false, &_undoPieces, &_undoBytes);
         _undoStack.pop_back();
     }
     _RestoreHierarchyLocked(base);
@@ -8383,6 +8563,7 @@ void PomadeModel::_ClearUndoLocked()
 {
     _undoStack.clear();
     _undoBytes = 0;
+    _undoPieces.clear();
     _ClearRedoLocked();  // a cleared history has nothing to redo either
 }
 
@@ -8432,7 +8613,7 @@ bool PomadeModel::MoveTubeCenterCV(int tubeId, int cv, float dx, float dy,
             _diagnostic = "PomadeModel::MoveTubeCenterCV: unknown tube";
             return false;
         }
-        HierarchyTube &entry = it->second;
+        HierarchyTube &entry = it->second.Edit();
         int const n = int(entry.actual.centerX.size());
         if (cv < 0 || cv >= n) {
             _diagnostic = "PomadeModel::MoveTubeCenterCV: bad CV index";
@@ -8510,11 +8691,11 @@ PomadeModel::TranslateTube(int tubeId, float dx, float dy, float dz)
         _dirty |= PomadeDirty_Points;
     } else {
         auto it = _tubes.find(tubeId);
-        if (it == _tubes.end() || it->second.actual.centerX.size() < 2) {
+        if (it == _tubes.end() || it->second->actual.centerX.size() < 2) {
             _diagnostic = "PomadeModel::TranslateTube: unknown or empty tube";
             return false;
         }
-        HierarchyTube &entry = it->second;
+        HierarchyTube &entry = it->second.Edit();
         for (size_t i = 0; i < entry.actual.centerX.size(); ++i) {
             entry.actual.centerX[i] += dx;
             entry.actual.centerY[i] += dy;
@@ -8551,7 +8732,7 @@ std::vector<float> PomadeModel::ReadTubeDeltas(int tubeId) const
     if (it == _tubes.end()) {
         return flat;
     }
-    PomadeShapeDeltas const &d = it->second.deltas;
+    PomadeShapeDeltas const &d = it->second->deltas;
     flat.reserve(d.centerDu.size() * 3);
     for (size_t i = 0; i < d.centerDu.size(); ++i) {
         flat.push_back(d.centerDu[i]);
@@ -8573,7 +8754,7 @@ void PomadeModel::SetTubeLockParents(int tubeId, bool on)
     }
     auto it = _tubes.find(tubeId);
     if (it != _tubes.end()) {
-        it->second.lockParents = on;
+        it->second.Edit().lockParents = on;
     }
 }
 
@@ -8589,7 +8770,7 @@ void PomadeModel::SetTubeLockChildren(int tubeId, bool on)
     }
     auto it = _tubes.find(tubeId);
     if (it != _tubes.end()) {
-        it->second.lockChildren = on;
+        it->second.Edit().lockChildren = on;
     }
 }
 
@@ -8625,7 +8806,7 @@ bool PomadeModel::GroupTubes(std::vector<int> const &tubeIds,
     entry.transientParent = transientParent;
     entry.persistent = false;
     entry.members = tubeIds;
-    _tubes[id] = entry;
+    _tubes.insert_or_assign(id, TubeCow(entry));
     *outParent = id;
     ++_version;
     ++_mapVersion;
@@ -8641,7 +8822,7 @@ bool PomadeModel::MakeTubePersistent(int tubeId)
         return false;
     }
     _PushUndoLocked();
-    it->second.persistent = true;
+    it->second.Edit().persistent = true;
     ++_version;
     return true;
 }
@@ -8941,14 +9122,14 @@ bool PomadeModel::_SculptApplyLocked(int tubeId, std::string const &b,
                 _diagnostic = "PomadeModel::SculptStroke: unknown tube";
                 return false;
             }
-            int const n = int(it->second.actual.centerX.size());
+            int const n = int(it->second->actual.centerX.size());
             if (cv < 0 || cv >= n) {
                 _diagnostic = "PomadeModel::SculptStroke: bad CV index";
                 return false;
             }
-            it->second.actual.centerX[size_t(cv)] += dx;
-            it->second.actual.centerY[size_t(cv)] += dy;
-            it->second.actual.centerZ[size_t(cv)] += dz;
+            it->second.Edit().actual.centerX[size_t(cv)] += dx;
+            it->second.Edit().actual.centerY[size_t(cv)] += dy;
+            it->second.Edit().actual.centerZ[size_t(cv)] += dz;
         }
     }
     if (b == "smooth") {
@@ -8971,9 +9152,8 @@ bool PomadeModel::_SculptApplyLocked(int tubeId, std::string const &b,
             if (tubeId == 0) {
                 relax(_host.centerX, _host.centerY, _host.centerZ);
             } else {
-                auto it = _tubes.find(tubeId);
-                relax(it->second.actual.centerX, it->second.actual.centerY,
-                      it->second.actual.centerZ);
+                PomadeTubeDesc &actual = _tubes.find(tubeId)->second.Edit().actual;
+                relax(actual.centerX, actual.centerY, actual.centerZ);
             }
         }
     }
@@ -8997,9 +9177,9 @@ bool PomadeModel::_SculptApplyLocked(int tubeId, std::string const &b,
             _host.centerZ.swap(oz);
         } else {
             auto it = _tubes.find(tubeId);
-            it->second.actual.centerX.swap(ox);
-            it->second.actual.centerY.swap(oy);
-            it->second.actual.centerZ.swap(oz);
+            it->second.Edit().actual.centerX.swap(ox);
+            it->second.Edit().actual.centerY.swap(oy);
+            it->second.Edit().actual.centerZ.swap(oz);
         }
     }
     if (tubeId == 0) {
@@ -9008,7 +9188,7 @@ bool PomadeModel::_SculptApplyLocked(int tubeId, std::string const &b,
         }
     } else {
         auto it = _tubes.find(tubeId);
-        HierarchyTube &entry = it->second;
+        HierarchyTube &entry = it->second.Edit();
         std::vector<PomadeFrame> dframes;
         if (!PomadeTubeFramesCpu(entry.derived, &dframes, &derr)) {
             _diagnostic = derr;
@@ -9080,15 +9260,15 @@ PomadeModel::SculptStrokeShaped(int tubeId, const char *brush,
             return false;
         }
         if (id == 0) {
-            if (_gestureBase.cx.size() < 2 ||
-                _gestureBase.cy.size() != _gestureBase.cx.size() ||
-                _gestureBase.cz.size() != _gestureBase.cx.size()) {
+            if (_gestureBase.cx->size() < 2 ||
+                _gestureBase.cy->size() != _gestureBase.cx->size() ||
+                _gestureBase.cz->size() != _gestureBase.cx->size()) {
                 return false;
             }
-            out->centerX = _gestureBase.cx;
-            out->centerY = _gestureBase.cy;
-            out->centerZ = _gestureBase.cz;
-            out->sections = _gestureBase.sections;
+            out->centerX = *_gestureBase.cx;
+            out->centerY = *_gestureBase.cy;
+            out->centerZ = *_gestureBase.cz;
+            out->sections = *_gestureBase.sections;
             out->ringVerts = _gestureBase.shape.ringVerts;
             out->tubeId = 0;
             out->regionId = _gestureBase.tube0Region;
@@ -9104,7 +9284,7 @@ PomadeModel::SculptStrokeShaped(int tubeId, const char *brush,
         if (it == _gestureBase.tubes.end()) {
             return false;
         }
-        *out = it->second.actual;
+        *out = it->second->actual;
         return out->centerX.size() >= 2;
     };
     PomadeTubeDesc footprint = desc;
@@ -9182,7 +9362,7 @@ PomadeModel::SculptStrokeShaped(int tubeId, const char *brush,
                 consider(0, base);
             }
             for (auto const &kv : _gestureBase.tubes) {
-                consider(kv.first, kv.second.actual);
+                consider(kv.first, kv.second->actual);
             }
         } else {
             if (_host.centerX.size() >= 2) {
@@ -9192,7 +9372,7 @@ PomadeModel::SculptStrokeShaped(int tubeId, const char *brush,
                 }
             }
             for (auto const &kv : _tubes) {
-                consider(kv.first, kv.second.actual);
+                consider(kv.first, kv.second->actual);
             }
         }
         float const arc = PomadeCenterArcLength(
@@ -9360,7 +9540,7 @@ PomadeModel::CheckRootIntersections()
     }
     for (auto const &kv : _tubes) {
         ids.push_back(kv.first);
-        descs.push_back(kv.second.actual);
+        descs.push_back(kv.second->actual);
     }
     std::vector<int> flags(descs.size(), 0);
     std::string derr;
@@ -9522,17 +9702,17 @@ PomadeModel::_ImportLockedTubeLocked(int parentId, float const *cx,
             _diagnostic = "PomadeModel::ImportLockedTube: unknown parent";
             return false;
         }
-        parentLevel = pit->second.actual.level;
-        parentRegion = pit->second.actual.regionId;
+        parentLevel = pit->second->actual.level;
+        parentRegion = pit->second->actual.regionId;
     }
     // Next free childIndex under the parent (imports append after any
     // subdivided siblings); the id then cannot collide with them. A
     // fixup loop covers adversarial cases (negative group parents).
     int childIndex = 0;
     for (auto const &kv : _tubes) {
-        if (kv.second.actual.parentTubeId == parentId &&
-            kv.second.actual.childIndex >= childIndex) {
-            childIndex = kv.second.actual.childIndex + 1;
+        if (kv.second->actual.parentTubeId == parentId &&
+            kv.second->actual.childIndex >= childIndex) {
+            childIndex = kv.second->actual.childIndex + 1;
         }
     }
     int id = parentId * 16 + 1 + childIndex;
@@ -9570,10 +9750,10 @@ PomadeModel::_ImportLockedTubeLocked(int parentId, float const *cx,
     // so an artist who unlocks it later starts from the family's density.
     {
         auto pit = _tubes.find(parentId);
-        entry.fill = pit != _tubes.end() ? pit->second.fill : _fill;
+        entry.fill = pit != _tubes.end() ? pit->second->fill : _fill;
     }
     _PushUndoLocked();
-    _tubes[id] = entry;
+    _tubes.insert_or_assign(id, TubeCow(entry));
     *outTubeId = id;
     ++_version;
     ++_mapVersion;
@@ -9585,13 +9765,13 @@ int
 PomadeModel::GetTubeSectionCount(int tubeId) const
 {
     if (tubeId == 0) {
-        return int(_sections.size());
+        return int(_sections->size());
     }
     auto it = _tubes.find(tubeId);
     if (it == _tubes.end()) {
         return -1;
     }
-    return int(it->second.actual.sections.size());
+    return int(it->second->actual.sections.size());
 }
 
 bool
@@ -9602,18 +9782,18 @@ PomadeModel::GetTubeSection(int tubeId, int ring,
         return false;
     }
     if (tubeId == 0) {
-        if (ring < 0 || ring >= int(_sections.size())) {
+        if (ring < 0 || ring >= int(_sections->size())) {
             return false;
         }
-        *section = _sections[size_t(ring)];
+        *section = (*_sections)[size_t(ring)];
         return true;
     }
     auto it = _tubes.find(tubeId);
     if (it == _tubes.end() || ring < 0 ||
-        ring >= int(it->second.actual.sections.size())) {
+        ring >= int(it->second->actual.sections.size())) {
         return false;
     }
-    *section = it->second.actual.sections[size_t(ring)];
+    *section = it->second->actual.sections[size_t(ring)];
     return true;
 }
 
@@ -9621,7 +9801,7 @@ bool
 PomadeModel::IsTubeImported(int tubeId) const
 {
     auto it = _tubes.find(tubeId);
-    return it != _tubes.end() && it->second.imported;
+    return it != _tubes.end() && it->second->imported;
 }
 
 // -- V0b: the stage contract (plan/18 §7 G1-G3) ------------------------------
@@ -9655,7 +9835,15 @@ PomadeModel::GetTubeRecord(int tubeId, TubeRecord *out) const
     if (it == _tubes.end()) {
         return false;
     }
-    HierarchyTube const &entry = it->second;
+    TubeRecordFromHierarchy(*it->second, out);
+    return true;
+}
+
+void
+PomadeModel::TubeRecordFromHierarchy(HierarchyTube const &entry,
+                                     TubeRecord *out)
+{
+    *out = TubeRecord();
     out->actual = entry.actual;
     out->derived = entry.derived;
     out->deltas = entry.deltas;
@@ -9675,7 +9863,6 @@ PomadeModel::GetTubeRecord(int tubeId, TubeRecord *out) const
     out->imported = entry.imported;
     out->members = entry.members;
     out->hasTube = true;
-    return true;
 }
 
 void
@@ -9684,8 +9871,8 @@ PomadeModel::ClearHierarchy()
     _tubes.clear();
     _PruneActiveCutLocked();
     _intersectFlags.clear();
-    _regionTube.clear();
-    _tubeRegionKey.clear();
+    _CowSet(&_regionTube, {});
+    _CowSet(&_tubeRegionKey, {});
     _nextGroupId = -1;
     _ClearUndoLocked();
     ++_version;
@@ -9711,7 +9898,7 @@ PomadeModel::RestoreTubeRecord(int tubeId, TubeRecord const &record)
         _diagnostic = "PomadeModel::RestoreTubeRecord: degenerate shape";
         return false;
     }
-    HierarchyTube &entry = it->second;
+    HierarchyTube &entry = it->second.Edit();
     // Hydrate subdivides before restoring the saved child.  K14 can choose a
     // different ring count than the persisted actual after a K7 rebase, so
     // normalize the fresh reference to the saved actual layout before
@@ -9784,7 +9971,7 @@ PomadeModel::SetTubeFillParams(int tubeId, FillParams params)
                       "[2, 64], edgeBias in [-1, 1], paired profile";
         return false;
     }
-    it->second.fill = std::move(params);
+    it->second.Edit().fill = std::move(params);
     ++_version;
     _dirty |= PomadeDirty_Guides;
     return true;
@@ -9804,7 +9991,7 @@ PomadeModel::GetTubeFillParams(int tubeId, FillParams *out) const
     if (it == _tubes.end()) {
         return false;
     }
-    *out = it->second.fill;
+    *out = it->second->fill;
     return true;
 }
 
@@ -9821,7 +10008,7 @@ bool
 PomadeModel::_FillSuspendedLocked(int tubeId) const
 {
     for (auto const &kv : _tubes) {
-        if (kv.second.actual.parentTubeId == tubeId && !kv.second.imported) {
+        if (kv.second->actual.parentTubeId == tubeId && !kv.second->imported) {
             return true;
         }
     }
@@ -9838,7 +10025,7 @@ PomadeModel::_FinishChildEditLocked(int tubeId, bool layoutChanged,
         _diagnostic = "PomadeModel: unknown tube";
         return false;
     }
-    HierarchyTube &entry = it->second;
+    HierarchyTube &entry = it->second.Edit();
     bool const derivedChild = !entry.imported &&
                               entry.actual.parentTubeId >= 0 &&
                               entry.derived.centerX.size() >= 2;
@@ -9883,7 +10070,7 @@ PomadeModel::_EditChildTube(int tubeId, bool layoutChanged, uint32_t dirtyBits,
         return false;
     }
     HierarchyRollback const snap = _SnapshotHierarchyLocked();
-    if (!edit(it->second.actual) ||
+    if (!edit(it->second.Edit().actual) ||
         !_FinishChildEditLocked(tubeId, layoutChanged, dirtyBits, &snap)) {
         _RestoreHierarchyLocked(snap);
         return false;
@@ -10292,12 +10479,12 @@ PomadeModel::SnapshotTubes() const
     }
     for (auto const &kv : _tubes) {
         TubeView view;
-        view.desc = kv.second.actual;
+        view.desc = kv.second->actual;
         _AttachTubeRootLocked(&view.desc);
         view.desc.tubeId = kv.first;
-        view.imported = kv.second.imported;
-        view.persistent = kv.second.persistent;
-        view.transientParent = kv.second.transientParent;
+        view.imported = kv.second->imported;
+        view.persistent = kv.second->persistent;
+        view.transientParent = kv.second->transientParent;
         out.push_back(std::move(view));
     }
     return out;
@@ -10308,7 +10495,7 @@ PomadeModel::GetMaxTubeLevel() const
 {
     int level = _host.centerX.size() >= 2 ? 1 : 0;
     for (auto const &kv : _tubes) {
-        level = std::max(level, kv.second.actual.level);
+        level = std::max(level, kv.second->actual.level);
     }
     return level;
 }
@@ -10536,7 +10723,7 @@ PomadeModel::SetTubeExpanded(int tubeId, bool expanded)
     }
     bool hasChild = false;
     for (auto const &entry : _tubes) {
-        if (entry.second.actual.parentTubeId == tubeId) {
+        if (entry.second->actual.parentTubeId == tubeId) {
             hasChild = true;
             break;
         }
