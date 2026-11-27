@@ -118,9 +118,9 @@ _Guard(char const *name, usdGenPomade::PomadeModel &model, Fn &&fn)
 
 // The half both hydrate entry points share once they have a stage.
 usdGen::UsdGenStatus
-_HydrateStage(usdGenPomade::PomadeModelContextImpl *impl, UsdStageRefPtr const &stage,
-              SdfPath const &groomPath, int *outTubeCount, int *outGuideCount,
-              int *outImportedCount)
+_HydrateStage(usdGenPomade::PomadeModelContextImpl *impl,
+              UsdStageRefPtr const &stage, SdfPath const &groomPath,
+              int *outTubeCount, int *outGuideCount, int *outImportedCount)
 {
     usdGenPomade::PomadeHydrateResult const result =
         usdGenPomade::PomadeHydrateModel(stage, groomPath, &impl->model);
