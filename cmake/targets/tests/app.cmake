@@ -14,8 +14,21 @@ if(USDGEN_BUILD_PYTHON)
     usdgen_test_path_list_ops(_usdgen_app_python_env PYTHONPATH path_list_prepend
         "${CMAKE_CURRENT_BINARY_DIR}/python"
         "${CMAKE_CURRENT_SOURCE_DIR}/bin/launch_env")
+    # The module's dependencies: usdGenApp/__init__.py opens the OpenUSD
+    # dirs it finds on PATH (Windows ignores PATH for them otherwise).
+    usdgen_test_path_list_ops(_usdgen_app_runtime_env PATH path_list_prepend
+        ${USDGEN_TEST_RUNTIME_DIRS} "$<TARGET_FILE_DIR:usdGenPomade>")
     set_tests_properties(testUsdGenAppImport PROPERTIES
         LABELS "T1;python;app" TIMEOUT 60
         FAIL_REGULAR_EXPRESSION "FAIL:|Traceback"
-        ENVIRONMENT_MODIFICATION "${_usdgen_app_python_env}")
+        ENVIRONMENT_MODIFICATION "${_usdgen_app_python_env};${_usdgen_app_runtime_env}")
+
+    # 13.3 B1: the PomadeApi bindings over a model built in code (numpy, no pxr).
+    add_test(NAME testUsdGenAppPomade
+        COMMAND "${Python_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/api/python/testUsdGenAppPomade.py")
+    set_tests_properties(testUsdGenAppPomade PROPERTIES
+        LABELS "T1;python;app;pomade" TIMEOUT 120
+        FAIL_REGULAR_EXPRESSION "FAIL:|Traceback"
+        ENVIRONMENT_MODIFICATION "${_usdgen_app_python_env};${_usdgen_app_runtime_env}")
 endif()

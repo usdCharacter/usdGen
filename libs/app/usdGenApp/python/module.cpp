@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: MIT
 //
 // usdGenApp._usdGenApp: the one extension module (step 13). The bindings
-// over the app facades land in their own files; 13.0 ships the empty module.
+// over the app facades live in their own files beside this one.
+
+#include "pomade.h"
 
 #include <nanobind/nanobind.h>
 
 NB_MODULE(_usdGenApp, m) {
     m.attr("__version__") = USDGEN_APP_VERSION;
+    usdGenApp::BindPomade(m);        // pomade.cpp (B1)
 }
