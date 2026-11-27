@@ -37,11 +37,11 @@ class FrameStatusApi:
     def _bind(self):
         self.lib, detail = _loadLibrary()
         if self.lib is None:
-            raise RuntimeError("usdGenImaging could not be loaded: %s" % detail)
+            raise RuntimeError("usdGenApp could not be loaded: %s" % detail)
         try:
             self.copy = self.lib.usdGenImaging_copy_playback_status_json
         except AttributeError:
-            raise RuntimeError("usdGenImaging does not expose frame readiness; rebuild the plugin.")
+            raise RuntimeError("usdGenApp does not expose frame readiness; rebuild the plugin.")
         self.copy.restype = ctypes.c_size_t
         self.copy.argtypes = [ctypes.c_char_p, ctypes.c_double,
                               ctypes.c_void_p, ctypes.c_size_t]

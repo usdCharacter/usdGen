@@ -1,12 +1,12 @@
 // T1 — the C ABI the usdview expression editor calls
-// (libs/hosts/usdGenHydra/usdGenImaging/usdGenToolsApi.h).
+// (libs/app/usdGenApp/usdGenApp/tools/usdGenToolsApi.h).
 //
 // Covers what the editor depends on: a clean compile reports OK, a broken one
 // reports a diagnostic with a usable line and column, the domain is honoured,
 // and both list entry points obey the size-then-read protocol and produce
 // parseable records.
 
-#include "usdGenImaging/usdGenToolsApi.h"
+#include "usdGenApp/tools/usdGenToolsApi.h"
 
 #include <algorithm>
 #include <cctype>

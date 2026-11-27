@@ -244,7 +244,7 @@ set_tests_properties(testUsdGenAttributePreview PROPERTIES
 # erase, the cross-face corner smooth, commit == working, the 100k-face
 # per-move cost, and the global preview overlay.
 add_executable(testUsdGenBrushApi tests/hosts/usdGenHydra/testUsdGenBrushApi.cpp)
-target_link_libraries(testUsdGenBrushApi PRIVATE usdGenTestUtilsHd)
+target_link_libraries(testUsdGenBrushApi PRIVATE usdGenApp usdGenTestUtilsHd)
 add_test(NAME testUsdGenBrushApi COMMAND testUsdGenBrushApi)
 set_tests_properties(testUsdGenBrushApi PROPERTIES
     ENVIRONMENT_MODIFICATION "${_usdgen_m1_env}" LABELS "T1;maps;preview;brush" TIMEOUT 120)

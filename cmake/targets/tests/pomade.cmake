@@ -3,11 +3,11 @@
 #
 # Tests: Pomade, usdGenTools and usdview-driven tests. Included from the root CMakeLists.txt inside if(USDGEN_BUILD_TESTS).
 
-# usdGenTools C ABI (usdGenImaging/usdGenToolsApi.h): the compile/list entry
+# usdGenTools C ABI (usdGenApp/tools/usdGenToolsApi.h): the compile/list entry
 # points the usdview expression editor calls through ctypes. Pure C ABI over
 # the engine frontend, so it is an ordinary T1 with no stage and no Hydra.
 add_executable(testUsdGenToolsApi tests/hosts/usdGenHydra/testUsdGenToolsApi.cpp)
-target_link_libraries(testUsdGenToolsApi PRIVATE usdGenImaging)
+target_link_libraries(testUsdGenToolsApi PRIVATE usdGenApp)
 add_test(NAME testUsdGenToolsApi COMMAND testUsdGenToolsApi)
 set_tests_properties(testUsdGenToolsApi PROPERTIES
     LABELS "T1;tools;expressions" TIMEOUT 60)

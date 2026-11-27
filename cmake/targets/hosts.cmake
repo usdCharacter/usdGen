@@ -61,10 +61,10 @@ add_library(usdGenImaging SHARED ${USDGEN_IMAGING_SOURCES})
 target_include_directories(usdGenImaging PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/libs/hosts/usdGenHydra>
     $<INSTALL_INTERFACE:include>)
-# usdGenSurface and usdGenExpr stay for the brush and tools APIs (step 13).
+# usdGenSurface: the attribute preview overlay and the session's ptex maps.
 target_link_libraries(usdGenImaging
     PUBLIC hd hdsi hf usd usdGeom usdShade sdr usdImaging
-           sdf tf gf vt trace pxOsd usdGen usdGenSurface usdGenExpr usdGenUsd
+           sdf tf gf vt trace pxOsd usdGen usdGenSurface usdGenUsd
            usdGenHydraCurves $<BUILD_INTERFACE:usdGenMath>
     PRIVATE hio js
     PRIVATE usdGenSchema)

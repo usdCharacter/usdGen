@@ -14,10 +14,10 @@
 #    C++ map (a no-op on bilinear corner data, see LiveStroke).
 #
 # 2. LiveStroke, the one-call stroke driver brushLoop uses. When the
-#    usdGenImaging brush C ABI loads (brushApi.py) the whole move -- the dab
+#    usdGenApp brush C ABI loads (brushApi.py) the whole move -- the dab
 #    and its interpolated trail, the footprint spill onto neighbouring faces,
 #    the cross-face corner smooth, touched-face tracking, corner extraction
-#    and preview colours -- runs in C++ (usdGenImaging/usdGenBrushApi.h). The
+#    and preview colours -- runs in C++ (usdGenApp/brush/usdGenBrushApi.h). The
 #    pure-Python path below does exactly the same work, slower, so the
 #    Qt-free T1 suite and a DLL-less interpreter behave identically.
 #

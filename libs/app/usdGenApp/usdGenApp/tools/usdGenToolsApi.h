@@ -1,4 +1,4 @@
-/* usdGenImaging/usdGenToolsApi.h — the C ABI the usdview authoring tools call.
+/* usdGenApp/tools/usdGenToolsApi.h — the C ABI the usdview authoring tools call.
  *
  * Separate from cApi.h on purpose. cApi.h is the frozen C4 contract for the
  * interactive grooming session (18 entry points, plan/08-tools.md governs);
@@ -16,11 +16,10 @@
  * is written; when it is not, nothing is written and the required size is
  * still returned. A negative return is an error.
  */
-#ifndef USDGEN_IMAGING_TOOLS_API_H
-#define USDGEN_IMAGING_TOOLS_API_H
+#ifndef USDGEN_APP_TOOLS_API_H
+#define USDGEN_APP_TOOLS_API_H
 
-#include "usdGenImaging/api.h"
-#include "usdGenImaging/export.h"
+#include "usdGenApp/export.h"
 
 
 #ifdef __cplusplus
@@ -44,7 +43,7 @@ extern "C" {
  *
  * 2: UsdGenTools_ListFunctions gained a trailing <category> field. */
 #define USDGEN_TOOLS_API_VERSION 2
-USDGEN_HYDRA_API int UsdGenTools_ApiVersion(void);
+USDGEN_APP_API int UsdGenTools_ApiVersion(void);
 
 /* Compile `source` for `domain` (one of the three USDGEN_TOOLS_DOMAIN_*
  * values) producing `components` (1-4) floats, and report what the engine
@@ -60,7 +59,7 @@ USDGEN_HYDRA_API int UsdGenTools_ApiVersion(void);
  * rather than failing if errBuf is too small; 4096 bytes holds any diagnostic
  * the frontend currently produces. errBuf may be NULL when errLen is 0, which
  * asks for the status only. */
-USDGEN_HYDRA_API int UsdGenTools_CompileExpression(const char *source, int domain,
+USDGEN_APP_API int UsdGenTools_CompileExpression(const char *source, int domain,
                                                     int components, char *errBuf,
                                                     int errLen);
 
@@ -80,7 +79,7 @@ USDGEN_HYDRA_API int UsdGenTools_CompileExpression(const char *source, int domai
  * doc         one line of prose.
  *
  * Every variable is always listed, whatever `domain` is. */
-USDGEN_HYDRA_API int UsdGenTools_ListVariables(int domain, char *buf, int len);
+USDGEN_APP_API int UsdGenTools_ListVariables(int domain, char *buf, int len);
 
 /* The functions and operators an expression may use, one record per line,
  * fields tab-separated:
@@ -94,10 +93,10 @@ USDGEN_HYDRA_API int UsdGenTools_ListVariables(int domain, char *buf, int len);
  * "Trigonometry", "Noise", "Curves", ...). It is the engine's own category
  * when usdGen::expr::FunctionInfo carries one and a name-based classification
  * otherwise, so the field is always present and never empty. */
-USDGEN_HYDRA_API int UsdGenTools_ListFunctions(char *buf, int len);
+USDGEN_APP_API int UsdGenTools_ListFunctions(char *buf, int len);
 
 #ifdef __cplusplus
 } /* extern "C" */
 #endif
 
-#endif /* USDGEN_IMAGING_TOOLS_API_H */
+#endif /* USDGEN_APP_TOOLS_API_H */

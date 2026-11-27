@@ -58,7 +58,7 @@ add_executable(testUsdGenIncrementalCapture tests/hosts/usdGenHydra/testUsdGenIn
 add_executable(testUsdGenCaptureCache tests/hosts/usdGenHydra/testUsdGenCaptureCache.cpp)
 add_executable(testUsdGenAsyncScenePublication tests/hosts/usdGenHydra/testUsdGenAsyncScenePublication.cpp)
 add_executable(testUsdGenPlaybackStatus tests/internal/usdGenCurves/testUsdGenPlaybackStatus.cpp)
-target_link_libraries(testUsdGenPlaybackStatus PRIVATE usdGenImaging usdGenWithPrimitives usdGenUsd js)
+target_link_libraries(testUsdGenPlaybackStatus PRIVATE usdGenApp usdGenImaging usdGenWithPrimitives usdGenUsd js)
 add_test(NAME testUsdGenPlaybackStatus COMMAND testUsdGenPlaybackStatus)
 set_tests_properties(testUsdGenPlaybackStatus PROPERTIES LABELS "T1;imaging;playback" TIMEOUT 60)
 target_link_libraries(testUsdGenAsyncScenePublication PRIVATE usdGenImaging usdGenWithPrimitives usdGenUsd)

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 #include "utils/pxrInterop.h"
 #include "usdGenImaging/groomSceneIndexPlugin.h"
-#include "usdGenImaging/usdGenBrushApi.h"
+#include "usdGenApp/playback/playbackStatus.h"
 #include "usdGenImaging/testHook.h"
 #include "usdGen/api/ext/op.h"
 #include "usdGen/api/ext/opRegistry.h"

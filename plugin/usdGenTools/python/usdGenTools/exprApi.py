@@ -1,5 +1,5 @@
-# The editor's link to the engine: a ctypes binding to the usdGenImaging C ABI
-# (libs/hosts/usdGenHydra/usdGenImaging/usdGenToolsApi.h), plus the pure-text
+# The editor's link to the engine: a ctypes binding to the usdGenApp C ABI
+# (libs/app/usdGenApp/usdGenApp/tools/usdGenToolsApi.h), plus the pure-text
 # helpers the editor needs for literal controls and error marking.
 #
 # No Qt is imported here on purpose: everything in this module is testable in a
@@ -50,14 +50,14 @@ Control = namedtuple(
 
 def _libraryNames():
     if sys.platform == "win32":
-        return ["usdGenImaging.dll"]
+        return ["usdGenApp.dll"]
     if sys.platform == "darwin":
-        return ["libusdGenImaging.dylib"]
-    return ["libusdGenImaging.so"]
+        return ["libusdGenApp.dylib"]
+    return ["libusdGenApp.so"]
 
 
 def _searchDirectories():
-    """Where usdGenImaging may sit, most specific first.
+    """Where usdGenApp may sit, most specific first.
 
     The package is staged into <build>/python/usdGenTools by CMake and the
     shared library is written to <build> itself, so walking up from this file
@@ -65,7 +65,7 @@ def _searchDirectories():
     what the launchers put on PATH anyway, but this way an interpreter that
     merely has the package importable also works."""
     dirs = []
-    explicit = os.environ.get("USDGEN_IMAGING_LIBRARY")
+    explicit = os.environ.get("USDGEN_APP_LIBRARY")
     if explicit:
         dirs.append(explicit if os.path.isdir(explicit)
                     else os.path.dirname(explicit))
@@ -80,7 +80,7 @@ def _searchDirectories():
 def _load(path, directory):
     """CDLL(path), with `directory` searchable for its dependencies.
 
-    usdGenImaging imports usdGen and usdGenSchema from beside it, and since
+    usdGenApp imports usdGenImaging and usdGen from beside it, and since
     Python 3.8 a Windows CDLL no longer searches the loaded library's own
     directory for those."""
     if os.name == "nt" and hasattr(os, "add_dll_directory"):
@@ -107,7 +107,7 @@ def _loadLibrary():
             return ctypes.CDLL(name), name
         except OSError as exc:
             attempts.append("%s: %s" % (name, exc))
-    return None, "; ".join(attempts) or "usdGenImaging was not found"
+    return None, "; ".join(attempts) or "usdGenApp was not found"
 
 
 class ExpressionApi(object):
@@ -118,7 +118,7 @@ class ExpressionApi(object):
         self._reason = ""
         handle, description = _loadLibrary()
         if handle is None:
-            self._reason = "usdGenImaging could not be loaded (%s)" % description
+            self._reason = "usdGenApp could not be loaded (%s)" % description
             return
         try:
             self._bind(handle)

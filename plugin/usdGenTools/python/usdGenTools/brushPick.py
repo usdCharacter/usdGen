@@ -6,7 +6,7 @@
 # per gesture (plan/08 section 2.1: press reads the base arrays; per-move
 # work touches nothing but them).
 #
-# Two implementations, one answer. When the usdGenImaging brush C ABI loads
+# Two implementations, one answer. When the usdGenApp brush C ABI loads
 # (brushApi.py) the snapshot carries a native mesh handle (uniform-grid face
 # index, 3D DDA, Moller-Trumbore per quad triangle pair) and pickFace,
 # DabFootprint.expand and suggestResolution run in C++. Otherwise the

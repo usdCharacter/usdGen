@@ -1,4 +1,4 @@
-#include "usdGenImaging/usdGenToolsApi.h"
+#include "usdGenApp/tools/usdGenToolsApi.h"
 
 #include "usdGenExpr/expressions/context.h"
 #include "usdGenExpr/expressions/frontend.h"

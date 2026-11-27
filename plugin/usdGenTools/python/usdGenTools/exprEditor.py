@@ -12,7 +12,7 @@
 # of the binding, and connect/disconnect for the selected operator.
 #
 # Everything the editor knows about the language comes from the engine through
-# the usdGenImaging C ABI (usdGenToolsApi.h, bound in exprApi.py). Nothing
+# the usdGenApp C ABI (usdGenToolsApi.h, bound in exprApi.py). Nothing
 # about SeExpr is written down in this package.
 #
 # Writes go through the stage's current edit target, so they are undoable in

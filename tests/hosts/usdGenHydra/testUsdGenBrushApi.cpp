@@ -1,5 +1,5 @@
 // testUsdGenBrushApi (T1, no GPU) — the attribute-brush C ABI
-// (usdGenImaging/usdGenBrushApi.h):
+// (usdGenApp/brush/usdGenBrushApi.h):
 //
 //   * the mesh handle picks (uniform-grid index == brute force on a plane),
 //     expands footprints onto neighbouring faces and suggests a resolution;
@@ -9,7 +9,7 @@
 //     per quad (the cross-face corner smoother);
 //   * the overlay entry points reach an attached preview scene index.
 #include "utils/pxrInterop.h"
-#include "usdGenImaging/usdGenBrushApi.h"
+#include "usdGenApp/brush/usdGenBrushApi.h"
 #include "usdGenImaging/attributePreviewSceneIndex.h"
 
 #include "pxr/imaging/hd/primvarSchema.h"

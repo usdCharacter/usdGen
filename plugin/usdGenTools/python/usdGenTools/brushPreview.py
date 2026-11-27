@@ -2,7 +2,7 @@
 #
 # Two display paths, chosen per call:
 #
-# * The viewport overlay (the normal usdview path). When the usdGenImaging
+# * The viewport overlay (the normal usdview path). When the usdGenApp
 #   brush C ABI loads AND an attribute-preview scene index is live in a render
 #   chain (brushApi.previewIndexCount() > 0: the UsdGenAttributePreview
 #   SceneIndexPlugin appends one per renderer), SetPreview pushes faceVarying

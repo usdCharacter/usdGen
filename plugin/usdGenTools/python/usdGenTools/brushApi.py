@@ -1,5 +1,5 @@
-# The brush tool's link to the engine: a ctypes binding to the usdGenImaging
-# attribute-brush C ABI (libs/hosts/usdGenHydra/usdGenImaging/usdGenBrushApi.h).
+# The brush tool's link to the engine: a ctypes binding to the usdGenApp
+# attribute-brush C ABI (libs/app/usdGenApp/usdGenApp/brush/usdGenBrushApi.h).
 #
 # The mesh pick, the dab kernel with its footprint spill, the cross-face
 # smooth, corner extraction, preview colours and the viewport overlay all run
@@ -10,7 +10,7 @@
 # the mesh handle (UsdGenBrush_MeshCreateMasked), so pick, spill and smooth
 # honour it natively exactly as the Python twins do.
 #
-# The loader mirrors exprApi.py: USDGEN_IMAGING_LIBRARY, then the build tree
+# The loader mirrors exprApi.py: USDGEN_APP_LIBRARY, then the build tree
 # the package was staged from (<build>, <build>/lib, <build>/bin), then the
 # platform loader. The library must report UsdGenBrush_ApiVersion() == 1.
 #
@@ -112,7 +112,7 @@ def load():
         return None
     handle, description = _exprApi._loadLibrary()
     if handle is None:
-        _state["reason"] = "usdGenImaging could not be loaded (%s)" % description
+        _state["reason"] = "usdGenApp could not be loaded (%s)" % description
         return None
     try:
         _bind(handle)

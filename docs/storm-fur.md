@@ -50,7 +50,7 @@ ends of the displayed range. Keep the viewport size fixed during capture.
 Cancel stops capture or encoding and restores the previous frame and playback
 state; a failed or cancelled capture preserves any existing output movie.
 `ffmpeg` must be on `PATH`, or set `USDGEN_FFMPEG` to its executable. Native frame
-readiness support must be present in `usdGenImaging`; an unavailable or ambiguous
+readiness support must be present in `usdGenApp`; an unavailable or ambiguous
 scene-index binding reports an error instead of advancing or capturing stale hair.
 Scenes without groom roots, and viewers launched with `USDGEN_ENABLE=0`, use
 the authored frame and converged viewport presentation checks for Playblast.

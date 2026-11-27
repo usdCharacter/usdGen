@@ -19,7 +19,7 @@
 // v1 limits, documented rather than silent:
 //   - A dab affects only the face it addresses. Cross-face falloff needs
 //     mesh adjacency, which this USD-free header does not carry; the brush
-//     C ABI (usdGenImaging/usdGenBrushApi.h) expands footprints onto
+//     C ABI (usdGenApp/brush/usdGenBrushApi.h) expands footprints onto
 //     neighbouring faces and smooths across them at the corner level.
 //   - Resolution is uniform over faces (usdGen:paint:resolution, default 256
 //     in 02-schema.md §2.12; the quantity a host groomer writes as `#3dpaint, N`).
@@ -136,7 +136,7 @@ enum class UsdGenBrushMode {
     Add,
     // Mix toward the 3x3 texel neighbourhood mean (computed from the
     // pre-dab map): tex = mix(tex, mean, strength * weight). Face-local:
-    // the mesh-aware brush ABI (usdGenImaging/usdGenBrushApi.h) smooths
+    // the mesh-aware brush ABI (usdGenApp/brush/usdGenBrushApi.h) smooths
     // across faces at the corner level instead.
     Smooth,
     // Mix toward the map default: Set with value = DefaultValue().

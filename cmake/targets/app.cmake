@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Nick Burkard
 # SPDX-License-Identifier: MIT
 #
-# App layer: usdGenPomade. Included from the root CMakeLists.txt after the hosts.
+# App layer: usdGenPomade, usdGenApp. Included from the root CMakeLists.txt after the hosts.
 
 # ---------------------------------------------------------------------------
 # usdGenPomade (SHARED — plan/17 Pomade authoring model + scene index, P0)
@@ -25,3 +25,18 @@ target_link_libraries(usdGenPomade
     PUBLIC hd sdf tf gf vt
     PRIVATE usd usdGeom hio usdGenWithPrimitives usdGen_ptex usdGenImaging)
 usdgen_hidden_library(usdGenPomade)
+
+# ---------------------------------------------------------------------------
+# usdGenApp (SHARED, app): the attribute-brush, expression-tools and
+# playback-status entry points the usdview tools call (libs/app/usdGenApp/
+# usdGenApp/{brush,tools,playback}), moved out of usdGenImaging (step 13.1).
+# ---------------------------------------------------------------------------
+file(GLOB_RECURSE USDGEN_APP_SOURCES libs/app/usdGenApp/usdGenApp/*.cpp)
+add_library(usdGenApp SHARED ${USDGEN_APP_SOURCES})
+target_include_directories(usdGenApp PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/libs/app/usdGenApp>
+    $<INSTALL_INTERFACE:include>)
+target_link_libraries(usdGenApp
+    PRIVATE usdGenImaging usdGenHydraCurves usdGenUsd usdGen usdGenSurface usdGenExpr
+            sdf tf gf vt)
+usdgen_hidden_library(usdGenApp)
