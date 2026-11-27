@@ -42,6 +42,7 @@
 #include "usdGenPomade/imaging/pomadeSceneIndex.h"
 #include "usdGenPomade/pomadeApi.h"
 #include "usdGenPomade/pomadeApiStage.h"
+#include "usdGenPomade/pomadeFacade.h"
 #include "usdGenPomade/pomadeGizmo.h"
 #include "usdGenPomade/pomadeModel.h"
 #include "usdGenPomade/pomadePublish.h"
@@ -69,12 +70,27 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace {
+
+// Facade lifetimes in the shape of the C-ABI-era checks: a null facade
+// is the old POMADE_ERROR.
+int CreateApi(usdGenPomade::PomadeApi **out)
+{
+    *out = usdGenPomade::PomadeApi::Create().release();
+    return *out ? POMADE_OK : POMADE_ERROR;
+}
+
+int DestroyApi(usdGenPomade::PomadeApi *api)
+{
+    delete api;
+    return POMADE_OK;
+}
 
 int g_failures = 0;
 void Check(bool ok, std::string const &what)
@@ -426,18 +442,18 @@ main(int argc, char **argv)
         HdSceneIndexPrim tubePrim = pomade->GetPrim(tube);
         Check(tubePrim.primType.IsEmpty() && !tubePrim.dataSource,
               "no-test-tube: GetPrim(testTube) is empty");
-        PomadeModelContext *ctx = nullptr;
-        Check(Pomade_Create(&ctx) == POMADE_OK && ctx,
+        usdGenPomade::PomadeApi *ctx = nullptr;
+        Check(CreateApi(&ctx) == POMADE_OK && ctx,
               "no-test-tube: model creates");
-        Check(Pomade_BuildTestTube(ctx, 0, 0, 0.0f, 0.0f) == POMADE_OK,
+        Check(ctx->BuildTestTube(0, 0, 0.0f, 0.0f).ok(),
               "no-test-tube: tube builds");
-        Check(Pomade_Activate(ctx) == POMADE_OK, "no-test-tube: activate");
+        Check(ctx->Activate().ok(), "no-test-tube: activate");
         Check(HasChild(*pomade, UsdGenPomadeSceneIndex::TubesScopePath(),
                        UsdGenPomadeSceneIndex::TubesPath(1)),
               "no-test-tube: tubes/L1 announced after activate");
         Check(!HasChild(*pomade, root, tube),
               "no-test-tube: the test tube never appears");
-        Pomade_Destroy(ctx);
+        DestroyApi(ctx);
         std::printf("%d failure(s)\n", g_failures);
         return g_failures ? 1 : 0;
     }
@@ -547,18 +563,18 @@ main(int argc, char **argv)
     RecordingObserver *rec =
         static_cast<RecordingObserver *>(observer.operator->());
 
-    PomadeModelContext *ctx = nullptr;
-    Check(Pomade_Create(&ctx) == POMADE_OK && ctx != nullptr, "model creates");
+    usdGenPomade::PomadeApi *ctx = nullptr;
+    Check(CreateApi(&ctx) == POMADE_OK && ctx != nullptr, "model creates");
     if (!ctx) {
         std::printf("%d failure(s)\n", g_failures);
         return 1;
     }
-    Check(Pomade_GetModelId(ctx) > 0, "the model registers and gets an id");
+    Check(ctx->GetModelId() > 0, "the model registers and gets an id");
     Check(registry.ModelCount() == 1, "the registry holds one model");
-    Check(Pomade_BuildTestTube(ctx, 0, 0, 0.0f, 0.0f) == POMADE_OK,
+    Check(ctx->BuildTestTube(0, 0, 0.0f, 0.0f).ok(),
           "the model builds its tube");
-    Check(Pomade_Activate(ctx) == POMADE_OK, "activate succeeds");
-    Check(registry.GetActiveId() == Pomade_GetModelId(ctx),
+    Check(ctx->Activate().ok(), "activate succeeds");
+    Check(registry.GetActiveId() == ctx->GetModelId(),
           "the registry records the active model");
     Check(rec->WasRemoved(testTube),
           "activating removes the test tube (PrimsRemoved)");
@@ -617,7 +633,7 @@ main(int argc, char **argv)
     // Rings and ring CV dots draw in Tube mode's Ring/Section sub-modes and
     // on selected tubes everywhere else, so the default (Rings_Selected,
     // nothing selected) publishes no ring geometry at all.
-    Check(Pomade_GetRingDisplay(ctx) == 1,
+    Check(ctx->GetRingDisplay() == 1,
           "rings default to 'selected tubes only'");
     Check(ArraySize<VtVec3fArray>(*pomade, ringsL1, "points", 0),
           "rings/L1 is empty while nothing is selected");
@@ -625,21 +641,21 @@ main(int argc, char **argv)
           "ringCVs/L1 is empty while nothing is selected");
     {
         int const tubeZero = 0;
-        Check(Pomade_SelectSet(ctx, usdGenPomade::PomadePick_TubeVert,
-                              &tubeZero, nullptr, nullptr, 1) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->SelectSet(usdGenPomade::PomadePick_TubeVert,
+                              &tubeZero, nullptr, nullptr, 1).ok() &&
+                  ctx->Publish(0) == 1,
               "selecting the tube publishes its rings");
         Check(ArraySize<VtVec3fArray>(*pomade, ringsL1, "points", 45),
               "rings/L1 has 5 closed rings of 9 CVs once selected");
-        Check(Pomade_SelectClear(ctx, 0) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1 &&
+        Check(ctx->SelectClear(0).ok() &&
+                  ctx->Publish(0) == 1 &&
                   ArraySize<VtVec3fArray>(*pomade, ringsL1, "points", 0),
               "deselecting takes them away again");
     }
     // Ring mode shows every tube's rings; the rest of this test reads them,
     // so it stays on from here.
-    Check(Pomade_SetRingDisplay(ctx, 2) == POMADE_OK &&
-              Pomade_Publish(ctx, 0) == 1,
+    Check(ctx->SetRingDisplay(2).ok() &&
+              ctx->Publish(0) == 1,
           "Ring sub-mode turns every tube's rings on");
     // 5 rings of 8 verts: 5 closed curves of 9 CVs, 40 ring CV dots.
     Check(ArraySize<VtVec3fArray>(*pomade, ringsL1, "points", 45),
@@ -648,20 +664,18 @@ main(int argc, char **argv)
           "ringCVs/L1 has the 40 ring CVs");
     {
         int faces = 0, points = 0, tubes = 0;
-        Check(Pomade_GetPublishedLevelInfo(ctx, 1, &faces, &points, &tubes) ==
-                      POMADE_OK &&
+        Check(ctx->GetPublishedLevelInfo(1, &faces, &points, &tubes).ok() &&
                   faces == 288 && points == 336 && tubes == 1,
               "Pomade_GetPublishedLevelInfo reports L1 as 288/336/1");
-        Check(Pomade_GetPublishedLevelInfo(ctx, 7, &faces, &points, &tubes) ==
-                  POMADE_ERROR,
+        Check(!ctx->GetPublishedLevelInfo(7, &faces, &points, &tubes).ok(),
               "Pomade_GetPublishedLevelInfo fails for an unpublished level");
     }
 
     // -- a single-tube move: leaf-exact, one level, one restage ------------
     rec->Clear();
-    Check(Pomade_MoveCenterRing(ctx, 2, 1.0f, 0.0f) == POMADE_OK,
+    Check(ctx->MoveCenterRing(2, 1.0f, 0.0f).ok(),
           "MoveCenterRing(2, +1 X) applies");
-    Check(Pomade_Publish(ctx, 0) == 1, "publish reaches the one index");
+    Check(ctx->Publish(0) == 1, "publish reaches the one index");
     Check(rec->added.empty() && rec->removed.empty(),
           "a move sends no added/removed");
     {
@@ -695,32 +709,30 @@ main(int argc, char **argv)
     rec->Clear();
     int kids[4] = {0, 0, 0, 0};
     int kidCount = 0;
-    Check(Pomade_SubdivideTube(ctx, 0, 4, "kmeans", 7, kids, 4, &kidCount) ==
-                  POMADE_OK &&
+    Check(ctx->SubdivideTube(0, 4, "kmeans", 7, kids, 4, &kidCount).ok() &&
               kidCount == 4,
           "Pomade_SubdivideTube splits tube 0 into four children");
-    Check(Pomade_Publish(ctx, 0) == 1, "publish after subdivide");
+    Check(ctx->Publish(0) == 1, "publish after subdivide");
     Check(rec->WasAdded(tubesL2), "subdivide adds tubes/L2");
     Check(rec->WasAdded(centersL2) && rec->WasAdded(centerCVsL2) &&
               rec->WasAdded(ringsL2) && rec->WasAdded(ringCVsL2),
           "subdivide adds the L2 overlays");
     {
         int faces = 0, points = 0, tubes = 0;
-        Check(Pomade_GetPublishedLevelInfo(ctx, 2, &faces, &points, &tubes) ==
-                      POMADE_OK &&
+        Check(ctx->GetPublishedLevelInfo(2, &faces, &points, &tubes).ok() &&
                   tubes == 4,
               "L2 publishes the four children in one mesh");
         // The staged grid is the model's own census: (sections - 1) *
         // displaySegments + 1 rows of ringVerts, per child.
         int expectFaces = 0;
         int expectPoints = 0;
-        int const segments = Pomade_GetDisplaySegments(ctx);
+        int const segments = ctx->GetDisplaySegments();
         for (int i = 0; i < kidCount; ++i) {
-            int const sections = Pomade_GetTubeSectionCount(ctx, kids[i]);
+            int const sections = ctx->GetTubeSectionCount(kids[i]);
             float t = 0.0f, scale = 0.0f, twist = 0.0f;
             float uv[128] = {0.0f};
             int cvCount = 0;
-            Pomade_GetTubeSection(ctx, kids[i], 0, &t, uv, 128, &cvCount,
+            ctx->GetTubeSection(kids[i], 0, &t, uv, 128, &cvCount,
                                  &scale, &twist);
             int const rings = (sections - 1) * segments + 1;
             expectFaces += (rings + 1) * cvCount * 6;
@@ -752,9 +764,9 @@ main(int argc, char **argv)
 
     // -- per-tube slice restage: moving tube 0 leaves L2 alone -------------
     rec->Clear();
-    Check(Pomade_MoveCenterRing(ctx, 1, 0.25f, 0.0f) == POMADE_OK,
+    Check(ctx->MoveCenterRing(1, 0.25f, 0.0f).ok(),
           "a second move applies");
-    Check(Pomade_Publish(ctx, 0) == 1, "publish after the second move");
+    Check(ctx->Publish(0) == 1, "publish after the second move");
     Check(pomadeRaw->LastRestagedTubeCount() == 1,
           "with five tubes staged, one move re-tessellates one tube");
     Check(rec->WasDirtied(tubesL1), "the second move dirties L1");
@@ -762,8 +774,8 @@ main(int argc, char **argv)
 
     // -- display: x-ray, visibility and focus are separate leaves ----------
     rec->Clear();
-    Check(Pomade_SetLevelDisplay(ctx, 2, 1, 1) == POMADE_OK, "L2 x-ray on");
-    Check(Pomade_Publish(ctx, 0) == 1, "publish the x-ray change");
+    Check(ctx->SetLevelDisplay(2, 1, 1).ok(), "L2 x-ray on");
+    Check(ctx->Publish(0) == 1, "publish the x-ray change");
     {
         // V9: turning x-ray on also swaps the level onto the translucent
         // twin of the tube material — that is what stops the ghosted tube
@@ -793,8 +805,8 @@ main(int argc, char **argv)
               "an opaque level keeps the opaque tube material");
     }
     rec->Clear();
-    Check(Pomade_SetLevelDisplay(ctx, 2, 0, 1) == POMADE_OK, "L2 hidden");
-    Check(Pomade_Publish(ctx, 0) == 1, "publish the visibility change");
+    Check(ctx->SetLevelDisplay(2, 0, 1).ok(), "L2 hidden");
+    Check(ctx->Publish(0) == 1, "publish the visibility change");
     {
         HdDataSourceLocatorSet const expected{kVisibility};
         Check(rec->DirtiedFor(tubesL2) == expected,
@@ -808,7 +820,7 @@ main(int argc, char **argv)
     }
     {
         int visible = 1, xray = 0;
-        Check(Pomade_GetLevelDisplay(ctx, 2, &visible, &xray) == POMADE_OK &&
+        Check(ctx->GetLevelDisplay(2, &visible, &xray).ok() &&
                   visible == 0 && xray == 1,
               "Pomade_GetLevelDisplay reads back hidden + x-ray");
         HdSampledDataSourceHandle vis =
@@ -824,9 +836,9 @@ main(int argc, char **argv)
         unfocusedWidth = widths.empty() ? 0.0f : widths[0];
     }
     Check(unfocusedWidth > 0.0f, "an unfocused center curve has a width");
-    Check(Pomade_SetFocusLevel(ctx, 1) == POMADE_OK, "focus L1");
-    Check(Pomade_GetFocusLevel(ctx) == 1, "focus level reads back");
-    Check(Pomade_Publish(ctx, 0) == 1, "publish the focus change");
+    Check(ctx->SetFocusLevel(1).ok(), "focus L1");
+    Check(ctx->GetFocusLevel() == 1, "focus level reads back");
+    Check(ctx->Publish(0) == 1, "publish the focus change");
     {
         HdDataSourceLocatorSet const expected{Pv("widths")};
         Check(rec->DirtiedFor(centersL1) == expected,
@@ -856,8 +868,8 @@ main(int argc, char **argv)
         SdfPath const brush = UsdGenPomadeSceneIndex::BrushRingPath();
         // L2 was left hidden + x-ray by the display block above; put it
         // back so the selection asserts read a normal level.
-        Check(Pomade_SetLevelDisplay(ctx, 2, 1, 0) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->SetLevelDisplay(2, 1, 0).ok() &&
+                  ctx->Publish(0) == 1,
               "selection: L2 visible again");
         VtVec3fArray l1PaletteBefore;
         Check(ArraySize(*pomade, tubesL1, "clumpColor", 288,
@@ -865,10 +877,10 @@ main(int argc, char **argv)
               "selection: capture the unselected L1 clump palette");
         rec->Clear();
         int const tube0 = 0;
-        Check(Pomade_SelectSet(ctx, usdGenPomade::PomadePick_TubeVert, &tube0,
-                              nullptr, nullptr, 1) == POMADE_OK,
+        Check(ctx->SelectSet(usdGenPomade::PomadePick_TubeVert, &tube0,
+                              nullptr, nullptr, 1).ok(),
               "selection: select tube 0");
-        Check(Pomade_Publish(ctx, 0) == 1, "selection: publish the click");
+        Check(ctx->Publish(0) == 1, "selection: publish the click");
         Check(pomadeRaw->LastRestagedTubeCount() == 0,
               "selection: a click re-tessellates nothing");
         {
@@ -908,9 +920,9 @@ main(int argc, char **argv)
         }
         // Hover is state 2, and it wins over selected on the same item.
         rec->Clear();
-        Check(Pomade_SetHover(ctx, usdGenPomade::PomadePick_TubeVert, 0, -1,
-                             -1) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->SetHover(usdGenPomade::PomadePick_TubeVert, 0, -1,
+                             -1).ok() &&
+                  ctx->Publish(0) == 1,
               "selection: hover the same tube");
         {
             VtFloatArray selected;
@@ -921,17 +933,17 @@ main(int argc, char **argv)
             Check(rec->DirtiedFor(tubesL1) == expected,
                   "hover dirties exactly the selected primvar");
         }
-        Check(Pomade_SetHover(ctx, 0, -1, -1, -1) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->SetHover(0, -1, -1, -1).ok() &&
+                  ctx->Publish(0) == 1,
               "selection: clear the hover");
         // A center CV turns white; its neighbours keep the clump colour.
         rec->Clear();
         {
             int const ids[1] = {0};
             int const subs[1] = {2};
-            Check(Pomade_SelectSet(ctx, usdGenPomade::PomadePick_CenterCV, ids,
-                                  subs, nullptr, 1) == POMADE_OK &&
-                      Pomade_Publish(ctx, 0) == 1,
+            Check(ctx->SelectSet(usdGenPomade::PomadePick_CenterCV, ids,
+                                  subs, nullptr, 1).ok() &&
+                      ctx->Publish(0) == 1,
                   "selection: select one center CV");
             VtVec3fArray colors;
         Check(ArraySize(*pomade, centerCVsL1, "displayColor", 5,
@@ -949,30 +961,30 @@ main(int argc, char **argv)
                       ownerPalette == l1PaletteBefore,
                   "a selected center CV highlights its owner tube without "
                   "replacing the clump palette");
-        Check(Pomade_SetHover(ctx, usdGenPomade::PomadePick_CenterCV, 0, 2,
-                             -1) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1 &&
+        Check(ctx->SetHover(usdGenPomade::PomadePick_CenterCV, 0, 2,
+                             -1).ok() &&
+                  ctx->Publish(0) == 1 &&
                   ArraySize(*pomade, tubesL1, "selected", 288,
                             &ownerSelected) &&
                   ownerSelected[0] == 2.0f && ownerSelected[31] == 2.0f,
               "hovering a center CV gives its owner tube the hover cue");
-        Check(Pomade_SetHover(ctx, 0, -1, -1, -1) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->SetHover(0, -1, -1, -1).ok() &&
+                  ctx->Publish(0) == 1,
               "selection: clear the center-CV hover");
         }
         // A level selection is every tube at that level and nothing else.
         rec->Clear();
         {
-            Check(Pomade_SelectClear(ctx, 0) == POMADE_OK,
+            Check(ctx->SelectClear(0).ok(),
                   "selection: start the level test from nothing selected");
             int const level2[1] = {2};
-            Check(Pomade_SelectSet(ctx, usdGenPomade::PomadePick_Level, level2,
-                                  nullptr, nullptr, 1) == POMADE_OK &&
-                      Pomade_Publish(ctx, 0) == 1,
+            Check(ctx->SelectSet(usdGenPomade::PomadePick_Level, level2,
+                                  nullptr, nullptr, 1).ok() &&
+                      ctx->Publish(0) == 1,
                   "selection: select hierarchy level 2");
             int faces = 0;
-            Check(Pomade_GetPublishedLevelInfo(ctx, 2, &faces, nullptr,
-                                              nullptr) == POMADE_OK &&
+            Check(ctx->GetPublishedLevelInfo(2, &faces, nullptr,
+                                              nullptr).ok() &&
                       faces > 0,
                   "selection: L2 reports its face count");
             VtFloatArray l2;
@@ -985,8 +997,8 @@ main(int argc, char **argv)
                       l1[0] == 0.0f,
                   "the L1 tube is not selected by a level-2 selection");
         }
-        Check(Pomade_SelectClear(ctx, 0) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->SelectClear(0).ok() &&
+                  ctx->Publish(0) == 1,
               "selection: clear everything");
         {
             VtFloatArray selected;
@@ -1002,8 +1014,8 @@ main(int argc, char **argv)
         float const origin[3] = {0.0f, 1.0f, 0.0f};
         float const frame[9] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
                                 0.0f, 0.0f, 1.0f};
-        Check(Pomade_SetGizmo(ctx, 1, origin, frame, 1.0f, 1) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->SetGizmo(1, origin, frame, 1.0f, 1).ok() &&
+                  ctx->Publish(0) == 1,
               "publish a translate gizmo");
         Check(rec->WasAdded(gizmo), "the gizmo prim arrives");
         Check(pomade->GetPrim(gizmo).primType == TfToken("basisCurves"),
@@ -1029,8 +1041,8 @@ main(int argc, char **argv)
         // Moving it dirties its own leaves and nothing else.
         rec->Clear();
         float const moved[3] = {0.5f, 1.0f, 0.0f};
-        Check(Pomade_SetGizmo(ctx, 1, moved, frame, 1.0f, 1) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->SetGizmo(1, moved, frame, 1.0f, 1).ok() &&
+                  ctx->Publish(0) == 1,
               "move the gizmo");
         {
             HdDataSourceLocatorSet const expected{
@@ -1049,8 +1061,8 @@ main(int argc, char **argv)
         rec->Clear();
         float const center[3] = {0.0f, 2.0f, 0.0f};
         float const normal[3] = {0.0f, 1.0f, 0.0f};
-        Check(Pomade_SetBrushRing(ctx, center, normal, 0.4f) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->SetBrushRing(center, normal, 0.4f).ok() &&
+                  ctx->Publish(0) == 1,
               "publish a brush ring");
         Check(rec->WasAdded(brush), "the brush ring prim arrives");
         Check(ArraySize<VtVec3fArray>(
@@ -1060,15 +1072,15 @@ main(int argc, char **argv)
         Check(!rec->WasDirtied(gizmo),
               "setting the brush does not dirty the gizmo");
         rec->Clear();
-        Check(Pomade_SetBrushRing(ctx, center, normal, 0.0f) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->SetBrushRing(center, normal, 0.0f).ok() &&
+                  ctx->Publish(0) == 1,
               "clear the brush ring");
         Check(rec->WasRemoved(brush), "the brush ring prim goes away");
         Check(!HasChild(*pomade, root, brush),
               "the brush ring is no longer announced");
         rec->Clear();
-        Check(Pomade_SetGizmo(ctx, 0, origin, frame, 1.0f, -1) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->SetGizmo(0, origin, frame, 1.0f, -1).ok() &&
+                  ctx->Publish(0) == 1,
               "clear the gizmo");
         Check(rec->WasRemoved(gizmo), "the gizmo prim goes away");
         Check(!HasChild(*pomade, root, gizmo),
@@ -1139,20 +1151,19 @@ main(int argc, char **argv)
         // Tube 0 is suspended (four children), so the global fill runs
         // nowhere: each leaf fills from its own params and the four sets
         // merge at the children's level.
-        Check(Pomade_SetFillParams(ctx, 16.0f, 8, 7, 0.0f, nullptr, 0) ==
-                  POMADE_OK,
+        Check(ctx->SetFillParams(16.0f, 8, 7, 0.0f, nullptr, 0).ok(),
               "fill params set");
         bool leavesSet = (kidCount == 4);
         for (int k = 0; leavesSet && k < kidCount; ++k) {
             leavesSet =
-                Pomade_SetTubeFillParams(ctx, kids[k], 16.0f, 8, 7, 0.0f,
-                                        nullptr, 0) == POMADE_OK;
+                ctx->SetTubeFillParams(kids[k], 16.0f, 8, 7, 0.0f,
+                                        nullptr, 0).ok();
         }
         Check(leavesSet, "each leaf takes its own fill params");
-        Check(Pomade_RefillGuides(ctx, 1.0f) == POMADE_OK,
+        Check(ctx->RefillGuides(1.0f).ok(),
               "full-density refill runs");
         rec->Clear();
-        Check(Pomade_Publish(ctx, 0) == 1, "publish the refill");
+        Check(ctx->Publish(0) == 1, "publish the refill");
         Check(rec->WasAdded(guidesL2), "the refill adds guides/L2");
         Check(!HasChild(*pomade, UsdGenPomadeSceneIndex::GuidesScopePath(),
                         guidesL1),
@@ -1171,9 +1182,9 @@ main(int argc, char **argv)
         Check(ArraySize<VtVec3fArray>(*pomade, guidesL2, "displayColor", 64),
               "guides/L2 displayColor is uniform, one per curve");
         rec->Clear();
-        Check(Pomade_RefillGuides(ctx, 1.0f) == POMADE_OK,
+        Check(ctx->RefillGuides(1.0f).ok(),
               "same-density refill runs");
-        Check(Pomade_Publish(ctx, 0) == 1, "publish the same-count refill");
+        Check(ctx->Publish(0) == 1, "publish the same-count refill");
         HdDataSourceLocatorSet const expected{
             Pv("points"), Pv("widths"), Pv("hairT"), kExtentMin, kExtentMax,
         };
@@ -1464,15 +1475,15 @@ main(int argc, char **argv)
             return !vis || vis->GetValue(0.0f).UncheckedGet<bool>();
         };
 
-        Check(Pomade_GetAmplifiedHair(ctx) == 0,
+        Check(ctx->GetAmplifiedHair() == 0,
               "G7: amplified hair is off by default");
         Check(!pomadeRaw->AmplifiedTilesVisible() && !tileVisible(),
               "G7: with it off the tiles are hidden");
         Check(guidesVisible(), "G7: and the guide preview draws");
 
         rec->Clear();
-        Check(Pomade_SetAmplifiedHair(ctx, 1) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->SetAmplifiedHair(1).ok() &&
+                  ctx->Publish(0) == 1,
               "G7: turning amplified hair on publishes");
         Check(pomadeRaw->AmplifiedTilesVisible() && tileVisible(),
               "G7: the tiles come up");
@@ -1482,25 +1493,25 @@ main(int argc, char **argv)
               "G7: the flip dirties the tile, not the whole scene");
 
         rec->Clear();
-        Check(Pomade_BeginGesture(ctx, "drag") == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->BeginGesture("drag").ok() &&
+                  ctx->Publish(0) == 1,
               "G7: a gesture starts");
         Check(!pomadeRaw->AmplifiedTilesVisible() && !tileVisible(),
               "G7: visibility=false goes over the tiles for the gesture");
         Check(guidesVisible(),
               "G7: and the guide preview is what the artist drags against");
-        Check(Pomade_GetAmplifiedHair(ctx) == 1,
+        Check(ctx->GetAmplifiedHair() == 1,
               "G7: the artist's own setting is untouched by the gesture");
 
         rec->Clear();
-        Check(Pomade_EndGesture(ctx) == POMADE_OK && Pomade_Publish(ctx, 0) == 1,
+        Check(ctx->EndGesture().ok() && ctx->Publish(0) == 1,
               "G7: the gesture ends");
         Check(pomadeRaw->AmplifiedTilesVisible() && tileVisible(),
               "G7: release restores the tiles");
         Check(!guidesVisible(), "G7: and hides the preview again");
 
-        Check(Pomade_SetAmplifiedHair(ctx, 0) == POMADE_OK &&
-                  Pomade_Publish(ctx, 0) == 1 && !tileVisible() &&
+        Check(ctx->SetAmplifiedHair(0).ok() &&
+                  ctx->Publish(0) == 1 && !tileVisible() &&
                   guidesVisible(),
               "G7: turning it back off restores the preview");
         input->RemovePrims({{tile}});
@@ -1516,9 +1527,9 @@ main(int argc, char **argv)
     // point of the check is that the region's patch on the head and the
     // tube rooted in that region come out of the palette at the same slot.
     {
-        Check(Pomade_Deactivate(ctx) == POMADE_OK, "V8: park the first model");
-        PomadeModelContext *sc = nullptr;
-        Check(Pomade_Create(&sc) == POMADE_OK && sc != nullptr,
+        Check(usdGenPomade::PomadeApi::Deactivate().ok(), "V8: park the first model");
+        usdGenPomade::PomadeApi *sc = nullptr;
+        Check(CreateApi(&sc) == POMADE_OK && sc != nullptr,
               "V8: the scalp model creates");
         // The 4x4 quad grid in XZ the T3 scripts use: face f = ix * 4 + iz
         // covers x in [ix, ix+1] and z in [iz, iz+1].
@@ -1541,12 +1552,11 @@ main(int argc, char **argv)
                 indices.push_back(a + 1);
             }
         }
-        Check(Pomade_BindScalp(sc, points.data(), int(points.size()),
+        Check(sc->BindScalp(points.data(), int(points.size()),
                               counts.data(), int(counts.size()),
-                              indices.data(), int(indices.size())) ==
-                  POMADE_OK,
+                              indices.data(), int(indices.size())).ok(),
               "V8: the 4x4 scalp binds");
-        Pomade_SetSnapRadius(sc, 0.1f);
+        sc->SetSnapRadius(0.1f);
         float const corners[4][2] = {
             {0.0f, 1.0f}, {2.0f, 1.0f}, {2.0f, 3.0f}, {0.0f, 3.0f}};
         std::vector<int> faces;
@@ -1575,16 +1585,16 @@ main(int argc, char **argv)
         uvs.push_back(0.0f);
         std::vector<int> chain(256);
         int chainCount = 0, closed = 0, weldStart = 0, weldEnd = 0;
-        Check(Pomade_GraphStroke(sc, faces.data(), uvs.data(),
+        Check(sc->GraphStroke(faces.data(), uvs.data(),
                                 int(faces.size()), 0.1f, 0.05f, chain.data(),
                                 int(chain.size()), &chainCount, &closed,
-                                &weldStart, &weldEnd) == POMADE_OK &&
+                                &weldStart, &weldEnd).ok() &&
                   closed == 1,
               "V8: the stroke closes into a region");
-        Check(Pomade_Rasterise(sc) == POMADE_OK, "V8: K3 rasterises it");
-        Check(Pomade_BuildTubeFromRegion(sc, 0, 5, 8, 3.0f) == POMADE_OK,
+        Check(sc->Rasterise().ok(), "V8: K3 rasterises it");
+        Check(sc->BuildTubeFromRegion(0, 5, 8, 3.0f).ok(),
               "V8: an L1 tube builds from region 0");
-        Check(Pomade_Activate(sc) == POMADE_OK && Pomade_Publish(sc, ~0u) >= 1,
+        Check(sc->Activate().ok() && sc->Publish(~0u) >= 1,
               "V8: the scalp model activates and publishes");
 
         SdfPath const regions = UsdGenPomadeSceneIndex::GraphRegionsPath();
@@ -1640,8 +1650,8 @@ main(int argc, char **argv)
               "rooted in its region");
         float graphRgb[3] = {};
         int colorCount = 0;
-        bool graphMatched = Pomade_ReadRegionColors(sc, graphRgb, 1,
-                                                    &colorCount) == POMADE_OK &&
+        bool graphMatched = sc->ReadRegionColors(graphRgb, 1,
+                                                    &colorCount).ok() &&
                             colorCount == 1 && !clump.empty();
         for (int c = 0; graphMatched && c < 3; ++c) {
             float const v = clump[0][c];
@@ -1718,22 +1728,22 @@ main(int argc, char **argv)
         Check(fallbackCV > 0.0f,
               "V8: with no camera the CV dots keep their radius-relative "
               "width");
-        Check(Pomade_SetRingDisplay(sc, 2) == POMADE_OK &&
-                  Pomade_Publish(sc, 0) >= 1,
+        Check(sc->SetRingDisplay(2).ok() &&
+                  sc->Publish(0) >= 1,
               "V8: rings on, so the ring CV dots publish too");
         float const fallbackRingCV = firstWidth(scRingCVs);
         Check(fallbackRingCV > 0.0f, "V8: and so do their widths");
 
         float scale = 0.0f;
-        Check(Pomade_GetDisplayScale(sc, &scale) == POMADE_OK && scale == 0.0f,
+        Check(sc->GetDisplayScale(&scale).ok() && scale == 0.0f,
               "V8: a model with no camera reports display scale 0");
         rec->Clear();
         float const perPixel = 0.004f;
-        Check(Pomade_SetDisplayScale(sc, perPixel) == POMADE_OK &&
-                  Pomade_GetDisplayScale(sc, &scale) == POMADE_OK &&
+        Check(sc->SetDisplayScale(perPixel).ok() &&
+                  sc->GetDisplayScale(&scale).ok() &&
                   scale == perPixel,
               "V8: Pomade_SetDisplayScale round trips");
-        Check(Pomade_Publish(sc, 0) >= 1, "V8: the scale publishes");
+        Check(sc->Publish(0) >= 1, "V8: the scale publishes");
         // The focused level is 0 here (nothing focused), so the "else"
         // column of the section 2.4a table is what these must equal.
         using Px = usdGenPomade::PomadeOverlayPixels;
@@ -1756,8 +1766,8 @@ main(int argc, char **argv)
                       HdDataSourceLocatorSet{Pv("points")}) == false,
               "V8: and re-tessellates nothing");
 
-        Check(Pomade_SetFocusLevel(sc, 1) == POMADE_OK &&
-                  Pomade_Publish(sc, 0) >= 1,
+        Check(sc->SetFocusLevel(1).ok() &&
+                  sc->Publish(0) >= 1,
               "V8: focusing L1 republishes");
         Check(std::fabs(firstWidth(scCenterCVs) -
                         Px::kCenterCVFocused * perPixel) < 1e-6f,
@@ -1767,8 +1777,8 @@ main(int argc, char **argv)
               "V8: and its control curves to 3 px");
 
         // Double the scale (the artist dollies out), halve nothing else.
-        Check(Pomade_SetDisplayScale(sc, perPixel * 2.0f) == POMADE_OK &&
-                  Pomade_Publish(sc, 0) >= 1,
+        Check(sc->SetDisplayScale(perPixel * 2.0f).ok() &&
+                  sc->Publish(0) >= 1,
               "V8: doubling the scale republishes");
         Check(std::fabs(firstWidth(scCenterCVs) -
                         Px::kCenterCVFocused * perPixel * 2.0f) < 1e-6f,
@@ -1777,24 +1787,24 @@ main(int argc, char **argv)
         // Back to the unfocused state the fallback widths were read in:
         // the radius-relative column has its own focused/unfocused split,
         // so comparing across a focus change would prove nothing.
-        Check(Pomade_SetFocusLevel(sc, 0) == POMADE_OK &&
-                  Pomade_SetDisplayScale(sc, 0.0f) == POMADE_OK &&
-                  Pomade_Publish(sc, 0) >= 1 &&
+        Check(sc->SetFocusLevel(0).ok() &&
+                  sc->SetDisplayScale(0.0f).ok() &&
+                  sc->Publish(0) >= 1 &&
                   std::fabs(firstWidth(scRingCVs) - fallbackRingCV) < 1e-6f &&
                   std::fabs(firstWidth(scCenterCVs) - fallbackCV) < 1e-6f,
               "V8: clearing the scale restores the radius-relative widths");
-        Check(Pomade_SetDisplayScale(sc, -1.0f) == POMADE_ERROR,
+        Check(!sc->SetDisplayScale(-1.0f).ok(),
               "V8: a negative scale is refused");
 
-        Check(Pomade_Deactivate(sc) == POMADE_OK,
+        Check(usdGenPomade::PomadeApi::Deactivate().ok(),
               "V8: the scalp model deactivates for the patch regression");
         // Two completed loops fit in one authored quad.  The K3 primvar is
         // necessarily one value for that quad; the display patch mesh must
         // nevertheless expose both region colours.  Each side has an
         // intermediate sample, which also guards ear clipping against the
         // collinear K2 samples a real graph contour carries.
-        PomadeModelContext *patchCtx = nullptr;
-        Check(Pomade_Create(&patchCtx) == POMADE_OK && patchCtx,
+        usdGenPomade::PomadeApi *patchCtx = nullptr;
+        Check(CreateApi(&patchCtx) == POMADE_OK && patchCtx,
               "V8: the same-face patch model creates");
         if (patchCtx) {
             float const patchPoints[] = {
@@ -1802,9 +1812,9 @@ main(int argc, char **argv)
                 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f};
             int const patchCounts[] = {4};
             int const patchIndices[] = {0, 1, 2, 3};
-            Check(Pomade_BindScalp(patchCtx, patchPoints, 12, patchCounts, 1,
-                                  patchIndices, 4) == POMADE_OK &&
-                      Pomade_SetSnapRadius(patchCtx, 0.02f) == POMADE_OK,
+            Check(patchCtx->BindScalp(patchPoints, 12, patchCounts, 1,
+                                  patchIndices, 4).ok() &&
+                      patchCtx->SetSnapRadius(0.02f).ok(),
                   "V8: the one-quad patch scalp binds");
             auto drawPatchLoop = [&](float v0, float v1, bool concave) {
                 // (u, v) follows the scalp face convention.  The first
@@ -1825,17 +1835,17 @@ main(int argc, char **argv)
                 std::vector<int> faces(uvs.size() / 2, 0);
                 int chain[64] = {};
                 int chainCount = 0, closed = 0, weldStart = 0, weldEnd = 0;
-                return Pomade_GraphStroke(patchCtx, faces.data(), uvs.data(),
+                return patchCtx->GraphStroke(faces.data(), uvs.data(),
                                          int(faces.size()),
                                          0.01f, 0.001f, chain, 64,
                                          &chainCount, &closed, &weldStart,
-                                         &weldEnd) == POMADE_OK && closed == 1;
+                                         &weldEnd).ok() && closed == 1;
             };
             Check(drawPatchLoop(0.10f, 0.42f, true) &&
                       drawPatchLoop(0.58f, 0.90f, false) &&
-                      Pomade_Rasterise(patchCtx) == POMADE_OK &&
-                      Pomade_Activate(patchCtx) == POMADE_OK &&
-                      Pomade_Publish(patchCtx, ~0u) >= 1,
+                      patchCtx->Rasterise().ok() &&
+                      patchCtx->Activate().ok() &&
+                      patchCtx->Publish(~0u) >= 1,
                   "V8: two same-face graph regions publish");
             VtVec3fArray patchColors;
             VtIntArray patchIds;
@@ -1882,77 +1892,72 @@ main(int argc, char **argv)
             int cutKidCount = 0;
             int cutGrandkids[2] = {-1, -1};
             int cutGrandkidCount = 0;
-            Check(Pomade_BuildTubeFromRegion(patchCtx, 0, 5, 0, 2.0f) ==
-                      POMADE_OK &&
-                      Pomade_BuildTubeFromRegion(patchCtx, 1, 5, 0, 2.0f) ==
-                      POMADE_OK,
+            Check(patchCtx->BuildTubeFromRegion(0, 5, 0, 2.0f).ok() &&
+                      patchCtx->BuildTubeFromRegion(1, 5, 0, 2.0f).ok(),
                   "cut: two graph regions build independent L1 roots");
             int l1Roots[2] = {-1, -1};
             int l1RootCount = 0;
             bool const readRoots =
-                Pomade_ReadL1TubeIds(patchCtx, l1Roots, 2, &l1RootCount) ==
-                    POMADE_OK && l1RootCount == 2 && l1Roots[0] == 0;
+                patchCtx->ReadL1TubeIds(l1Roots, 2, &l1RootCount).ok() && l1RootCount == 2 && l1Roots[0] == 0;
             if (readRoots) {
                 cutRootB = l1Roots[1];
             }
             Check(readRoots && cutRootB >= 0,
                   "cut: both region roots have stable L1 identities");
-            Check(Pomade_SubdivideTube(patchCtx, 0, 2, "kmeans", 7, cutKids,
-                                      2, &cutKidCount) == POMADE_OK &&
+            Check(patchCtx->SubdivideTube(0, 2, "kmeans", 7, cutKids,
+                                      2, &cutKidCount).ok() &&
                       cutKidCount == 2 &&
-                      Pomade_SubdivideTube(patchCtx, cutKids[0], 2, "kmeans",
+                      patchCtx->SubdivideTube(cutKids[0], 2, "kmeans",
                                           7, cutGrandkids, 2,
-                                          &cutGrandkidCount) == POMADE_OK &&
+                                          &cutGrandkidCount).ok() &&
                       cutGrandkidCount == 2,
                   "cut: one L1 root has nested L2 and L3 descendants");
-            Check(Pomade_SetRingDisplay(patchCtx, 2) == POMADE_OK &&
-                      Pomade_SetDisplayScale(patchCtx, 0.004f) == POMADE_OK &&
-                      Pomade_SetActiveCutEnabled(patchCtx, 1) == POMADE_OK &&
-                      Pomade_Publish(patchCtx, ~0u) >= 1,
+            Check(patchCtx->SetRingDisplay(2).ok() &&
+                      patchCtx->SetDisplayScale(0.004f).ok() &&
+                      patchCtx->SetActiveCutEnabled(1).ok() &&
+                      patchCtx->Publish(~0u) >= 1,
                   "cut: enabling Levels publishes its collapsed L1 frontier");
             int faces = 0, points = 0, tubes = 0;
-            Check(Pomade_GetPublishedLevelInfo(patchCtx, 1, &faces, &points,
-                                              &tubes) == POMADE_OK &&
+            Check(patchCtx->GetPublishedLevelInfo(1, &faces, &points,
+                                              &tubes).ok() &&
                       tubes == 2 &&
-                      Pomade_GetPublishedLevelInfo(patchCtx, 2, nullptr,
-                                                  nullptr, nullptr) ==
-                          POMADE_ERROR &&
-                      Pomade_IsTubeVisible(patchCtx, 0) == 1 &&
-                      Pomade_IsTubeVisible(patchCtx, cutRootB) == 1 &&
-                      Pomade_IsTubeVisible(patchCtx, cutKids[0]) == 0,
+                      !patchCtx->GetPublishedLevelInfo(2, nullptr,
+                                                  nullptr, nullptr).ok() &&
+                      patchCtx->IsTubeVisible(0) == 1 &&
+                      patchCtx->IsTubeVisible(cutRootB) == 1 &&
+                      patchCtx->IsTubeVisible(cutKids[0]) == 0,
                   "cut: collapsed roots hide every descendant from staging");
-            Check(Pomade_SetTubeExpanded(patchCtx, 0, 1) == POMADE_OK &&
-                      Pomade_Publish(patchCtx, ~0u) >= 1,
+            Check(patchCtx->SetTubeExpanded(0, 1).ok() &&
+                      patchCtx->Publish(~0u) >= 1,
                   "cut: expanding only root A republishes");
-            Check(Pomade_GetPublishedLevelInfo(patchCtx, 1, &faces, &points,
-                                              &tubes) == POMADE_OK &&
+            Check(patchCtx->GetPublishedLevelInfo(1, &faces, &points,
+                                              &tubes).ok() &&
                       tubes == 1 &&
-                      Pomade_GetPublishedLevelInfo(patchCtx, 2, &faces,
-                                                  &points, &tubes) == POMADE_OK &&
+                      patchCtx->GetPublishedLevelInfo(2, &faces,
+                                                  &points, &tubes).ok() &&
                       tubes == 2 &&
-                      Pomade_GetPublishedLevelInfo(patchCtx, 3, nullptr,
-                                                  nullptr, nullptr) ==
-                          POMADE_ERROR &&
-                      Pomade_IsTubeVisible(patchCtx, 0) == 0 &&
-                      Pomade_IsTubeVisible(patchCtx, cutRootB) == 1 &&
-                      Pomade_IsTubeVisible(patchCtx, cutKids[0]) == 1,
+                      !patchCtx->GetPublishedLevelInfo(3, nullptr,
+                                                  nullptr, nullptr).ok() &&
+                      patchCtx->IsTubeVisible(0) == 0 &&
+                      patchCtx->IsTubeVisible(cutRootB) == 1 &&
+                      patchCtx->IsTubeVisible(cutKids[0]) == 1,
                   "cut: root A's L2 siblings coexist with unrelated root B");
-            Check(Pomade_SetTubeExpanded(patchCtx, cutKids[0], 1) == POMADE_OK &&
-                      Pomade_Publish(patchCtx, ~0u) >= 1,
+            Check(patchCtx->SetTubeExpanded(cutKids[0], 1).ok() &&
+                      patchCtx->Publish(~0u) >= 1,
                   "cut: expanding one L2 child republishes mixed levels");
-            Check(Pomade_GetPublishedLevelInfo(patchCtx, 1, &faces, &points,
-                                              &tubes) == POMADE_OK &&
+            Check(patchCtx->GetPublishedLevelInfo(1, &faces, &points,
+                                              &tubes).ok() &&
                       tubes == 1 &&
-                      Pomade_GetPublishedLevelInfo(patchCtx, 2, &faces,
-                                                  &points, &tubes) == POMADE_OK &&
+                      patchCtx->GetPublishedLevelInfo(2, &faces,
+                                                  &points, &tubes).ok() &&
                       tubes == 1 &&
-                      Pomade_GetPublishedLevelInfo(patchCtx, 3, &faces,
-                                                  &points, &tubes) == POMADE_OK &&
+                      patchCtx->GetPublishedLevelInfo(3, &faces,
+                                                  &points, &tubes).ok() &&
                       tubes == cutGrandkidCount &&
-                      Pomade_IsTubeVisible(patchCtx, cutKids[0]) == 0 &&
-                      Pomade_IsTubeVisible(patchCtx, cutKids[1]) == 1 &&
-                      Pomade_IsTubeVisible(patchCtx, cutGrandkids[0]) == 1 &&
-                      Pomade_IsTubeVisible(patchCtx, cutGrandkids[1]) == 1,
+                      patchCtx->IsTubeVisible(cutKids[0]) == 0 &&
+                      patchCtx->IsTubeVisible(cutKids[1]) == 1 &&
+                      patchCtx->IsTubeVisible(cutGrandkids[0]) == 1 &&
+                      patchCtx->IsTubeVisible(cutGrandkids[1]) == 1,
                   "cut: L1, L2 and L3 batches contain only their frontier members");
             auto tubeHasRegionShade = [&](int tubeId, int level,
                                           int regionId, int childIndex) {
@@ -2006,11 +2011,11 @@ main(int argc, char **argv)
                       std::fabs(firstWidth(centersL3) -
                             CutPx::kCenterCurveFocused * 0.004f) < 1e-6f,
                   "cut: every mixed-depth frontier batch has active edit cues");
-            Check(Pomade_SetTubeExpanded(patchCtx, 0, 0) == POMADE_OK &&
-                      Pomade_Publish(patchCtx, ~0u) >= 1,
+            Check(patchCtx->SetTubeExpanded(0, 0).ok() &&
+                      patchCtx->Publish(~0u) >= 1,
                   "cut: collapsing root A republishes the two roots");
-            Check(Pomade_GetPublishedLevelInfo(patchCtx, 1, &faces, &points,
-                                              &tubes) == POMADE_OK &&
+            Check(patchCtx->GetPublishedLevelInfo(1, &faces, &points,
+                                              &tubes).ok() &&
                       tubes == 2 &&
                       pomade->GetPrim(tubesL2).primType.IsEmpty() &&
                       pomade->GetPrim(centersL2).primType.IsEmpty() &&
@@ -2018,34 +2023,33 @@ main(int argc, char **argv)
                       pomade->GetPrim(tubesL3).primType.IsEmpty() &&
                       pomade->GetPrim(centersL3).primType.IsEmpty() &&
                       pomade->GetPrim(ringCVsL3).primType.IsEmpty() &&
-                      Pomade_IsTubeVisible(patchCtx, 0) == 1 &&
-                      Pomade_IsTubeVisible(patchCtx, cutRootB) == 1 &&
-                      Pomade_IsTubeVisible(patchCtx, cutKids[0]) == 0 &&
-                      Pomade_IsTubeVisible(patchCtx, cutGrandkids[0]) == 0,
+                      patchCtx->IsTubeVisible(0) == 1 &&
+                      patchCtx->IsTubeVisible(cutRootB) == 1 &&
+                      patchCtx->IsTubeVisible(cutKids[0]) == 0 &&
+                      patchCtx->IsTubeVisible(cutGrandkids[0]) == 0,
                   "cut: collapsing hides descendant meshes and component overlays");
-            Check(Pomade_Deactivate(patchCtx) == POMADE_OK &&
-                      Pomade_Destroy(patchCtx) == POMADE_OK,
+            Check(usdGenPomade::PomadeApi::Deactivate().ok() &&
+                      DestroyApi(patchCtx) == POMADE_OK,
                   "V8: the same-face patch model destroys");
         }
-        Check(Pomade_Destroy(sc) == POMADE_OK, "V8: the scalp model destroys");
+        Check(DestroyApi(sc) == POMADE_OK, "V8: the scalp model destroys");
 
         // plan/02 §2.20: a face GeomSubset scalp tints its own faces only.
         // The faces a subset leaves out are not scalp, so the coarse base
         // must not paint them as uncovered (or at all).
-        PomadeModelContext *subsetCtx = nullptr;
-        Check(Pomade_Create(&subsetCtx) == POMADE_OK && subsetCtx != nullptr,
+        usdGenPomade::PomadeApi *subsetCtx = nullptr;
+        Check(CreateApi(&subsetCtx) == POMADE_OK && subsetCtx != nullptr,
               "subset tint: the model creates");
         if (subsetCtx) {
             int const keep[] = {0, 1, 2, 3, 4, 6, 7, 8,
                                 9, 10, 11, 12, 13, 14, 15};  // all but 5
-            Check(Pomade_BindScalpSubset(subsetCtx, points.data(),
+            Check(subsetCtx->BindScalpSubset(points.data(),
                                         int(points.size()), counts.data(),
                                         int(counts.size()), indices.data(),
-                                        int(indices.size()), keep, 15) ==
-                          POMADE_OK &&
-                      Pomade_Rasterise(subsetCtx) == POMADE_OK &&
-                      Pomade_Activate(subsetCtx) == POMADE_OK &&
-                      Pomade_Publish(subsetCtx, ~0u) >= 1,
+                                        int(indices.size()), keep, 15).ok() &&
+                      subsetCtx->Rasterise().ok() &&
+                      subsetCtx->Activate().ok() &&
+                      subsetCtx->Publish(~0u) >= 1,
                   "subset tint: the subset scalp binds and publishes");
             VtIntArray tintCounts, tintIndices, tintRegions;
             HdContainerDataSourceHandle const tintPrim =
@@ -2086,11 +2090,11 @@ main(int argc, char **argv)
                       uncovered && !holeDrawn,
                   "subset tint: only the 15 subset faces are tinted uncovered "
                   "(got " + std::to_string(tintCounts.size()) + ")");
-            Check(Pomade_Deactivate(subsetCtx) == POMADE_OK &&
-                      Pomade_Destroy(subsetCtx) == POMADE_OK,
+            Check(usdGenPomade::PomadeApi::Deactivate().ok() &&
+                      DestroyApi(subsetCtx) == POMADE_OK,
                   "subset tint: the model destroys");
         }
-        Check(Pomade_Activate(ctx) == POMADE_OK && Pomade_Publish(ctx, ~0u) >= 1,
+        Check(ctx->Activate().ok() && ctx->Publish(~0u) >= 1,
               "V8: the first model comes back for the teardown checks");
     }
 
@@ -2101,17 +2105,17 @@ main(int argc, char **argv)
     // is on what the INDEX published: the xray alpha, the material the
     // mesh binds, and whether the centers and CV dots are visible.
     {
-        PomadeModelContext *dc = nullptr;
-        Check(Pomade_Create(&dc) == POMADE_OK, "V9: a policy model creates");
-        Check(Pomade_BuildTestTube(dc, 0, 0, 0.0f, 0.0f) == POMADE_OK,
+        usdGenPomade::PomadeApi *dc = nullptr;
+        Check(CreateApi(&dc) == POMADE_OK, "V9: a policy model creates");
+        Check(dc->BuildTestTube(0, 0, 0.0f, 0.0f).ok(),
               "V9: the policy model builds its root tube");
         int dKids[2] = {0, 0};
         int dKidCount = 0;
-        Check(Pomade_SubdivideTube(dc, 0, 2, "kmeans", 7, dKids, 2,
-                                  &dKidCount) == POMADE_OK &&
+        Check(dc->SubdivideTube(0, 2, "kmeans", 7, dKids, 2,
+                                  &dKidCount).ok() &&
                   dKidCount == 2,
               "V9: it subdivides into two children");
-        Check(Pomade_Activate(dc) == POMADE_OK && Pomade_Publish(dc, ~0u) >= 1,
+        Check(dc->Activate().ok() && dc->Publish(~0u) >= 1,
               "V9: the policy model activates and publishes");
 
         SdfPath const dTubes1 = UsdGenPomadeSceneIndex::TubesPath(1);
@@ -2138,8 +2142,8 @@ main(int argc, char **argv)
 
         // Graph: region patches and their white boundary/CV controls must be
         // readable without a tube wall in front of them.
-        Check(Pomade_SetDisplayPolicy(dc, "graph", "", 0) == POMADE_OK &&
-                  Pomade_Publish(dc, 0) >= 1,
+        Check(dc->SetDisplayPolicy("graph", "", 0).ok() &&
+                  dc->Publish(0) >= 1,
               "V9: the Graph policy applies and publishes");
         Check(!visibleOf(dTubes1) && !visibleOf(dTubes2),
               "V9: Graph hides every tube level");
@@ -2149,8 +2153,8 @@ main(int argc, char **argv)
         // Hierarchy at L2 focus: focused level 25 %, the level behind 10 %,
         // centers back on, and the ghosted levels on the OIT material so
         // they stop writing depth over what is inside them.
-        Check(Pomade_SetDisplayPolicy(dc, "hierarchy", "", 2) == POMADE_OK &&
-                  Pomade_Publish(dc, 0) >= 1,
+        Check(dc->SetDisplayPolicy("hierarchy", "", 2).ok() &&
+                  dc->Publish(0) >= 1,
               "V9: the Hierarchy policy applies at L2 focus");
         Check(std::fabs(xrayOf(dTubes2) -
                         usdGenPomade::PomadeModel::kDefaultXrayOpacity) < 1e-6f,
@@ -2167,15 +2171,15 @@ main(int argc, char **argv)
               "V9: and the center curves and CV dots come back");
         {
             int focus = 0;
-            focus = Pomade_GetFocusLevel(dc);
+            focus = dc->GetFocusLevel();
             Check(focus == 2, "V9: the policy sets the focus level too");
-            Check(Pomade_GetRingDisplay(dc) == 1,
+            Check(dc->GetRingDisplay() == 1,
                   "V9: Hierarchy leaves the rings on the selection");
         }
         {
             float opacity = -1.0f;
             int centers = -1;
-            Check(Pomade_GetLevelDraw(dc, 1, &opacity, &centers) == POMADE_OK &&
+            Check(dc->GetLevelDraw(1, &opacity, &centers).ok() &&
                       std::fabs(opacity -
                                 usdGenPomade::PomadeModel::kFaintXrayOpacity) <
                           1e-6f &&
@@ -2186,34 +2190,34 @@ main(int argc, char **argv)
         // The Tube component rows show exactly the point controls their
         // selection domain accepts. Curves remain orientation guides; point
         // glyphs never advertise an inactive component kind.
-        Check(Pomade_SetDisplayPolicy(dc, "tube", "tube", 2) == POMADE_OK &&
-                  Pomade_Publish(dc, 0) >= 1 &&
+        Check(dc->SetDisplayPolicy("tube", "tube", 2).ok() &&
+                  dc->Publish(0) >= 1 &&
                   !visibleOf(dCVs2) && !visibleOf(dRingCVs2),
               "V9: Tube/Object hides all component dots");
-        Check(Pomade_SetDisplayPolicy(dc, "tube", "center", 2) == POMADE_OK &&
-                  Pomade_Publish(dc, 0) >= 1 &&
+        Check(dc->SetDisplayPolicy("tube", "center", 2).ok() &&
+                  dc->Publish(0) >= 1 &&
                   visibleOf(dCVs2) && !visibleOf(dRingCVs2),
               "V9: Tube/Center shows only center CV dots");
 
         // Tube / Ring: focused opaque with every ring, others ghosted, and
         // only section vertices are displayed as point controls.
-        Check(Pomade_SetDisplayPolicy(dc, "tube", "ring", 2) == POMADE_OK &&
-                  Pomade_Publish(dc, 0) >= 1,
+        Check(dc->SetDisplayPolicy("tube", "ring", 2).ok() &&
+                  dc->Publish(0) >= 1,
               "V9: the Tube/Ring policy applies");
         Check(xrayOf(dTubes2) == 0.0f,
               "V9: Tube/Ring keeps the focused level opaque");
         Check(std::fabs(xrayOf(dTubes1) -
                         usdGenPomade::PomadeModel::kDefaultXrayOpacity) < 1e-6f,
               "V9: and ghosts the level behind it at 25 %");
-        Check(Pomade_GetRingDisplay(dc) == 2,
+        Check(dc->GetRingDisplay() == 2,
               "V9: Tube/Ring shows every ring");
         Check(!visibleOf(dCVs2) && visibleOf(dRingCVs2),
               "V9: Tube/Ring shows only section CV dots");
-        Check(Pomade_SetDisplayPolicy(dc, "tube", "section", 2) == POMADE_OK &&
-                  Pomade_Publish(dc, 0) >= 1 &&
+        Check(dc->SetDisplayPolicy("tube", "section", 2).ok() &&
+                  dc->Publish(0) >= 1 &&
                   !visibleOf(dCVs2) && visibleOf(dRingCVs2),
               "V9: Tube/Section keeps only section CV dots");
-        Check(Pomade_SetDisplayPolicy(dc, "nonsense", "", 0) == POMADE_ERROR,
+        Check(!dc->SetDisplayPolicy("nonsense", "", 0).ok(),
               "V9: an unknown mode is an error and changes nothing");
         Check(xrayOf(dTubes2) == 0.0f,
               "V9: the rejected call left the published state alone");
@@ -2225,18 +2229,18 @@ main(int argc, char **argv)
         bool dLeavesSet = (dKidCount == 2);
         for (int k = 0; dLeavesSet && k < dKidCount; ++k) {
             dLeavesSet =
-                Pomade_SetTubeFillParams(dc, dKids[k], 8.0f, 6, 11, 0.0f,
-                                        nullptr, 0) == POMADE_OK;
+                dc->SetTubeFillParams(dKids[k], 8.0f, 6, 11, 0.0f,
+                                        nullptr, 0).ok();
         }
-        Check(dLeavesSet && Pomade_RefillGuides(dc, 1.0f) == POMADE_OK &&
-                  Pomade_SetDisplayPolicy(dc, "fill", "", 2) == POMADE_OK &&
-                  Pomade_Publish(dc, 0) >= 1,
+        Check(dLeavesSet && dc->RefillGuides(1.0f).ok() &&
+                  dc->SetDisplayPolicy("fill", "", 2).ok() &&
+                  dc->Publish(0) >= 1,
               "V9: the Fill guide preview publishes");
         Check(visibleOf(dGuides2),
               "V9: Fill displays the live generated curves");
         rec->Clear();
-        Check(Pomade_SetDisplayPolicy(dc, "tube", "center", 2) == POMADE_OK &&
-                  Pomade_Publish(dc, 0) >= 1,
+        Check(dc->SetDisplayPolicy("tube", "center", 2).ok() &&
+                  dc->Publish(0) >= 1,
               "V9: Tube/Center publishes after Fill");
         Check(!visibleOf(dGuides2),
               "V9: Tube/Center hides the live generated curves");
@@ -2275,8 +2279,8 @@ main(int argc, char **argv)
         Check(!hiddenOf(committed),
               "V9: and the committed guides draw");
         rec->Clear();
-        Check(Pomade_SetGroomPath(dc, "/World/PomadeGroom") == POMADE_OK &&
-                  Pomade_Publish(dc, 0) >= 1,
+        Check(dc->SetGroomPath("/World/PomadeGroom").ok() &&
+                  dc->Publish(0) >= 1,
               "V9: Pomade_SetGroomPath publishes");
         Check(pomadeRaw->HiddenGuidesPath() == committed,
               "V9: the index now hides that prim");
@@ -2286,7 +2290,7 @@ main(int argc, char **argv)
               "V9: and their visibility was dirtied, not resynced");
         {
             char buf[64] = {0};
-            Check(Pomade_GetGroomPath(dc, buf, int(sizeof(buf))) == POMADE_OK &&
+            Check(dc->GetGroomPath(buf, int(sizeof(buf))).ok() &&
                       std::string(buf) == "/World/PomadeGroom",
                   "V9: Pomade_GetGroomPath round trips");
         }
@@ -2298,20 +2302,20 @@ main(int argc, char **argv)
                   pomade->GetPrim(bystander).primType == TfToken("mesh"),
               "V9: an unrelated input prim passes through unchanged");
         rec->Clear();
-        Check(Pomade_Deactivate(dc) == POMADE_OK && Pomade_Publish(dc, 0) >= 0,
+        Check(usdGenPomade::PomadeApi::Deactivate().ok() && dc->Publish(0) >= 0,
               "V9: the model deactivates");
         Check(pomadeRaw->HiddenGuidesPath().IsEmpty(),
               "V9: deactivating stops hiding the committed guides");
         Check(!hiddenOf(committed),
               "V9: and they draw again");
-        Check(Pomade_Destroy(dc) == POMADE_OK, "V9: the policy model destroys");
+        Check(DestroyApi(dc) == POMADE_OK, "V9: the policy model destroys");
     }
-    Check(Pomade_Activate(ctx) == POMADE_OK && Pomade_Publish(ctx, ~0u) >= 1,
+    Check(ctx->Activate().ok() && ctx->Publish(~0u) >= 1,
           "V9: the first model comes back for the teardown checks");
 
     // -- deactivate: the levels go, the test tube does not return ----------
     rec->Clear();
-    Check(Pomade_Deactivate(ctx) == POMADE_OK, "deactivate succeeds");
+    Check(usdGenPomade::PomadeApi::Deactivate().ok(), "deactivate succeeds");
     Check(rec->WasRemoved(tubesL1) && rec->WasRemoved(tubesL2),
           "deactivating removes the level prims");
     Check(!rec->WasAdded(testTube) && !pomadeRaw->HasTestTube(),
@@ -2319,7 +2323,7 @@ main(int argc, char **argv)
     Check(registry.GetActiveId() == 0, "no model is active");
 
     pomade->RemoveObserver(observer);
-    Check(Pomade_Destroy(ctx) == POMADE_OK, "model destroys");
+    Check(DestroyApi(ctx) == POMADE_OK, "model destroys");
     Check(registry.ModelCount() == 0, "destroying unregisters the model");
 
     // -- the index detaches on destruction ---------------------------------

@@ -7,6 +7,7 @@
 // parseable records.
 
 #include "usdGenApp/tools/usdGenToolsApi.h"
+#include "usdGenApp/tools/exprTools.h"
 
 #include <algorithm>
 #include <cctype>
@@ -68,13 +69,13 @@ std::string ReadList(Call call, const char *what)
 
 int main()
 {
-    Check(UsdGenTools_ApiVersion() == USDGEN_TOOLS_API_VERSION,
+    Check(usdGenApp::ExprTools::ApiVersion() == USDGEN_TOOLS_API_VERSION,
           "the ABI reports the version this test was built against");
 
     char errors[4096];
 
     // --- compiling -------------------------------------------------------
-    int status = UsdGenTools_CompileExpression(
+    int status = usdGenApp::ExprTools::CompileExpression(
         "$value * (0.15 + 0.85 * (1 - $t) * (1 - $t))",
         USDGEN_TOOLS_DOMAIN_POINT, 1, errors, sizeof(errors));
     Check(status == USDGEN_TOOLS_OK, "a valid point-domain expression compiles");
@@ -83,12 +84,12 @@ int main()
     // $t is defined per curve and per CV, never once per groom, so the same
     // text must be refused in the groom domain. This is the check that proves
     // the editor's domain combo actually reaches the engine.
-    status = UsdGenTools_CompileExpression(
+    status = usdGenApp::ExprTools::CompileExpression(
         "$value * $t", USDGEN_TOOLS_DOMAIN_GROOM, 1, errors, sizeof(errors));
     Check(status == USDGEN_TOOLS_DIAGNOSTICS,
           "a variable outside its domain is refused");
 
-    status = UsdGenTools_CompileExpression(
+    status = usdGenApp::ExprTools::CompileExpression(
         "$value * (1 - ", USDGEN_TOOLS_DOMAIN_POINT, 1, errors, sizeof(errors));
     Check(status == USDGEN_TOOLS_DIAGNOSTICS, "an unbalanced expression is refused");
     {
@@ -105,7 +106,7 @@ int main()
 
     // An unsupported function is reported against its own position in the
     // source, which is what the editor underlines.
-    status = UsdGenTools_CompileExpression(
+    status = usdGenApp::ExprTools::CompileExpression(
         "$value\n  * frobnicate($t)", USDGEN_TOOLS_DOMAIN_POINT, 1, errors,
         sizeof(errors));
     Check(status == USDGEN_TOOLS_DIAGNOSTICS, "an unknown function is refused");
@@ -119,25 +120,25 @@ int main()
         }
     }
 
-    Check(UsdGenTools_CompileExpression(nullptr, USDGEN_TOOLS_DOMAIN_POINT, 1,
+    Check(usdGenApp::ExprTools::CompileExpression(nullptr, USDGEN_TOOLS_DOMAIN_POINT, 1,
                                         errors, sizeof(errors)) ==
               USDGEN_TOOLS_BAD_ARGS,
           "a NULL source is a bad-argument error, not a crash");
-    Check(UsdGenTools_CompileExpression("$value", 99, 1, errors, sizeof(errors)) ==
+    Check(usdGenApp::ExprTools::CompileExpression("$value", 99, 1, errors, sizeof(errors)) ==
               USDGEN_TOOLS_BAD_ARGS,
           "an unknown domain is a bad-argument error");
-    Check(UsdGenTools_CompileExpression("$value", USDGEN_TOOLS_DOMAIN_POINT, 9,
+    Check(usdGenApp::ExprTools::CompileExpression("$value", USDGEN_TOOLS_DOMAIN_POINT, 9,
                                         errors, sizeof(errors)) ==
               USDGEN_TOOLS_BAD_ARGS,
           "an impossible component count is a bad-argument error");
-    Check(UsdGenTools_CompileExpression("$value", USDGEN_TOOLS_DOMAIN_POINT, 1,
+    Check(usdGenApp::ExprTools::CompileExpression("$value", USDGEN_TOOLS_DOMAIN_POINT, 1,
                                         nullptr, 0) == USDGEN_TOOLS_OK,
           "a status-only compile needs no error buffer");
 
     // --- the variable list ------------------------------------------------
     const std::string variables = ReadList(
         [](char *buf, int len) {
-            return UsdGenTools_ListVariables(USDGEN_TOOLS_DOMAIN_GROOM, buf, len);
+            return usdGenApp::ExprTools::ListVariables(USDGEN_TOOLS_DOMAIN_GROOM, buf, len);
         },
         "ListVariables");
     bool sawValue = false, sawT = false, tIsInvalidForGroom = false;
@@ -164,7 +165,7 @@ int main()
 
     // --- the function list ------------------------------------------------
     const std::string functions = ReadList(
-        [](char *buf, int len) { return UsdGenTools_ListFunctions(buf, len); },
+        [](char *buf, int len) { return usdGenApp::ExprTools::ListFunctions(buf, len); },
         "ListFunctions");
     bool sawClamp = false, sawTernary = false;
     bool everyFunctionCategorised = true;
@@ -223,7 +224,7 @@ int main()
                 probe += isString ? "\"1\"" : "1";
             }
             probe += ")";
-            const int probeStatus = UsdGenTools_CompileExpression(
+            const int probeStatus = usdGenApp::ExprTools::CompileExpression(
                 probe.c_str(), USDGEN_TOOLS_DOMAIN_POINT, 1, errors,
                 sizeof(errors));
             if (probeStatus != USDGEN_TOOLS_OK) {

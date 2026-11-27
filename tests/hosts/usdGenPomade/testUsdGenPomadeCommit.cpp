@@ -30,6 +30,7 @@
 #include "utils/pxrInterop.h"
 #include "usdGenPomade/pomadeApi.h"
 #include "usdGenPomade/pomadeApiStage.h"
+#include "usdGenPomade/pomadeFacade.h"
 #include "usdGenPomade/pomadeCommit.h"
 #include "usdGenPomade/pomadeModel.h"
 #include "usdGenPomade/pomadeScalp.h"
@@ -70,6 +71,39 @@
 PXR_NAMESPACE_USING_DIRECTIVE
 
 namespace {
+
+// Facade lifetimes in the shape of the C-ABI-era checks: a null facade
+// is the old POMADE_ERROR.
+int CreateApi(usdGenPomade::PomadeApi **out)
+{
+    *out = usdGenPomade::PomadeApi::Create().release();
+    return *out ? POMADE_OK : POMADE_ERROR;
+}
+
+int DestroyApi(usdGenPomade::PomadeApi *api)
+{
+    delete api;
+    return POMADE_OK;
+}
+
+int CreateCommitter(usdGenPomade::PomadeApi *model, const char *groomPath,
+                    const char *descPath, usdGenPomade::PomadeCommitterApi **out)
+{
+    std::unique_ptr<usdGenPomade::PomadeCommitterApi> committer;
+    if (!usdGenPomade::PomadeCommitterApi::CommitterCreate(
+             *model, groomPath, descPath, &committer)
+             .ok()) {
+        return POMADE_ERROR;
+    }
+    *out = committer.release();
+    return POMADE_OK;
+}
+
+int DestroyCommitter(usdGenPomade::PomadeCommitterApi *committer)
+{
+    delete committer;
+    return POMADE_OK;
+}
 
 int g_failures = 0;
 void Check(bool ok, std::string const &what)
@@ -1845,55 +1879,51 @@ main()
         Check(Pomade_CommitterCreate(nullptr, "/G", nullptr, nullptr) ==
                   POMADE_ERROR,
               "C ABI create rejects nulls");
-        PomadeModelContext *ctx = nullptr;
-        Check(Pomade_Create(&ctx) == POMADE_OK, "C ABI model creates");
-        Check(Pomade_BuildTestTube(ctx, 0, 0, 0.0f, 0.0f) == POMADE_OK,
+        usdGenPomade::PomadeApi *ctx = nullptr;
+        Check(CreateApi(&ctx) == POMADE_OK, "C ABI model creates");
+        Check(ctx->BuildTestTube(0, 0, 0.0f, 0.0f).ok(),
               "C ABI test tube builds");
-        PomadeCommitterContext *cc = nullptr;
-        Check(Pomade_CommitterCreate(ctx, "/PomadeGroom", "/Groom/Hair", &cc) ==
+        usdGenPomade::PomadeCommitterApi *cc = nullptr;
+        Check(CreateCommitter(ctx, "/PomadeGroom", "/Groom/Hair", &cc) ==
                   POMADE_OK && cc != nullptr,
               "C ABI committer creates");
-        Check(Pomade_CommitterCreate(ctx, "relative", nullptr, &cc) ==
+        Check(CreateCommitter(ctx, "relative", nullptr, &cc) ==
                   POMADE_ERROR,
               "C ABI create rejects a relative groom path");
         SdfLayerRefPtr liveC = SdfLayer::CreateAnonymous("pomade-live-cabi");
-        Check(Pomade_CommitterEnqueue(cc, 0, 0, 0, nullptr) == POMADE_OK,
+        Check(cc->CommitterEnqueue(0, 0, 0, nullptr).ok(),
               "C ABI enqueue succeeds");
-        Check(Pomade_CommitterPendingVersion(cc) == Pomade_GetVersion(ctx),
+        Check(cc->CommitterPendingVersion() == ctx->GetVersion(),
               "C ABI pending tracks the model version");
         int swapResult = PomadeCommitter_NothingPending;
         auto deadline = std::chrono::steady_clock::now() +
             std::chrono::milliseconds(5000);
         while (std::chrono::steady_clock::now() < deadline) {
-            swapResult = Pomade_CommitterSwap(cc, liveC->GetIdentifier().c_str(),
+            swapResult = cc->CommitterSwap(liveC->GetIdentifier().c_str(),
                                              /*gestureActive*/ 0);
-            if (Pomade_CommitterCommittedVersion(cc) == Pomade_GetVersion(ctx)) {
+            if (cc->CommitterCommittedVersion() == ctx->GetVersion()) {
                 break;
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
         Check(swapResult == PomadeCommitter_Swapped,
               "C ABI swap lands the commit");
-        Check(Pomade_CommitterSwap(cc, "no-such-layer", 0) ==
+        Check(cc->CommitterSwap("no-such-layer", 0) ==
                   PomadeCommitter_Error,
               "C ABI swap rejects an unknown live layer");
-        Check(Pomade_CommitterSetSwapBudgetMs(cc, 5.0) == POMADE_OK,
+        Check(cc->CommitterSetSwapBudgetMs(5.0).ok(),
               "C ABI budget sets");
         // A face GeomSubset scalp names its parent Mesh (plan/02 §2.20).
-        Check(Pomade_CommitterSetScalpTarget(cc, "/Scalp/patch", "/Other") ==
-                  POMADE_ERROR,
+        Check(!cc->CommitterSetScalpTarget("/Scalp/patch", "/Other").ok(),
               "C ABI scalp target rejects a mesh that is not the parent");
-        Check(Pomade_CommitterSetScalpTarget(cc, "patch", nullptr) ==
-                  POMADE_ERROR,
+        Check(!cc->CommitterSetScalpTarget("patch", nullptr).ok(),
               "C ABI scalp target rejects a relative path");
-        Check(Pomade_CommitterSetScalpTarget(cc, "/Scalp/patch", "/Scalp") ==
-                  POMADE_OK,
+        Check(cc->CommitterSetScalpTarget("/Scalp/patch", "/Scalp").ok(),
               "C ABI scalp target takes a subset and its parent mesh");
-        Check(Pomade_CommitterSetScalpTarget(cc, nullptr, nullptr) ==
-                  POMADE_OK,
+        Check(cc->CommitterSetScalpTarget(nullptr, nullptr).ok(),
               "C ABI scalp target clears the link");
-        Check(Pomade_CommitterDestroy(cc) == POMADE_OK, "C ABI destroys");
-        Check(Pomade_Destroy(ctx) == POMADE_OK, "C ABI model destroys");
+        Check(DestroyCommitter(cc) == POMADE_OK, "C ABI destroys");
+        Check(DestroyApi(ctx) == POMADE_OK, "C ABI model destroys");
     }
 
     // -- P4 hooks: subdivide params + lock flags ride the commit --------------
@@ -2066,40 +2096,40 @@ main()
               "P6: C Detach rejects null");
         Check(Pomade_CommitterReattach(nullptr) == POMADE_ERROR,
               "P6: C Reattach rejects null");
-        PomadeModelContext *cctx = nullptr;
-        Check(Pomade_Create(&cctx) == POMADE_OK, "P6: C reload model creates");
-        Check(Pomade_BuildTestTube(cctx, 0, 0, 0.0f, 0.0f) == POMADE_OK,
+        usdGenPomade::PomadeApi *cctx = nullptr;
+        Check(CreateApi(&cctx) == POMADE_OK, "P6: C reload model creates");
+        Check(cctx->BuildTestTube(0, 0, 0.0f, 0.0f).ok(),
               "P6: C reload tube builds");
-        PomadeCommitterContext *ccc = nullptr;
-        Check(Pomade_CommitterCreate(cctx, "/PomadeGroom", nullptr, &ccc) ==
+        usdGenPomade::PomadeCommitterApi *ccc = nullptr;
+        Check(CreateCommitter(cctx, "/PomadeGroom", nullptr, &ccc) ==
                       POMADE_OK &&
                   ccc != nullptr,
               "P6: C reload committer creates");
         SdfLayerRefPtr liveC6 = SdfLayer::CreateAnonymous("pomade-live-c6");
-        Check(Pomade_CommitterEnqueue(ccc, 0, 0, 0, nullptr) == POMADE_OK,
+        Check(ccc->CommitterEnqueue(0, 0, 0, nullptr).ok(),
               "P6: C reload enqueue succeeds");
         auto dlC = std::chrono::steady_clock::now() +
             std::chrono::milliseconds(5000);
-        while (Pomade_CommitterCommittedVersion(ccc) !=
-                   Pomade_GetVersion(cctx) &&
+        while (ccc->CommitterCommittedVersion() !=
+                   cctx->GetVersion() &&
                std::chrono::steady_clock::now() < dlC) {
-            Pomade_CommitterSwap(ccc, liveC6->GetIdentifier().c_str(), 0);
+            ccc->CommitterSwap(liveC6->GetIdentifier().c_str(), 0);
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
-        Check(Pomade_CommitterCommittedVersion(ccc) == Pomade_GetVersion(cctx),
+        Check(ccc->CommitterCommittedVersion() == cctx->GetVersion(),
               "P6: C pre-reload commit swaps");
-        Check(Pomade_CommitterDetach(ccc) == POMADE_OK,
+        Check(ccc->CommitterDetach().ok(),
               "P6: C Detach succeeds");
-        Check(Pomade_CommitterSwap(ccc, liveC6->GetIdentifier().c_str(), 0) ==
+        Check(ccc->CommitterSwap(liveC6->GetIdentifier().c_str(), 0) ==
                   PomadeCommitter_Detached,
               "P6: C swap while detached reports Detached");
-        Check(Pomade_CommitterReattach(ccc) == POMADE_OK,
+        Check(ccc->CommitterReattach().ok(),
               "P6: C Reattach succeeds");
-        Check(Pomade_CommitterSwap(ccc, liveC6->GetIdentifier().c_str(), 0) ==
+        Check(ccc->CommitterSwap(liveC6->GetIdentifier().c_str(), 0) ==
                   PomadeCommitter_NothingPending,
               "P6: C swap after reattach waits for a fresh enqueue");
-        Check(Pomade_CommitterDestroy(ccc) == POMADE_OK, "P6: C destroys");
-        Check(Pomade_Destroy(cctx) == POMADE_OK, "P6: C model destroys");
+        Check(DestroyCommitter(ccc) == POMADE_OK, "P6: C destroys");
+        Check(DestroyApi(cctx) == POMADE_OK, "P6: C model destroys");
     }
 
     // -- V0b: the whole hierarchy round-trips the stage (plan/18 §7 G1/G3) --
@@ -2808,22 +2838,22 @@ main()
                   "G7: another groom's session is untouched");
             // The C ABI drives the same thing (the ctypes path the tool
             // takes at gesture press).
-            PomadeModelContext *cookCtx = nullptr;
-            PomadeCommitterContext *cookCc = nullptr;
-            Check(Pomade_Create(&cookCtx) == POMADE_OK &&
-                      Pomade_BuildTestTube(cookCtx, 0, 0, 0.0f, 0.0f) == POMADE_OK,
+            usdGenPomade::PomadeApi *cookCtx = nullptr;
+            usdGenPomade::PomadeCommitterApi *cookCc = nullptr;
+            Check(CreateApi(&cookCtx) == POMADE_OK &&
+                      cookCtx->BuildTestTube(0, 0, 0.0f, 0.0f).ok(),
                   "G7: the C ABI model builds");
-            Check(Pomade_CommitterCreate(cookCtx, "/PomadeGroom", "/Groom/Hair",
+            Check(CreateCommitter(cookCtx, "/PomadeGroom", "/Groom/Hair",
                                         &cookCc) == POMADE_OK,
                   "G7: the C ABI committer creates");
-            Check(Pomade_CommitterCancelCooks(cookCc) == 1,
+            Check(cookCc->CommitterCancelCooks() == 1,
                   "G7: Pomade_CommitterCancelCooks cancels the same one");
             Check(oursSession->CookToken() == ourBefore + 2,
                   "G7: through the ABI the token moves again");
             Check(Pomade_CommitterCancelCooks(nullptr) == -1,
                   "G7: a null committer is an error, not a crash");
-            Pomade_CommitterDestroy(cookCc);
-            Pomade_Destroy(cookCtx);
+            DestroyCommitter(cookCc);
+            DestroyApi(cookCtx);
         }
         store.Detach(ours);
         store.Detach(other);

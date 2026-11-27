@@ -33,6 +33,7 @@
 
 #include "usdGenPomade/pomadeApi.h"
 #include "usdGenPomade/pomadeApiStage.h"
+#include "usdGenPomade/pomadeFacade.h"
 #include "usdGenPomade/pomadeModel.h"
 #include "usdGenPomade/pomadeTube.h"
 
@@ -49,10 +50,25 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace {
+
+// Facade lifetimes in the shape of the C-ABI-era checks: a null facade
+// is the old POMADE_ERROR.
+int CreateApi(usdGenPomade::PomadeApi **out)
+{
+    *out = usdGenPomade::PomadeApi::Create().release();
+    return *out ? POMADE_OK : POMADE_ERROR;
+}
+
+int DestroyApi(usdGenPomade::PomadeApi *api)
+{
+    delete api;
+    return POMADE_OK;
+}
 
 int g_failures = 0;
 void Check(bool ok, std::string const &what)
@@ -1532,113 +1548,107 @@ void CheckAutoTube()
 
 void CheckCApi()
 {
-    PomadeModelContext *ctx = nullptr;
-    Check(Pomade_Create(&ctx) == POMADE_OK && ctx != nullptr,
+    usdGenPomade::PomadeApi *ctx = nullptr;
+    Check(CreateApi(&ctx) == POMADE_OK && ctx != nullptr,
           "C ABI: context creates");
-    Check(Pomade_BuildTestTube(ctx, 5, 8, 0.5f, 4.0f) == POMADE_OK,
+    Check(ctx->BuildTestTube(5, 8, 0.5f, 4.0f).ok(),
           "C ABI: the test tube builds");
     float rawCenter[3] = {0, 0, 0};
     float handleCenter[3] = {0, 0, 0};
-    Check(Pomade_GetTubeCenterCV(ctx, 0, 2, rawCenter) == POMADE_OK &&
-              Pomade_GetTubeCenterHandle(ctx, 0, 2, handleCenter) == POMADE_OK &&
+    Check(ctx->GetTubeCenterCV(0, 2, rawCenter).ok() &&
+              ctx->GetTubeCenterHandle(0, 2, handleCenter).ok() &&
               Near(rawCenter[0], handleCenter[0]) &&
               Near(rawCenter[1], handleCenter[1]) &&
               Near(rawCenter[2], handleCenter[2]),
           "C ABI: symmetric center core reads without changing raw data");
-    Check(Pomade_MoveCenterCV(ctx, 2, 1.0f, 0.0f, 0.0f) == POMADE_OK,
+    Check(ctx->MoveCenterCV(2, 1.0f, 0.0f, 0.0f).ok(),
           "C ABI: center CV moves");
     float xyz[3] = {0, 0, 0};
-    Check(Pomade_GetCenterCV(ctx, 2, xyz) == POMADE_OK &&
+    Check(ctx->GetCenterCV(2, xyz).ok() &&
               Near(xyz[0], 1.0f) && Near(xyz[1], 2.0f),
           "C ABI: center CV reads");
-    Check(Pomade_GetCenterCVCount(ctx) == 5, "C ABI: center census");
-    Check(Pomade_InsertCenterCV(ctx, 2) == POMADE_OK &&
-              Pomade_GetCenterCVCount(ctx) == 6,
+    Check(ctx->GetCenterCVCount() == 5, "C ABI: center census");
+    Check(ctx->InsertCenterCV(2).ok() &&
+              ctx->GetCenterCVCount() == 6,
           "C ABI: center CV inserts");
-    Check(Pomade_DeleteCenterCV(ctx, 2) == POMADE_OK &&
-              Pomade_GetCenterCVCount(ctx) == 5,
+    Check(ctx->DeleteCenterCV(2).ok() &&
+              ctx->GetCenterCVCount() == 5,
           "C ABI: center CV deletes");
-    Check(Pomade_SetTubeLength(ctx, 8.0f) == POMADE_OK,
+    Check(ctx->SetTubeLength(8.0f).ok(),
           "C ABI: tube length sets");
-    Check(Pomade_GetSectionCount(ctx) == 5, "C ABI: section census");
+    Check(ctx->GetSectionCount() == 5, "C ABI: section census");
     float uv[16] = {0};
     float t = 0, sc = 0, tw = 0;
     int count = 0;
-    Check(Pomade_GetSection(ctx, 0, &t, uv, 16, &count, &sc, &tw) ==
-                  POMADE_OK &&
+    Check(ctx->GetSection(0, &t, uv, 16, &count, &sc, &tw).ok() &&
               count == 8 && Near(uv[0], 0.5f),
           "C ABI: sections read");
-    Check(Pomade_GetSection(ctx, 0, nullptr, uv, 4, &count, nullptr,
-                           nullptr) == POMADE_ERROR,
+    Check(!ctx->GetSection(0, nullptr, uv, 4, &count, nullptr,
+                           nullptr).ok(),
           "C ABI: short section outputs fail");
-    Check(Pomade_MoveSectionRing(ctx, 1, 0.25f, 0.0f) == POMADE_OK &&
-              Pomade_ScaleSectionRing(ctx, 1, 2.0f) == POMADE_OK &&
-              Pomade_TwistSectionRing(ctx, 1, 0.5f) == POMADE_OK &&
-              Pomade_MoveSectionCV(ctx, 1, 3, 0.1f, 0.0f) == POMADE_OK,
+    Check(ctx->MoveSectionRing(1, 0.25f, 0.0f).ok() &&
+              ctx->ScaleSectionRing(1, 2.0f).ok() &&
+              ctx->TwistSectionRing(1, 0.5f).ok() &&
+              ctx->MoveSectionCV(1, 3, 0.1f, 0.0f).ok(),
           "C ABI: ring + CV gizmos run");
     int rings = 0;
-    Check(Pomade_AddSectionRing(ctx, 0.5f, &rings) == POMADE_OK && rings == 6,
+    Check(ctx->AddSectionRing(0.5f, &rings).ok() && rings == 6,
           "C ABI: rings insert");
-    Check(Pomade_CopySectionRing(ctx, 1, 2) == POMADE_OK &&
-              Pomade_RemoveSectionRing(ctx, 2) == POMADE_OK &&
-              Pomade_GetSectionCount(ctx) == 5,
+    Check(ctx->CopySectionRing(1, 2).ok() &&
+              ctx->RemoveSectionRing(2).ok() &&
+              ctx->GetSectionCount() == 5,
           "C ABI: rings copy + remove");
-    Check(Pomade_SetSoftSelection(ctx, 0.5f, 0.5f) == POMADE_OK,
+    Check(ctx->SetSoftSelection(0.5f, 0.5f).ok(),
           "C ABI: soft selection sets");
     float c = 0, r = 0;
-    Check(Pomade_GetSoftSelection(ctx, &c, &r) == POMADE_OK &&
+    Check(ctx->GetSoftSelection(&c, &r).ok() &&
               Near(c, 0.5f) && Near(r, 0.5f),
           "C ABI: soft selection reads");
-    Check(Pomade_RelaxCenter(ctx, 0.5f, 2) == POMADE_OK,
+    Check(ctx->RelaxCenter(0.5f, 2).ok(),
           "C ABI: relax runs");
-    Check(Pomade_SetDisplaySegments(ctx, 2) == POMADE_OK &&
-              Pomade_GetDisplaySegments(ctx) == 2,
+    Check(ctx->SetDisplaySegments(2).ok() &&
+              ctx->GetDisplaySegments() == 2,
           "C ABI: display segments round-trip");
-    Check(Pomade_SetTubeRegionId(ctx, 3) == POMADE_OK &&
-              Pomade_GetTubeRegionId(ctx) == 3,
+    Check(ctx->SetTubeRegionId(3).ok() &&
+              ctx->GetTubeRegionId() == 3,
           "C ABI: region id round-trips");
-    Check(Pomade_SetFillParams(ctx, 16.0f, 8, 7, 0.25f, nullptr, 0) ==
-              POMADE_OK,
+    Check(ctx->SetFillParams(16.0f, 8, 7, 0.25f, nullptr, 0).ok(),
           "C ABI: fill params set");
-    Check(Pomade_SetFillParams(ctx, 16.0f, 8, 7, 2.0f, nullptr, 0) ==
-              POMADE_ERROR,
+    Check(!ctx->SetFillParams(16.0f, 8, 7, 2.0f, nullptr, 0).ok(),
           "C ABI: fill bias validates");
     float density = 0, edgeBias = 0;
     int cvCount = 0, seed = 0, floats = -1;
-    Check(Pomade_GetFillParams(ctx, &density, &cvCount, &seed, &edgeBias,
-                              nullptr, 0, &floats) == POMADE_OK &&
+    Check(ctx->GetFillParams(&density, &cvCount, &seed, &edgeBias,
+                              nullptr, 0, &floats).ok() &&
               Near(density, 16.0f) && cvCount == 8 && seed == 7 &&
               Near(edgeBias, 0.25f) && floats == 0,
           "C ABI: fill params read");
-    Check(Pomade_GetPreviewFraction(ctx) == 0.25f, "C ABI: preview default");
-    Check(Pomade_SetPreviewFraction(ctx, 0.5f) == POMADE_OK &&
-              Pomade_GetPreviewFraction(ctx) == 0.5f,
+    Check(ctx->GetPreviewFraction() == 0.25f, "C ABI: preview default");
+    Check(ctx->SetPreviewFraction(0.5f).ok() &&
+              ctx->GetPreviewFraction() == 0.5f,
           "C ABI: preview fraction round-trips");
-    Check(Pomade_SetFreezeRoots(ctx, 1) == POMADE_OK &&
-              Pomade_GetFreezeRoots(ctx) == 1,
+    Check(ctx->SetFreezeRoots(1).ok() &&
+              ctx->GetFreezeRoots() == 1,
           "C ABI: freeze roots round-trips");
-    Check(Pomade_SetFreezeRoots(ctx, 0) == POMADE_OK,
+    Check(ctx->SetFreezeRoots(0).ok(),
           "C ABI: freeze clears");
-    Check(Pomade_RefillGuides(ctx, 1.0f) == POMADE_OK,
+    Check(ctx->RefillGuides(1.0f).ok(),
           "C ABI: refill runs");
     int guides = 0, cv = 0;
-    Check(Pomade_GetGuideCounts(ctx, &guides, &cv) == POMADE_OK &&
+    Check(ctx->GetGuideCounts(&guides, &cv).ok() &&
               guides == 16 && cv == 8,
           "C ABI: guide census reads");
     float pts[16 * 8 * 3];
     int counts[16];
     int got = 0;
-    Check(Pomade_ReadGuidePreview(ctx, pts, 16 * 8 * 3, counts, 16, &got) ==
-                  POMADE_OK &&
+    Check(ctx->ReadGuidePreview(pts, 16 * 8 * 3, counts, 16, &got).ok() &&
               got == 16,
           "C ABI: guide preview reads");
-    Check(Pomade_ReadGuidePreview(ctx, pts, 8, counts, 16, &got) ==
-              POMADE_ERROR,
+    Check(!ctx->ReadGuidePreview(pts, 8, counts, 16, &got).ok(),
           "C ABI: short preview outputs fail");
     int faceIds[16];
     float rpos[16 * 3], rru[16 * 2];
-    Check(Pomade_ReadGuideRoots(ctx, faceIds, rpos, rru, 16, &got) ==
-                  POMADE_OK &&
+    Check(ctx->ReadGuideRoots(faceIds, rpos, rru, 16, &got).ok() &&
               got == 16,
           "C ABI: guide roots read");
     float vp[16] = {0};
@@ -1646,14 +1656,14 @@ void CheckCApi()
     int hit = 0, index = -1, sub = -1;
     unsigned kind = 0;
     float dist = 0, depth = 0;
-    Check(Pomade_Pick(ctx, vp, 800, 600, 400.0f, 300.0f, 5.0f, 0x1Fu, &hit,
-                     &kind, &index, &sub, &dist, &depth) == POMADE_OK,
+    Check(ctx->Pick(vp, 800, 600, 400.0f, 300.0f, 5.0f, 0x1Fu, &hit,
+                     &kind, &index, &sub, &dist, &depth).ok(),
           "C ABI: pick runs");
     Check(Pomade_Pick(nullptr, vp, 800, 600, 400.0f, 300.0f, 5.0f, 0x1Fu,
                      &hit, &kind, &index, &sub, &dist, &depth) ==
               POMADE_ERROR,
           "C ABI: null pick fails");
-    Check(Pomade_Destroy(ctx) == POMADE_OK, "C ABI: context destroys");
+    Check(DestroyApi(ctx) == POMADE_OK, "C ABI: context destroys");
 }
 
 void CheckProbes()
@@ -1986,19 +1996,19 @@ void CheckSubdivideRingAlignment()
 
     // The C ABI reads the same list (two-call probe), empty after a clean
     // refill, and rejects a null count.
-    PomadeModelContext *ctx = nullptr;
-    Check(Pomade_Create(&ctx) == POMADE_OK &&
-              Pomade_BuildTestTube(ctx, 5, 8, 0.5f, 4.0f) == POMADE_OK &&
-              Pomade_RefillGuides(ctx, 1.0f) == POMADE_OK,
+    usdGenPomade::PomadeApi *ctx = nullptr;
+    Check(CreateApi(&ctx) == POMADE_OK &&
+              ctx->BuildTestTube(5, 8, 0.5f, 4.0f).ok() &&
+              ctx->RefillGuides(1.0f).ok(),
           "refill drops ABI: a test tube refills");
     int dropCount = -1;
-    Check(Pomade_ReadRefillDrops(ctx, nullptr, 0, &dropCount) == POMADE_OK &&
+    Check(ctx->ReadRefillDrops(nullptr, 0, &dropCount).ok() &&
               dropCount == 0 &&
-              std::string(Pomade_GetRefillDropReason(ctx, 0)).empty(),
+              std::string(ctx->GetRefillDropReason(0)).empty(),
           "refill drops ABI: a clean refill reports no dropped tube");
-    Check(Pomade_ReadRefillDrops(ctx, nullptr, 0, nullptr) == POMADE_ERROR,
+    Check(!ctx->ReadRefillDrops(nullptr, 0, nullptr).ok(),
           "refill drops ABI: a null count is an error");
-    Pomade_Destroy(ctx);
+    DestroyApi(ctx);
 }
 
 #ifdef USDGEN_POMADE_HAS_CUDA
@@ -2723,59 +2733,58 @@ void CheckPerTubeOps()
 // V0b: the per-tube C ABI (pomadeApiStage.h) drives the same operations.
 void CheckPerTubeAbi()
 {
-    PomadeModelContext *ctx = nullptr;
-    Check(Pomade_Create(&ctx) == POMADE_OK, "per-tube ABI: the model creates");
-    Check(Pomade_BuildTestTube(ctx, 0, 0, 0.0f, 0.0f) == POMADE_OK,
+    usdGenPomade::PomadeApi *ctx = nullptr;
+    Check(CreateApi(&ctx) == POMADE_OK, "per-tube ABI: the model creates");
+    Check(ctx->BuildTestTube(0, 0, 0.0f, 0.0f).ok(),
           "per-tube ABI: the tube builds");
     int kids[4] = {0, 0, 0, 0};
     int count = 0;
-    Check(Pomade_SubdivideTube(ctx, 0, 4, "kmeans", 2, kids, 4, &count) ==
-                  POMADE_OK &&
+    Check(ctx->SubdivideTube(0, 4, "kmeans", 2, kids, 4, &count).ok() &&
               count == 4,
           "per-tube ABI: the tube subdivides");
     int const child = kids[0];
-    Check(Pomade_MoveTubeSectionRing(ctx, child, 1, 0.05f, -0.02f) == POMADE_OK,
+    Check(ctx->MoveTubeSectionRing(child, 1, 0.05f, -0.02f).ok(),
           "per-tube ABI: MoveTubeSectionRing");
-    Check(Pomade_ScaleTubeSectionRing(ctx, child, 1, 1.25f) == POMADE_OK,
+    Check(ctx->ScaleTubeSectionRing(child, 1, 1.25f).ok(),
           "per-tube ABI: ScaleTubeSectionRing");
-    Check(Pomade_TwistTubeSectionRing(ctx, child, 1, 0.05f) == POMADE_OK,
+    Check(ctx->TwistTubeSectionRing(child, 1, 0.05f).ok(),
           "per-tube ABI: TwistTubeSectionRing");
-    Check(Pomade_MoveTubeSectionCV(ctx, child, 1, 0, 0.01f, 0.0f) == POMADE_OK,
+    Check(ctx->MoveTubeSectionCV(child, 1, 0, 0.01f, 0.0f).ok(),
           "per-tube ABI: MoveTubeSectionCV");
-    Check(Pomade_CopyTubeSectionRing(ctx, child, 0, 1) == POMADE_OK,
+    Check(ctx->CopyTubeSectionRing(child, 0, 1).ok(),
           "per-tube ABI: CopyTubeSectionRing");
-    Check(Pomade_RelaxTubeCenter(ctx, child, 0.5f, 1) == POMADE_OK,
+    Check(ctx->RelaxTubeCenter(child, 0.5f, 1).ok(),
           "per-tube ABI: RelaxTubeCenter");
-    Check(Pomade_SetTubeLengthFor(ctx, child, 3.0f) == POMADE_OK,
+    Check(ctx->SetTubeLengthFor(child, 3.0f).ok(),
           "per-tube ABI: SetTubeLengthFor");
-    Check(Pomade_AddTubeSectionRing(ctx, child, 0.5f) == POMADE_ERROR,
+    usdGen::UsdGenStatus const refusal = ctx->AddTubeSectionRing(child, 0.5f);
+    Check(!refusal.ok(),
           "per-tube ABI: a layout change on a derived child is refused");
-    Check(std::strlen(Pomade_StageGetLastError()) > 0,
+    Check(!refusal.message().empty(),
           "per-tube ABI: the refusal carries a message");
     float const profile[4] = {0.0f, 1.0f, 1.0f, 0.5f};
-    Check(Pomade_SetTubeFillParams(ctx, child, 9.0f, 6, 3, 0.1f, profile, 4) ==
-              POMADE_OK,
+    Check(ctx->SetTubeFillParams(child, 9.0f, 6, 3, 0.1f, profile, 4).ok(),
           "per-tube ABI: SetTubeFillParams");
     float density = 0.0f, edgeBias = 0.0f;
     int cvCount = 0, seed = 0, profileCount = 0;
-    Check(Pomade_GetTubeFillParams(ctx, child, &density, &cvCount, &seed,
-                                  &edgeBias, &profileCount) == POMADE_OK &&
+    Check(ctx->GetTubeFillParams(child, &density, &cvCount, &seed,
+                                  &edgeBias, &profileCount).ok() &&
               density == 9.0f && cvCount == 6 && seed == 3 &&
               profileCount == 4,
           "per-tube ABI: GetTubeFillParams round-trips");
-    Check(Pomade_IsTubeFillSuspended(ctx, 0) == 1,
+    Check(ctx->IsTubeFillSuspended(0) == 1,
           "per-tube ABI: the parent's fill is suspended");
-    Check(Pomade_IsTubeFillSuspended(ctx, child) == 0,
+    Check(ctx->IsTubeFillSuspended(child) == 0,
           "per-tube ABI: the child's fill is live");
     int parent = 99, childIndex = 99;
-    Check(Pomade_GetTubeParent(ctx, child, &parent, &childIndex) == POMADE_OK &&
+    Check(ctx->GetTubeParent(child, &parent, &childIndex).ok() &&
               parent == 0 && childIndex == 0,
           "per-tube ABI: GetTubeParent reports the link");
-    Check(Pomade_IsTubePersistent(ctx, child) == 0,
+    Check(ctx->IsTubePersistent(child) == 0,
           "per-tube ABI: a subdivided child is not an on-the-fly parent");
     Check(Pomade_MoveTubeSectionRing(nullptr, 0, 0, 0.0f, 0.0f) == POMADE_ERROR,
           "per-tube ABI: a null context is refused");
-    Check(Pomade_Destroy(ctx) == POMADE_OK, "per-tube ABI: the model destroys");
+    Check(DestroyApi(ctx) == POMADE_OK, "per-tube ABI: the model destroys");
 }
 
 }  // namespace

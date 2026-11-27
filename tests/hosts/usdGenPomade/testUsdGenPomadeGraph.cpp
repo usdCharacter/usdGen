@@ -25,6 +25,7 @@
 //     match their CPU twins (K1 over a face subset too).
 
 #include "usdGenPomade/pomadeApi.h"
+#include "usdGenPomade/pomadeFacade.h"
 #include "usdGenPomade/pomadeGraph.h"
 #include "usdGenPomade/pomadeModel.h"
 #include "usdGenPomade/pomadeRegion.h"
@@ -45,6 +46,20 @@
 #include <vector>
 
 namespace {
+
+// Facade lifetimes in the shape of the C-ABI-era checks: a null facade
+// is the old POMADE_ERROR.
+int CreateApi(usdGenPomade::PomadeApi **out)
+{
+    *out = usdGenPomade::PomadeApi::Create().release();
+    return *out ? POMADE_OK : POMADE_ERROR;
+}
+
+int DestroyApi(usdGenPomade::PomadeApi *api)
+{
+    delete api;
+    return POMADE_OK;
+}
 
 int g_failures = 0;
 void Check(bool ok, std::string const &what)
@@ -641,19 +656,19 @@ void CheckModel(Grid &grid)
 
 void CheckCApi(Grid &grid)
 {
-    PomadeModelContext *ctx = nullptr;
-    Check(Pomade_Create(&ctx) == POMADE_OK && ctx, "C ABI: model creates");
+    usdGenPomade::PomadeApi *ctx = nullptr;
+    Check(CreateApi(&ctx) == POMADE_OK && ctx, "C ABI: model creates");
     Check(Pomade_BindScalp(nullptr, nullptr, 0, nullptr, 0, nullptr, 0) ==
               POMADE_ERROR,
           "C ABI: bind rejects nulls");
     std::vector<float> const &pts = grid.mesh.points;
     std::vector<int> const &counts = grid.mesh.faceVertexCounts;
     std::vector<int> const &indices = grid.mesh.faceVertexIndices;
-    Check(Pomade_BindScalp(ctx, pts.data(), int(pts.size()), counts.data(),
+    Check(ctx->BindScalp(pts.data(), int(pts.size()), counts.data(),
                           int(counts.size()), indices.data(),
-                          int(indices.size())) == POMADE_OK,
+                          int(indices.size())).ok(),
           "C ABI: scalp binds");
-    Check(Pomade_HasScalp(ctx) == 1, "C ABI: HasScalp reports it");
+    Check(ctx->HasScalp() == 1, "C ABI: HasScalp reports it");
     // K1 through the ABI.
     float const origin[3] = {1.5f, 5.0f, 0.5f};
     float const down[3] = {0.0f, -1.0f, 0.0f};
@@ -661,8 +676,7 @@ void CheckCApi(Grid &grid)
     float uv[2] = {0.0f, 0.0f};
     float p[3] = {0.0f, 0.0f, 0.0f};
     float n[3] = {0.0f, 0.0f, 0.0f};
-    Check(Pomade_Raycast(ctx, origin, down, &hit, &face, uv, p, n) ==
-                  POMADE_OK &&
+    Check(ctx->Raycast(origin, down, &hit, &face, uv, p, n).ok() &&
               hit == 1 && face == 4,
           "C ABI: raycast hits face 4");
     // One rect by place + connect.
@@ -676,45 +690,44 @@ void CheckCApi(Grid &grid)
         usdGenPomade::PomadeHit h =
             Locate(grid, corners[i][0], corners[i][1]);
         placed = placed &&
-                 Pomade_GraphAddNode(ctx, h.faceId, h.u, h.v, &ids[i]) ==
-                     POMADE_OK;
+                 ctx->GraphAddNode(h.faceId, h.u, h.v, &ids[i]).ok();
     }
     Check(placed, "C ABI: four nodes place");
     int edge = -1;
     bool connected = true;
     for (int i = 0; i < 4; ++i) {
         connected = connected &&
-                    Pomade_GraphConnect(ctx, ids[i], ids[(i + 1) % 4],
-                                       &edge) == POMADE_OK;
+                    ctx->GraphConnect(ids[i], ids[(i + 1) % 4],
+                                       &edge).ok();
     }
     Check(connected, "C ABI: the rect connects");
-    Check(Pomade_GraphConnect(ctx, ids[0], ids[1], &edge) == POMADE_ERROR,
+    Check(!ctx->GraphConnect(ids[0], ids[1], &edge).ok(),
           "C ABI: duplicate connects fail honestly");
-    Check(Pomade_GraphWeld(ctx, ids[0], 9999) == POMADE_ERROR,
+    Check(!ctx->GraphWeld(ids[0], 9999).ok(),
           "C ABI: welds of dead nodes fail honestly");
     int nodes = 0, edges = 0, regions = 0;
-    Check(Pomade_GetGraphCounts(ctx, &nodes, &edges, &regions) == POMADE_OK &&
+    Check(ctx->GetGraphCounts(&nodes, &edges, &regions).ok() &&
               nodes == 4 && edges == 4 && regions == 1,
           "C ABI: census reads 4/4/1");
-    Check(Pomade_Rasterise(ctx) == POMADE_OK, "C ABI: rasterise runs");
+    Check(ctx->Rasterise().ok(), "C ABI: rasterise runs");
     int faceRegions[16] = {0};
     int got = 0;
-    Check(Pomade_ReadFaceRegions(ctx, faceRegions, 16, &got) == POMADE_OK &&
+    Check(ctx->ReadFaceRegions(faceRegions, 16, &got).ok() &&
               got == 16 && faceRegions[1] == 0 && faceRegions[0] == -1,
           "C ABI: the live map reads back per face");
-    Check(Pomade_ReadFaceRegions(ctx, faceRegions, 4, &got) == POMADE_ERROR,
+    Check(!ctx->ReadFaceRegions(faceRegions, 4, &got).ok(),
           "C ABI: short outputs fail honestly");
     // Link needs two regions: split this one first (tested above in G1, so
     // here only the ABI error path matters).
-    Check(Pomade_GraphLinkRegions(ctx, 0, 7) == POMADE_ERROR,
+    Check(!ctx->GraphLinkRegions(0, 7).ok(),
           "C ABI: links of absent regions fail honestly");
-    Check(Pomade_GraphSnapNode(ctx, p, 10.0f) >= 0,
+    Check(ctx->GraphSnapNode(p, 10.0f) >= 0,
           "C ABI: snap finds a node");
     Check(Pomade_GraphSnapNode(nullptr, p, 10.0f) == -1,
           "C ABI: snap of a null context is -1");
-    unsigned long long const mv = Pomade_GetMapVersion(ctx);
+    unsigned long long const mv = ctx->GetMapVersion();
     Check(mv > 0, "C ABI: the map version advances on graph edits");
-    Check(Pomade_Destroy(ctx) == POMADE_OK, "C ABI: model destroys");
+    Check(DestroyApi(ctx) == POMADE_OK, "C ABI: model destroys");
     Check(Pomade_Destroy(nullptr) == POMADE_OK, "C ABI: null destroy is a noop");
 }
 
@@ -877,57 +890,54 @@ void CheckSubset(Grid const &whole)
           "subset model: region picking never answers for a left-out face");
 
     // The C ABI.
-    PomadeModelContext *ctx = nullptr;
-    Check(Pomade_Create(&ctx) == POMADE_OK && ctx, "subset C ABI: model creates");
+    usdGenPomade::PomadeApi *ctx = nullptr;
+    Check(CreateApi(&ctx) == POMADE_OK && ctx, "subset C ABI: model creates");
     std::vector<float> const &pts = whole.mesh.points;
     std::vector<int> const &counts = whole.mesh.faceVertexCounts;
     std::vector<int> const &indices = whole.mesh.faceVertexIndices;
-    Check(Pomade_BindScalpSubset(ctx, pts.data(), int(pts.size()),
-                                counts.data(), int(counts.size()),
-                                indices.data(), int(indices.size()), nullptr,
-                                0) == POMADE_ERROR &&
-              std::string(Pomade_GetLastError()).find("names no faces") !=
+    usdGen::UsdGenStatus const emptySubset = ctx->BindScalpSubset(
+        pts.data(), int(pts.size()), counts.data(), int(counts.size()),
+        indices.data(), int(indices.size()), nullptr, 0);
+    Check(!emptySubset.ok() &&
+              std::string(emptySubset.message()).find("names no faces") !=
                   std::string::npos,
           "subset C ABI: an empty subset is an error, not the whole mesh");
     int const outOfRange[2] = {3, 16};
-    Check(Pomade_BindScalpSubset(ctx, pts.data(), int(pts.size()),
+    Check(!ctx->BindScalpSubset(pts.data(), int(pts.size()),
                                 counts.data(), int(counts.size()),
                                 indices.data(), int(indices.size()),
-                                outOfRange, 2) == POMADE_ERROR &&
-              Pomade_HasScalp(ctx) == 0,
+                                outOfRange, 2).ok() &&
+              ctx->HasScalp() == 0,
           "subset C ABI: an out-of-range subset is an error");
-    Check(Pomade_BindScalpSubset(ctx, pts.data(), int(pts.size()),
+    Check(ctx->BindScalpSubset(pts.data(), int(pts.size()),
                                 counts.data(), int(counts.size()),
                                 indices.data(), int(indices.size()),
                                 kSubsetFaces.data(),
-                                int(kSubsetFaces.size())) == POMADE_OK &&
-              Pomade_HasScalp(ctx) == 1,
+                                int(kSubsetFaces.size())).ok() &&
+              ctx->HasScalp() == 1,
           "subset C ABI: the subset binds");
     int active[16] = {0};
     int got = 0;
     bool activeOk =
-        Pomade_ReadScalpFaceActive(ctx, active, 16, &got) == POMADE_OK &&
+        ctx->ReadScalpFaceActive(active, 16, &got).ok() &&
         got == 16;
     for (int f = 0; activeOk && f < 16; ++f) {
         activeOk = active[f] == (f == kHoleFace ? 0 : 1);
     }
-    Check(activeOk && Pomade_ReadScalpFaceActive(ctx, active, 4, &got) ==
-                          POMADE_ERROR,
+    Check(activeOk && !ctx->ReadScalpFaceActive(active, 4, &got).ok(),
           "subset C ABI: the per-face active flags read back");
     int hit = 1, face = -1;
     float uv[2] = {0.0f, 0.0f};
     float p[3] = {0.0f, 0.0f, 0.0f};
     float nrm[3] = {0.0f, 0.0f, 0.0f};
-    Check(Pomade_Raycast(ctx, overHole, down, &hit, &face, uv, p, nrm) ==
-                  POMADE_OK &&
+    Check(ctx->Raycast(overHole, down, &hit, &face, uv, p, nrm).ok() &&
               hit == 0,
           "subset C ABI: the raycast misses a left-out face");
     int nodeId = -1;
-    Check(Pomade_GraphAddNode(ctx, kHoleFace, 0.5f, 0.5f, &nodeId) ==
-                  POMADE_ERROR &&
-              Pomade_GraphAddNode(ctx, 6, 0.5f, 0.5f, &nodeId) == POMADE_OK,
+    Check(!ctx->GraphAddNode(kHoleFace, 0.5f, 0.5f, &nodeId).ok() &&
+              ctx->GraphAddNode(6, 0.5f, 0.5f, &nodeId).ok(),
           "subset C ABI: nodes place on subset faces only");
-    Check(Pomade_Destroy(ctx) == POMADE_OK, "subset C ABI: model destroys");
+    Check(DestroyApi(ctx) == POMADE_OK, "subset C ABI: model destroys");
 }
 
 #ifdef USDGEN_POMADE_HAS_CUDA

@@ -23,6 +23,7 @@
 #include "usdGenPomade/pomadeApi.h"
 #include "usdGenCurves/types/curveSet.h"
 #include "usdGenPomade/pomadeApiStage.h"
+#include "usdGenPomade/pomadeFacade.h"
 #include "usdGenPomade/pomadeBake.h"
 #include "usdGenPomade/pomadeCommit.h"
 #include "usdGenPomade/pomadeGraph.h"
@@ -56,11 +57,44 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
 
 namespace {
+
+// Facade lifetimes in the shape of the C-ABI-era checks: a null facade
+// is the old POMADE_ERROR.
+int CreateApi(usdGenPomade::PomadeApi **out)
+{
+    *out = usdGenPomade::PomadeApi::Create().release();
+    return *out ? POMADE_OK : POMADE_ERROR;
+}
+
+int DestroyApi(usdGenPomade::PomadeApi *api)
+{
+    delete api;
+    return POMADE_OK;
+}
+
+int CreateBake(usdGenPomade::PomadeApi *model, const char *outDir,
+               const char *baseName, usdGenPomade::PomadeBakeApi **out)
+{
+    std::unique_ptr<usdGenPomade::PomadeBakeApi> bake;
+    if (!usdGenPomade::PomadeBakeApi::BakeCreate(*model, outDir, baseName, &bake)
+             .ok()) {
+        return POMADE_ERROR;
+    }
+    *out = bake.release();
+    return POMADE_OK;
+}
+
+int DestroyBake(usdGenPomade::PomadeBakeApi *bake)
+{
+    delete bake;
+    return POMADE_OK;
+}
 
 namespace fs = std::filesystem;
 
@@ -1077,40 +1111,40 @@ void CheckTexelResolutionOverride()
 void CheckBakeLevelsAbi()
 {
     Grid const grid = MakeGrid(4);
-    PomadeModelContext *ctx = nullptr;
-    Check(Pomade_Create(&ctx) == POMADE_OK, "levels ABI: the model creates");
-    Check(Pomade_BindScalp(ctx, grid.points.data(),
+    usdGenPomade::PomadeApi *ctx = nullptr;
+    Check(CreateApi(&ctx) == POMADE_OK, "levels ABI: the model creates");
+    Check(ctx->BindScalp(grid.points.data(),
                           int(grid.points.size()), grid.counts.data(),
                           int(grid.counts.size()), grid.indices.data(),
-                          int(grid.indices.size())) == POMADE_OK,
+                          int(grid.indices.size())).ok(),
           "levels ABI: the scalp binds");
     Check(Pomade_BakeEnqueueLevels(nullptr) == POMADE_ERROR,
           "levels ABI: a null bake context is refused");
-    PomadeBakeContext *bake = nullptr;
+    usdGenPomade::PomadeBakeApi *bake = nullptr;
     std::error_code ec;
     fs::path const dir =
         fs::temp_directory_path() / "testUsdGenPomadeRegionBakeAbi";
     fs::remove_all(dir, ec);
     fs::create_directories(dir, ec);
-    Check(Pomade_BakeCreate(ctx, dir.string().c_str(), "regionMap", &bake) ==
+    Check(CreateBake(ctx, dir.string().c_str(), "regionMap", &bake) ==
               POMADE_OK,
           "levels ABI: the bake context creates");
-    Check(Pomade_BakeSetOptions(bake, -1, 2) == POMADE_OK,
+    Check(bake->BakeSetOptions(-1, 2).ok(),
           "levels ABI: two channels are requested");
-    Check(Pomade_Rasterise(ctx) == POMADE_OK, "levels ABI: K3 runs");
-    Check(Pomade_BakeEnqueueLevels(bake) == POMADE_OK,
+    Check(ctx->Rasterise().ok(), "levels ABI: K3 runs");
+    Check(bake->BakeEnqueueLevels().ok(),
           "levels ABI: the enqueue with the hierarchy succeeds");
     auto const deadline =
         std::chrono::steady_clock::now() + std::chrono::milliseconds(30000);
-    while (Pomade_BakeCompletedVersion(bake) < Pomade_GetMapVersion(ctx) &&
+    while (bake->BakeCompletedVersion() < ctx->GetMapVersion() &&
            std::chrono::steady_clock::now() < deadline) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
-    Check(Pomade_BakeCompletedVersion(bake) == Pomade_GetMapVersion(ctx),
+    Check(bake->BakeCompletedVersion() == ctx->GetMapVersion(),
           "levels ABI: the bake completes");
-    Check(Pomade_BakeDestroy(bake) == POMADE_OK,
+    Check(DestroyBake(bake) == POMADE_OK,
           "levels ABI: the bake context destroys");
-    Check(Pomade_Destroy(ctx) == POMADE_OK, "levels ABI: the model destroys");
+    Check(DestroyApi(ctx) == POMADE_OK, "levels ABI: the model destroys");
     fs::remove_all(dir, ec);
 }
 

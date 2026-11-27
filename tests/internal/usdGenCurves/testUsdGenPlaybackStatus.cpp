@@ -181,11 +181,11 @@ int main() {
         "expected roots must match the actual viewer population");
     Check(State("unavailable", "{}"), "malformed selector fails closed");
     char shortBuffer[2] = {'x', 'y'};
-    size_t required = usdGenImaging_copy_playback_status_json(empty, 0, shortBuffer, 2);
+    size_t required = usdGenApp::PlaybackStatus::CopyPlaybackStatusJson(empty, 0, shortBuffer, 2);
     Check(required > 2 && shortBuffer[0] == 'x' && shortBuffer[1] == 'y',
         "short ABI buffer receives no partial write");
     std::vector<char> buffer(required);
-    size_t copied = usdGenImaging_copy_playback_status_json(empty, 0, buffer.data(), buffer.size());
+    size_t copied = usdGenApp::PlaybackStatus::CopyPlaybackStatusJson(empty, 0, buffer.data(), buffer.size());
     Check(copied == required && buffer.back() == '\0' && JsParseString(buffer.data()).IsObject(),
         "ABI sizing and NUL termination are coherent");
     input->AddPrims({{SdfPath("/sleeping"), TfToken("UsdGenGroom"), HdRetainedContainerDataSource::New()}});

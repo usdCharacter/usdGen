@@ -10,6 +10,7 @@
 //   * the overlay entry points reach an attached preview scene index.
 #include "utils/pxrInterop.h"
 #include "usdGenApp/brush/usdGenBrushApi.h"
+#include "usdGenApp/brush/brushFacade.h"
 #include "usdGenImaging/attributePreviewSceneIndex.h"
 
 #include "pxr/imaging/hd/primvarSchema.h"
@@ -27,6 +28,10 @@
 #include <vector>
 
 PXR_NAMESPACE_USING_DIRECTIVE
+
+using usdGenApp::BrushMesh;
+using usdGenApp::BrushPreview;
+using usdGenApp::BrushStroke;
 
 namespace {
 
@@ -71,10 +76,10 @@ Plane MakePlane(int n)
     return p;
 }
 
-std::vector<float> Corners(void *stroke, int faces, int channels = 1)
+std::vector<float> Corners(BrushStroke *stroke, int faces, int channels = 1)
 {
     std::vector<float> out(size_t(faces) * 4 * size_t(channels));
-    UsdGenBrush_StrokeWorkingCorners(stroke, out.data());
+    stroke->StrokeWorkingCorners(out.data());
     return out;
 }
 
@@ -119,17 +124,17 @@ VtVec3fArray DisplayColors(HdSceneIndexBase &index, SdfPath const &path, TfToken
 
 int main()
 {
-    Check(UsdGenBrush_ApiVersion() == 1, "the brush ABI speaks version 1");
+    Check(BrushPreview::ApiVersion() == 1, "the brush ABI speaks version 1");
 
     // ---- mesh: pick, footprint, resolution ---------------------------------
     Plane const plane = MakePlane(4);
     int const F = 16;
-    void *mesh = UsdGenBrush_MeshCreate(plane.points.data(), int(plane.points.size() / 3),
-                                        plane.indices.data(), F);
-    Check(mesh != nullptr && UsdGenBrush_MeshFaceCount(mesh) == F, "the mesh handle builds");
+    BrushMesh *mesh = BrushMesh::MeshCreate(plane.points.data(), int(plane.points.size() / 3),
+                                        plane.indices.data(), F).release();
+    Check(mesh != nullptr && mesh->MeshFaceCount() == F, "the mesh handle builds");
     {
         int const bad[4] = {0, 1, 2, 99};
-        Check(UsdGenBrush_MeshCreate(plane.points.data(), int(plane.points.size() / 3), bad, 1) ==
+        Check(BrushMesh::MeshCreate(plane.points.data(), int(plane.points.size() / 3), bad, 1) ==
                   nullptr,
               "an out-of-range face-vertex index is rejected");
     }
@@ -139,15 +144,15 @@ int main()
         int face = -1;
         float u = -1, v = -1;
         double p[3] = {0, 0, 0};
-        int const hit = UsdGenBrush_MeshPick(mesh, o, d, &face, &u, &v, p);
+        int const hit = mesh->MeshPick(o, d, &face, &u, &v, p);
         Check(hit == 1 && face == plane.Face(2, 1) && std::fabs(u - 0.25f) < 1e-5f &&
                   std::fabs(v - 0.75f) < 1e-5f && std::fabs(p[1]) < 1e-9,
               "a downward ray picks face (2,1) at (0.25, 0.75)");
         double const up[3] = {0.0, 1.0, 0.0};
-        Check(UsdGenBrush_MeshPick(mesh, o, up, &face, &u, &v, p) == 0,
+        Check(mesh->MeshPick(o, up, &face, &u, &v, p) == 0,
               "a ray pointing away misses");
         double const below[3] = {1.5, -3.0, 3.5};
-        Check(UsdGenBrush_MeshPick(mesh, below, up, &face, &u, &v, p) == 1 &&
+        Check(mesh->MeshPick(below, up, &face, &u, &v, p) == 1 &&
                   face == plane.Face(1, 3),
               "the back side picks too (both windings)");
         // Exhaustive agreement with the analytic answer over a sample grid.
@@ -155,7 +160,7 @@ int main()
         for (int k = 0; k < 64; ++k) {
             double const x = 0.03 + (k % 8) * 0.49, z = 0.07 + (k / 8) * 0.49;
             double const oo[3] = {x, 2.0, z};
-            if (UsdGenBrush_MeshPick(mesh, oo, d, &face, &u, &v, p) != 1 ||
+            if (mesh->MeshPick(oo, d, &face, &u, &v, p) != 1 ||
                 face != plane.Face(int(x), int(z)))
                 all = false;
         }
@@ -164,7 +169,7 @@ int main()
     {
         int faces[64];
         float us[64], vs[64], rs[64];
-        int const n = UsdGenBrush_MeshFootprint(mesh, plane.Face(1, 1), 0.95f, 0.5f, nullptr,
+        int const n = mesh->MeshFootprint(plane.Face(1, 1), 0.95f, 0.5f, nullptr,
                                                 0.2f, faces, us, vs, rs, 64);
         bool hasRight = false;
         for (int i = 1; i < n; ++i)
@@ -173,44 +178,44 @@ int main()
         Check(n >= 2 && faces[0] == plane.Face(1, 1) && std::fabs(us[0] - 0.95f) < 1e-6f &&
                   hasRight && std::fabs(rs[0] - 0.2f) < 1e-6f,
               "a dab near the +u edge spills onto the right neighbour, primary first");
-        int const inside = UsdGenBrush_MeshFootprint(mesh, plane.Face(1, 1), 0.5f, 0.5f, nullptr,
+        int const inside = mesh->MeshFootprint(plane.Face(1, 1), 0.5f, 0.5f, nullptr,
                                                     0.1f, faces, us, vs, rs, 64);
         Check(inside == 1, "a dab in the middle of a face stays on it");
         int one[1] = {-1};
-        int const total = UsdGenBrush_MeshFootprint(mesh, plane.Face(1, 1), 0.95f, 0.5f, nullptr,
+        int const total = mesh->MeshFootprint(plane.Face(1, 1), 0.95f, 0.5f, nullptr,
                                                    0.2f, one, nullptr, nullptr, nullptr, 1);
         Check(total == n && one[0] == plane.Face(1, 1),
               "a truncated footprint returns the total count, primary written first");
     }
-    Check(std::fabs(UsdGenBrush_MeshFaceEdgeLen(mesh, 0) - 1.0f) < 1e-6f,
+    Check(std::fabs(mesh->MeshFaceEdgeLen(0) - 1.0f) < 1e-6f,
           "the longest edge of a unit quad is 1");
     {
         char info[256] = {0};
-        int const res = UsdGenBrush_MeshSuggestResolution(mesh, 4000000, info, 256);
+        int const res = mesh->MeshSuggestResolution(4000000, info, 256);
         Check(res == 32 && std::string(info).find("32 px/face") == 0,
               "a small mesh gets 32 px/face (" + std::string(info) + ")");
-        int const tight = UsdGenBrush_MeshSuggestResolution(mesh, 16 * 8 * 8, info, 256);
+        int const tight = mesh->MeshSuggestResolution(16 * 8 * 8, info, 256);
         Check(tight == 8, "the texel budget lowers the resolution");
-        int const floor4 = UsdGenBrush_MeshSuggestResolution(mesh, 1, info, 256);
+        int const floor4 = mesh->MeshSuggestResolution(1, info, 256);
         Check(floor4 == 4, "the resolution floors at 4");
     }
 
     // ---- stroke: set / hardness / erase / add / commit ----------------------
     {
-        void *stroke = UsdGenBrush_StrokeCreate(mesh, F, 8, 1, nullptr, 0.0f);
+        BrushStroke *stroke = BrushStroke::StrokeCreate(mesh, F, 8, 1, nullptr, 0.0f).release();
         Check(stroke != nullptr, "a stroke over the mesh builds");
         int const f = plane.Face(1, 1);
         // Hardness 0: corners sit at 0.707 of a 0.75 radius -> nearly zero.
-        int stamps = UsdGenBrush_StrokeDab(stroke, f, 0.5f, 0.5f, 0.75f, 0.0f, 1.0f, 1.0f, 0,
+        int stamps = stroke->StrokeDab(f, 0.5f, 0.5f, 0.75f, 0.0f, 1.0f, 1.0f, 0,
                                            USDGEN_BRUSH_MODE_SET, USDGEN_BRUSH_FALLOFF_SMOOTH, 0,
                                            0.5f);
         std::vector<float> c = Corners(stroke, F);
         Check(stamps >= 1 && c[size_t(f) * 4] < 0.05f, "a soft dab barely reaches the corners");
-        UsdGenBrush_StrokeAbort(stroke);
-        Check(UsdGenBrush_StrokeDabCount(stroke) == 0 && Corners(stroke, F)[size_t(f) * 4] == 0.0f,
+        stroke->StrokeAbort();
+        Check(stroke->StrokeDabCount() == 0 && Corners(stroke, F)[size_t(f) * 4] == 0.0f,
               "abort restores the base");
         // Hardness 1: the whole disk is at full weight.
-        UsdGenBrush_StrokeDab(stroke, f, 0.5f, 0.5f, 0.75f, 1.0f, 1.0f, 1.0f, 0,
+        stroke->StrokeDab(f, 0.5f, 0.5f, 0.75f, 1.0f, 1.0f, 1.0f, 0,
                               USDGEN_BRUSH_MODE_SET, USDGEN_BRUSH_FALLOFF_SMOOTH, 0, 0.5f);
         c = Corners(stroke, F);
         bool full = true;
@@ -220,41 +225,41 @@ int main()
         Check(std::fabs(c[size_t(plane.Face(2, 1)) * 4 + 0] - 1.0f) < 1e-6f,
               "the footprint painted the neighbour's shared corner");
         std::vector<int> touched(64, -1);
-        int const nTouched = UsdGenBrush_StrokeTakeTouched(stroke, touched.data(), 64);
+        int const nTouched = stroke->StrokeTakeTouched(touched.data(), 64);
         Check(nTouched >= 5 && touched[0] < touched[1],
               "touched faces come back ascending (" + std::to_string(nTouched) + ")");
-        Check(UsdGenBrush_StrokeTakeTouched(stroke, touched.data(), 64) == 0,
+        Check(stroke->StrokeTakeTouched(touched.data(), 64) == 0,
               "a take clears the touched set");
         // Erase blends toward the default (0.5 here via a second stroke).
-        void *erase = UsdGenBrush_StrokeCreate(mesh, F, 8, 1, nullptr, 0.5f);
-        UsdGenBrush_StrokeDab(erase, f, 0.5f, 0.5f, 0.75f, 1.0f, 1.0f, 1.0f, 0,
+        BrushStroke *erase = BrushStroke::StrokeCreate(mesh, F, 8, 1, nullptr, 0.5f).release();
+        erase->StrokeDab(f, 0.5f, 0.5f, 0.75f, 1.0f, 1.0f, 1.0f, 0,
                               USDGEN_BRUSH_MODE_SET, USDGEN_BRUSH_FALLOFF_SMOOTH, 0, 0.5f);
-        UsdGenBrush_StrokeDab(erase, f, 0.5f, 0.5f, 0.75f, 1.0f, 1.0f, 7.0f, 0,
+        erase->StrokeDab(f, 0.5f, 0.5f, 0.75f, 1.0f, 1.0f, 7.0f, 0,
                               USDGEN_BRUSH_MODE_ERASE, USDGEN_BRUSH_FALLOFF_SMOOTH, 0, 0.5f);
         Check(std::fabs(Corners(erase, F)[size_t(f) * 4] - 0.5f) < 1e-6f,
               "erase returns painted corners to the map default, ignoring value");
-        UsdGenBrush_StrokeDestroy(erase);
+        delete erase;
         // Add + a move trail, then commit == working.
-        UsdGenBrush_StrokeDab(stroke, plane.Face(0, 0), 0.2f, 0.2f, 0.8f, 0.5f, 0.5f, 0.25f, 0,
+        stroke->StrokeDab(plane.Face(0, 0), 0.2f, 0.2f, 0.8f, 0.5f, 0.5f, 0.25f, 0,
                               USDGEN_BRUSH_MODE_ADD, USDGEN_BRUSH_FALLOFF_LINEAR, 0, 0.5f);
-        UsdGenBrush_StrokeDab(stroke, plane.Face(0, 0), 0.8f, 0.9f, 0.8f, 0.5f, 0.5f, 0.25f, 0,
+        stroke->StrokeDab(plane.Face(0, 0), 0.8f, 0.9f, 0.8f, 0.5f, 0.5f, 0.25f, 0,
                               USDGEN_BRUSH_MODE_ADD, USDGEN_BRUSH_FALLOFF_LINEAR, 1, 0.25f);
-        Check(UsdGenBrush_StrokeDabCount(stroke) > 3, "a move records an interpolated trail");
+        Check(stroke->StrokeDabCount() > 3, "a move records an interpolated trail");
         std::vector<float> working = Corners(stroke, F);
         std::vector<float> committed(working.size());
-        UsdGenBrush_StrokeCommitCorners(stroke, committed.data());
+        stroke->StrokeCommitCorners(committed.data());
         Check(working == committed, "commit reproduces the working corners bit for bit");
-        Check(UsdGenBrush_StrokeDab(stroke, 99, 0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 1.0f, 0, 0, 0, 0,
+        Check(stroke->StrokeDab(99, 0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 1.0f, 0, 0, 0, 0,
                                     0.5f) < 0 &&
-                  UsdGenBrush_StrokeDab(stroke, 0, 0.5f, 0.5f, 0.5f, 1.5f, 1.0f, 1.0f, 0, 0, 0, 0,
+                  stroke->StrokeDab(0, 0.5f, 0.5f, 0.5f, 1.5f, 1.0f, 1.0f, 0, 0, 0, 0,
                                         0.5f) < 0,
               "a bad face or hardness is rejected");
         std::vector<float> rgb(size_t(F) * 12);
-        Check(UsdGenBrush_StrokePreviewColors(stroke, 0, USDGEN_BRUSH_COLORMAP_GRAY, 0.0f, 1.0f,
+        Check(stroke->StrokePreviewColors(0, USDGEN_BRUSH_COLORMAP_GRAY, 0.0f, 1.0f,
                                               rgb.data()) == F * 4 &&
                   std::fabs(rgb[size_t(f) * 12] - 1.0f) < 1e-6f,
               "gray preview colours follow the working corners");
-        UsdGenBrush_StrokeDestroy(stroke);
+        delete stroke;
     }
 
     // ---- smooth softens a hard corner-only edge -----------------------------
@@ -264,12 +269,12 @@ int main()
         for (int j = 0; j < 4; ++j)
             for (int i = 0; i < 4; ++i)
                 for (int k = 0; k < 4; ++k) base[size_t(plane.Face(i, j)) * 4 + k] = j <= 1 ? 1.0f : 0.0f;
-        void *stroke = UsdGenBrush_StrokeCreate(mesh, F, 16, 1, base.data(), 1.0f);
+        BrushStroke *stroke = BrushStroke::StrokeCreate(mesh, F, 16, 1, base.data(), 1.0f).release();
         // One stroke along the edge, on the upper rows' v = 1 border.
-        UsdGenBrush_StrokeDab(stroke, plane.Face(0, 1), 0.5f, 1.0f, 1.0f, 0.5f, 1.0f, 0.0f, 0,
+        stroke->StrokeDab(plane.Face(0, 1), 0.5f, 1.0f, 1.0f, 0.5f, 1.0f, 0.0f, 0,
                               USDGEN_BRUSH_MODE_SMOOTH, USDGEN_BRUSH_FALLOFF_SMOOTH, 0, 0.5f);
         for (int i = 1; i < 4; ++i)
-            UsdGenBrush_StrokeDab(stroke, plane.Face(i, 1), 0.5f, 1.0f, 1.0f, 0.5f, 1.0f, 0.0f, 0,
+            stroke->StrokeDab(plane.Face(i, 1), 0.5f, 1.0f, 1.0f, 0.5f, 1.0f, 0.0f, 0,
                                   USDGEN_BRUSH_MODE_SMOOTH, USDGEN_BRUSH_FALLOFF_SMOOTH, 0, 0.5f);
         std::vector<float> c = Corners(stroke, F);
         bool moved = true;
@@ -283,9 +288,9 @@ int main()
         Check(moved, "one smooth stroke moves both sides of the edge by > 0.15 (min " +
                          std::to_string(minMove) + ")");
         std::vector<float> committed(c.size());
-        UsdGenBrush_StrokeCommitCorners(stroke, committed.data());
+        stroke->StrokeCommitCorners(committed.data());
         Check(committed == c, "smooth commits exactly what the working grid shows");
-        UsdGenBrush_StrokeDestroy(stroke);
+        delete stroke;
     }
 
     // ---- overlapping set stamps keep their falloff --------------------------
@@ -298,13 +303,13 @@ int main()
         // strongest stamp, i.e. on the distance from the centreline.
         Plane const wide = MakePlane(12);
         int const WF = 144;
-        void *wideMesh = UsdGenBrush_MeshCreate(wide.points.data(), int(wide.points.size() / 3),
-                                                wide.indices.data(), WF);
-        void *stroke = UsdGenBrush_StrokeCreate(wideMesh, WF, 8, 1, nullptr, 0.0f);
+        BrushMesh *wideMesh = BrushMesh::MeshCreate(wide.points.data(), int(wide.points.size() / 3),
+                                                wide.indices.data(), WF).release();
+        BrushStroke *stroke = BrushStroke::StrokeCreate(wideMesh, WF, 8, 1, nullptr, 0.0f).release();
         for (int i = 2; i < 10; ++i) {
-            UsdGenBrush_StrokeDab(stroke, wide.Face(i, 5), 0.0f, 1.0f, 3.0f, 0.0f, 1.0f, 1.0f, 0,
+            stroke->StrokeDab(wide.Face(i, 5), 0.0f, 1.0f, 3.0f, 0.0f, 1.0f, 1.0f, 0,
                                   USDGEN_BRUSH_MODE_SET, USDGEN_BRUSH_FALLOFF_SMOOTH, 0, 0.5f);
-            UsdGenBrush_StrokeDab(stroke, wide.Face(i, 5), 1.0f, 1.0f, 3.0f, 0.0f, 1.0f, 1.0f, 0,
+            stroke->StrokeDab(wide.Face(i, 5), 1.0f, 1.0f, 3.0f, 0.0f, 1.0f, 1.0f, 0,
                                   USDGEN_BRUSH_MODE_SET, USDGEN_BRUSH_FALLOFF_SMOOTH, 1, 0.25f);
         }
         std::vector<float> c = Corners(stroke, WF);
@@ -321,10 +326,10 @@ int main()
         Check(std::fabs(c[size_t(wide.Face(6, 5 - 1)) * 4] - level[2]) < 1e-5f,
               "the band is symmetric about the centreline");
         std::vector<float> committed(c.size());
-        UsdGenBrush_StrokeCommitCorners(stroke, committed.data());
+        stroke->StrokeCommitCorners(committed.data());
         Check(committed == c, "the overlapping stroke commits exactly the working grid");
         // Erase in the same stroke is its own segment and still falls off.
-        UsdGenBrush_StrokeDab(stroke, wide.Face(6, 5), 0.5f, 1.0f, 2.0f, 0.5f, 1.0f, 0.0f, 0,
+        stroke->StrokeDab(wide.Face(6, 5), 0.5f, 1.0f, 2.0f, 0.5f, 1.0f, 0.0f, 0,
                               USDGEN_BRUSH_MODE_ERASE, USDGEN_BRUSH_FALLOFF_LINEAR, 0, 0.5f);
         std::vector<float> e = Corners(stroke, WF);
         float const erasedCentre = e[size_t(wide.Face(6, 6)) * 4];   // (6, 6): 0.5 away
@@ -332,10 +337,10 @@ int main()
         Check(erasedCentre == 0.0f && erasedRing > 0.0f && erasedRing < level[1],
               "an erase segment after the set clears the inner radius and falls off (" +
                   std::to_string(erasedRing) + ")");
-        UsdGenBrush_StrokeCommitCorners(stroke, committed.data());
+        stroke->StrokeCommitCorners(committed.data());
         Check(committed == e, "set + erase segments commit exactly the working grid");
-        UsdGenBrush_StrokeDestroy(stroke);
-        UsdGenBrush_MeshDestroy(wideMesh);
+        delete stroke;
+        delete wideMesh;
     }
 
     // ---- face mask: a GeomSubset's faces are the only paintable ones --------
@@ -346,26 +351,26 @@ int main()
             for (int i = 0; i <= 1; ++i) mask.push_back(plane.Face(i, j));
         mask.push_back(plane.Face(0, 0));  // duplicates are harmless
         int const P = int(plane.points.size() / 3);
-        void *masked = UsdGenBrush_MeshCreateMasked(plane.points.data(), P, plane.indices.data(),
-                                                    F, mask.data(), int(mask.size()));
-        Check(masked != nullptr && UsdGenBrush_MeshFaceCount(masked) == F,
+        BrushMesh *masked = BrushMesh::MeshCreateMasked(plane.points.data(), P, plane.indices.data(),
+                                                    F, mask.data(), int(mask.size())).release();
+        Check(masked != nullptr && masked->MeshFaceCount() == F,
               "a masked mesh keeps every parent face");
-        Check(UsdGenBrush_MeshFaceInMask(masked, plane.Face(1, 2)) == 1 &&
-                  UsdGenBrush_MeshFaceInMask(masked, plane.Face(2, 2)) == 0 &&
-                  UsdGenBrush_MeshFaceInMask(mesh, plane.Face(2, 2)) == 1 &&
-                  UsdGenBrush_MeshFaceInMask(masked, F) < 0,
+        Check(masked->MeshFaceInMask(plane.Face(1, 2)) == 1 &&
+                  masked->MeshFaceInMask(plane.Face(2, 2)) == 0 &&
+                  mesh->MeshFaceInMask(plane.Face(2, 2)) == 1 &&
+                  masked->MeshFaceInMask(F) < 0,
               "MeshFaceInMask reports the mask (an unmasked mesh allows all)");
         int const outside[1] = {F};
-        Check(UsdGenBrush_MeshCreateMasked(plane.points.data(), P, plane.indices.data(), F,
+        Check(BrushMesh::MeshCreateMasked(plane.points.data(), P, plane.indices.data(), F,
                                            outside, 1) == nullptr &&
-                  UsdGenBrush_MeshCreateMasked(plane.points.data(), P, plane.indices.data(), F,
+                  BrushMesh::MeshCreateMasked(plane.points.data(), P, plane.indices.data(), F,
                                                mask.data(), -1) == nullptr,
               "an out-of-range mask id or a negative count is rejected");
-        void *none = UsdGenBrush_MeshCreateMasked(plane.points.data(), P, plane.indices.data(),
-                                                  F, mask.data(), 0);
-        Check(none != nullptr && UsdGenBrush_MeshFaceInMask(none, 0) == 0,
+        BrushMesh *none = BrushMesh::MeshCreateMasked(plane.points.data(), P, plane.indices.data(),
+                                                  F, mask.data(), 0).release();
+        Check(none != nullptr && none->MeshFaceInMask(0) == 0,
               "an empty mask masks every face out");
-        UsdGenBrush_MeshDestroy(none);
+        delete none;
 
         double const d[3] = {0.0, -1.0, 0.0};
         int face = -1;
@@ -373,10 +378,10 @@ int main()
         double p[3];
         double const inside[3] = {1.5, 2.0, 1.5};
         double const off[3] = {2.25, 2.0, 1.75};
-        Check(UsdGenBrush_MeshPick(masked, inside, d, &face, &u, &v, p) == 1 &&
+        Check(masked->MeshPick(inside, d, &face, &u, &v, p) == 1 &&
                   face == plane.Face(1, 1),
               "a pick inside the mask hits");
-        Check(UsdGenBrush_MeshPick(masked, off, d, &face, &u, &v, p) == 0,
+        Check(masked->MeshPick(off, d, &face, &u, &v, p) == 0,
               "a pick on a masked face is a miss");
         {
             // Two stacked planes: the upper one (y = 1) is masked out and
@@ -392,27 +397,27 @@ int main()
             std::vector<int> idx = two.indices;
             for (int k : two.indices) idx.push_back(k + half);
             int const lower[4] = {0, 1, 2, 3};
-            void *stack = UsdGenBrush_MeshCreateMasked(pts.data(), 2 * half, idx.data(), 8,
-                                                       lower, 4);
+            BrushMesh *stack = BrushMesh::MeshCreateMasked(pts.data(), 2 * half, idx.data(), 8,
+                                                       lower, 4).release();
             double const above[3] = {0.5, 5.0, 0.5};
             double const below[3] = {0.5, -5.0, 0.5};
             double const up[3] = {0.0, 1.0, 0.0};
-            Check(stack && UsdGenBrush_MeshPick(stack, above, d, &face, &u, &v, p) == 0,
+            Check(stack && stack->MeshPick(above, d, &face, &u, &v, p) == 0,
                   "a masked face in front occludes (miss, not a paint-through)");
-            Check(stack && UsdGenBrush_MeshPick(stack, below, up, &face, &u, &v, p) == 1 &&
+            Check(stack && stack->MeshPick(below, up, &face, &u, &v, p) == 1 &&
                       face == 0,
                   "the unoccluded side of the subset still picks");
-            UsdGenBrush_MeshDestroy(stack);
+            delete stack;
         }
 
         int faces[64];
         float us[64], vs[64], rs[64];
-        int const n = UsdGenBrush_MeshFootprint(masked, plane.Face(1, 1), 0.95f, 0.5f, nullptr,
+        int const n = masked->MeshFootprint(plane.Face(1, 1), 0.95f, 0.5f, nullptr,
                                                 0.6f, faces, us, vs, rs, 64);
         bool clean = n >= 2 && faces[0] == plane.Face(1, 1);
         bool spilled = false;
         for (int i = 1; i < n; ++i) {
-            clean = clean && UsdGenBrush_MeshFaceInMask(masked, faces[i]) == 1;
+            clean = clean && masked->MeshFaceInMask(faces[i]) == 1;
             spilled = spilled || faces[i] == plane.Face(1, 2);
         }
         Check(clean && spilled,
@@ -421,21 +426,21 @@ int main()
 
         // A hard set dab right on the subset border: masked faces stay at the
         // base, and only subset faces come back touched.
-        void *stroke = UsdGenBrush_StrokeCreate(masked, F, 8, 1, nullptr, 0.0f);
-        Check(UsdGenBrush_StrokeDab(stroke, plane.Face(2, 1), 0.5f, 0.5f, 0.5f, 1.0f, 1.0f, 1.0f,
+        BrushStroke *stroke = BrushStroke::StrokeCreate(masked, F, 8, 1, nullptr, 0.0f).release();
+        Check(stroke->StrokeDab(plane.Face(2, 1), 0.5f, 0.5f, 0.5f, 1.0f, 1.0f, 1.0f,
                                     0, USDGEN_BRUSH_MODE_SET, USDGEN_BRUSH_FALLOFF_SMOOTH, 0,
                                     0.5f) == -11 &&
-                  UsdGenBrush_StrokeDabCount(stroke) == 0,
+                  stroke->StrokeDabCount() == 0,
               "a dab on a masked face is rejected (-11), nothing recorded");
-        UsdGenBrush_StrokeDab(stroke, plane.Face(1, 1), 1.0f, 0.5f, 1.5f, 1.0f, 1.0f, 1.0f, 0,
+        stroke->StrokeDab(plane.Face(1, 1), 1.0f, 0.5f, 1.5f, 1.0f, 1.0f, 1.0f, 0,
                               USDGEN_BRUSH_MODE_SET, USDGEN_BRUSH_FALLOFF_SMOOTH, 0, 0.5f);
-        UsdGenBrush_StrokeDab(stroke, plane.Face(1, 2), 1.0f, 0.9f, 1.5f, 1.0f, 1.0f, 1.0f, 0,
+        stroke->StrokeDab(plane.Face(1, 2), 1.0f, 0.9f, 1.5f, 1.0f, 1.0f, 1.0f, 0,
                               USDGEN_BRUSH_MODE_SET, USDGEN_BRUSH_FALLOFF_SMOOTH, 1, 0.5f);
         std::vector<float> c = Corners(stroke, F);
         bool outsideZero = true, insidePainted = false;
         for (int f = 0; f < F; ++f)
             for (int k = 0; k < 4; ++k) {
-                if (UsdGenBrush_MeshFaceInMask(masked, f) == 0)
+                if (masked->MeshFaceInMask(f) == 0)
                     outsideZero = outsideZero && c[size_t(f) * 4 + size_t(k)] == 0.0f;
                 else
                     insidePainted = insidePainted || c[size_t(f) * 4 + size_t(k)] == 1.0f;
@@ -443,15 +448,15 @@ int main()
         Check(outsideZero && insidePainted,
               "a border set dab paints subset corners and never a masked face");
         std::vector<int> touched(64, -1);
-        int const nTouched = UsdGenBrush_StrokeTakeTouched(stroke, touched.data(), 64);
+        int const nTouched = stroke->StrokeTakeTouched(touched.data(), 64);
         bool touchedInside = nTouched > 0;
         for (int i = 0; i < nTouched; ++i)
-            touchedInside = touchedInside && UsdGenBrush_MeshFaceInMask(masked, touched[size_t(i)]) == 1;
+            touchedInside = touchedInside && masked->MeshFaceInMask(touched[size_t(i)]) == 1;
         Check(touchedInside, "only subset faces come back touched");
         std::vector<float> committed(c.size());
-        UsdGenBrush_StrokeCommitCorners(stroke, committed.data());
+        stroke->StrokeCommitCorners(committed.data());
         Check(committed == c, "a masked stroke commits exactly the working grid");
-        UsdGenBrush_StrokeDestroy(stroke);
+        delete stroke;
 
         // Smooth along the subset border: subset = 1, outside = 0. The masked
         // smoother averages paintable faces only, so the border corners keep
@@ -460,16 +465,16 @@ int main()
         for (int j = 0; j < 4; ++j)
             for (int i = 0; i < 4; ++i)
                 for (int k = 0; k < 4; ++k) base[size_t(plane.Face(i, j)) * 4 + k] = i <= 1 ? 1.0f : 0.0f;
-        auto smoothBorder = [&](void *m) {
-            void *s = UsdGenBrush_StrokeCreate(m, F, 8, 1, base.data(), 1.0f);
+        auto smoothBorder = [&](BrushMesh *m) {
+            BrushStroke *s = BrushStroke::StrokeCreate(m, F, 8, 1, base.data(), 1.0f).release();
             for (int j = 0; j < 4; ++j)
-                UsdGenBrush_StrokeDab(s, plane.Face(1, j), 1.0f, 0.5f, 1.0f, 0.5f, 1.0f, 0.0f, 0,
+                s->StrokeDab(plane.Face(1, j), 1.0f, 0.5f, 1.0f, 0.5f, 1.0f, 0.0f, 0,
                                       USDGEN_BRUSH_MODE_SMOOTH, USDGEN_BRUSH_FALLOFF_SMOOTH, 0,
                                       0.5f);
             std::vector<float> out = Corners(s, F);
             std::vector<float> again(out.size());
-            UsdGenBrush_StrokeCommitCorners(s, again.data());
-            UsdGenBrush_StrokeDestroy(s);
+            s->StrokeCommitCorners(again.data());
+            delete s;
             return std::make_pair(out, again == out);
         };
         auto const maskedSmooth = smoothBorder(masked);
@@ -486,7 +491,7 @@ int main()
               "masked smooth never writes outside faces nor pulls their paint in (border " +
                   std::to_string(borderMasked) + " masked, " + std::to_string(borderOpen) +
                   " open)");
-        UsdGenBrush_MeshDestroy(masked);
+        delete masked;
     }
 
     // ---- per-move cost on a 100k-face mesh ---------------------------------
@@ -494,12 +499,12 @@ int main()
         Plane const big = MakePlane(317);  // 100,489 faces
         int const bigF = big.n * big.n;
         auto t0 = std::chrono::steady_clock::now();
-        void *bigMesh = UsdGenBrush_MeshCreate(big.points.data(), int(big.points.size() / 3),
-                                               big.indices.data(), bigF);
+        BrushMesh *bigMesh = BrushMesh::MeshCreate(big.points.data(), int(big.points.size() / 3),
+                                               big.indices.data(), bigF).release();
         auto t1 = std::chrono::steady_clock::now();
         char info[256] = {0};
-        int const res = UsdGenBrush_MeshSuggestResolution(bigMesh, 4000000, info, 256);
-        void *stroke = UsdGenBrush_StrokeCreate(bigMesh, bigF, res, 1, nullptr, 1.0f);
+        int const res = bigMesh->MeshSuggestResolution(4000000, info, 256);
+        BrushStroke *stroke = BrushStroke::StrokeCreate(bigMesh, bigF, res, 1, nullptr, 1.0f).release();
         auto t2 = std::chrono::steady_clock::now();
         double const o[3] = {150.3, 10.0, 150.6};
         double const d[3] = {0.0, -1.0, 0.0};
@@ -512,12 +517,12 @@ int main()
         auto t3 = std::chrono::steady_clock::now();
         for (int k = 0; k < moves; ++k) {
             double const oo[3] = {o[0] + 0.1 * k, o[1], o[2]};
-            UsdGenBrush_MeshPick(bigMesh, oo, d, &face, &u, &v, p);
-            UsdGenBrush_StrokeDab(stroke, face, u, v, 2.0f, 0.5f, 0.5f, 0.0f, 0,
+            bigMesh->MeshPick(oo, d, &face, &u, &v, p);
+            stroke->StrokeDab(face, u, v, 2.0f, 0.5f, 0.5f, 0.0f, 0,
                                   USDGEN_BRUSH_MODE_SET, USDGEN_BRUSH_FALLOFF_SMOOTH, 1, 0.5f);
-            UsdGenBrush_StrokeTakeTouched(stroke, touched.data(), 4096);
-            UsdGenBrush_StrokeWorkingCorners(stroke, corners.data());
-            UsdGenBrush_StrokePreviewColors(stroke, 0, 0, 0.0f, 1.0f, rgb.data());
+            stroke->StrokeTakeTouched(touched.data(), 4096);
+            stroke->StrokeWorkingCorners(corners.data());
+            stroke->StrokePreviewColors(0, 0, 0.0f, 1.0f, rgb.data());
         }
         auto t4 = std::chrono::steady_clock::now();
         auto ms = [](auto a, auto b) {
@@ -527,8 +532,8 @@ int main()
                     "per move (pick+dab+corners+colours) %.2f ms\n",
                     info, ms(t0, t1), ms(t1, t2), ms(t3, t4) / moves);
         Check(bigMesh && stroke && face >= 0, "the 100k-face mesh picks and paints");
-        UsdGenBrush_StrokeDestroy(stroke);
-        UsdGenBrush_MeshDestroy(bigMesh);
+        delete stroke;
+        delete bigMesh;
     }
 
     // ---- the overlay entry points reach an attached index -------------------
@@ -545,10 +550,10 @@ def Mesh "Scalp"
         UsdImagingCreateSceneIndicesInfo sceneInfo;
         sceneInfo.stage = stage;
         UsdImagingSceneIndices indices = UsdImagingCreateSceneIndices(sceneInfo);
-        int const before = UsdGenBrush_PreviewIndexCount();
+        int const before = BrushPreview::PreviewIndexCount();
         auto preview = usdGenImaging::UsdGenAttributePreviewSceneIndex::New(
             indices.finalSceneIndex, true);
-        Check(UsdGenBrush_PreviewIndexCount() == before + 1,
+        Check(BrushPreview::PreviewIndexCount() == before + 1,
               "an attached preview index registers globally");
         DirtyRecorder recorder;
         preview->AddObserver(TfCreateWeakPtr(&recorder));
@@ -558,7 +563,7 @@ def Mesh "Scalp"
                                          TfToken("primvarValue"));
         std::vector<float> rgb(8 * 3, 0.0f);
         for (int i = 0; i < 4; ++i) rgb[size_t(4 + i) * 3] = 1.0f;  // face 1 red
-        Check(UsdGenBrush_PreviewSet("/Scalp", rgb.data(), 8) == 1, "PreviewSet accepts");
+        Check(BrushPreview::PreviewSet("/Scalp", rgb.data(), 8) == 1, "PreviewSet accepts");
         TfToken interp;
         VtVec3fArray colors = DisplayColors(*preview, scalp, &interp);
         Check(colors.size() == 8 && interp == TfToken("faceVarying") && colors[4][0] == 1.0f &&
@@ -568,33 +573,33 @@ def Mesh "Scalp"
               "the first Set dirties primvars/displayColor");
         recorder.dirtied.clear();
         rgb[0] = 0.5f;
-        UsdGenBrush_PreviewSet("/Scalp", rgb.data(), 8);
+        BrushPreview::PreviewSet("/Scalp", rgb.data(), 8);
         Check(recorder.dirtied.size() == 1 && recorder.CountFor(scalp, values) == 1 &&
                   recorder.CountFor(scalp, structural) == 0,
               "a re-Set dirties primvarValue only");
         Check(DisplayColors(*preview, scalp, &interp)[0][0] == 0.5f, "the re-Set lands");
-        UsdGenBrush_PreviewSet("/Scalp", rgb.data(), 4);
+        BrushPreview::PreviewSet("/Scalp", rgb.data(), 4);
         Check(DisplayColors(*preview, scalp, &interp).empty(),
               "a mis-sized overlay is withheld from the mesh");
         recorder.dirtied.clear();
-        Check(UsdGenBrush_PreviewClear("/Scalp") == 1 && UsdGenBrush_PreviewClear("/Scalp") == 0,
+        Check(BrushPreview::PreviewClear("/Scalp") == 1 && BrushPreview::PreviewClear("/Scalp") == 0,
               "PreviewClear removes once");
         Check(DisplayColors(*preview, scalp, &interp).empty() &&
                   recorder.CountFor(scalp, structural) == 1,
               "clearing restores upstream with a structural dirty");
-        UsdGenBrush_PreviewSet("/Scalp", rgb.data(), 8);
+        BrushPreview::PreviewSet("/Scalp", rgb.data(), 8);
         recorder.dirtied.clear();
-        Check(UsdGenBrush_PreviewClearAll() == 1 && UsdGenBrush_PreviewClearAll() == 0,
+        Check(BrushPreview::PreviewClearAll() == 1 && BrushPreview::PreviewClearAll() == 0,
               "PreviewClearAll removes every overlay once");
         Check(DisplayColors(*preview, scalp, &interp).empty() &&
                   recorder.CountFor(scalp, structural) == 1,
               "and restores upstream with a structural dirty");
         preview->RemoveObserver(TfCreateWeakPtr(&recorder));
         preview.Reset();
-        Check(UsdGenBrush_PreviewIndexCount() == before, "a destroyed index detaches");
+        Check(BrushPreview::PreviewIndexCount() == before, "a destroyed index detaches");
     }
 
-    UsdGenBrush_MeshDestroy(mesh);
+    delete mesh;
     std::printf("testUsdGenBrushApi: %s\n", g_failures ? "FAILED" : "PASS");
     return g_failures ? 1 : 0;
 }
