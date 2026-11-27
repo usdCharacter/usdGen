@@ -23,7 +23,6 @@
 #include <cstring>
 #include <filesystem>
 #include <string>
-#include <thread>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -200,18 +199,16 @@ bool UsdGenAttributeBakePtex(UsdGenAttributeBakeInput const &input,
 }
 
 UsdGenAttributeBakeWorker::UsdGenAttributeBakeWorker()
+    : _lane(&UsdGenAttributeBakeWorker::_Pass, this)
 {
-    // Start the lane once every member is live: _worker is declared before
-    // the words and mailboxes it reads.
-    _worker = std::thread(&UsdGenAttributeBakeWorker::_WorkerLoop, this);
 }
 
 UsdGenAttributeBakeWorker::~UsdGenAttributeBakeWorker()
 {
+    // Stop, then let a queued or running pass finish.
     _stop.store(true, std::memory_order_release);
-    _Signal();
-    if (_worker.joinable()) _worker.join();
-    // The lane is gone: whatever is left in the mailboxes is ours.
+    _lane.Drain();
+    // The lane is idle: whatever is left in the mailboxes is ours.
     delete _pending.exchange(nullptr, std::memory_order_acquire);
     delete _spareRequest.exchange(nullptr, std::memory_order_acquire);
     delete _completed.exchange(nullptr, std::memory_order_acquire);
@@ -225,10 +222,8 @@ UsdGenAttributeBakeWorker::~UsdGenAttributeBakeWorker()
 
 void UsdGenAttributeBakeWorker::_Signal()
 {
-    // After the state change: the lane reads the word before the state, so a
-    // bump it has not seen makes its park return at once.
-    _wakeWord.fetch_add(1, std::memory_order_acq_rel);
-    UsdGenUnparkAll(_wakeWord);
+    // After the state change: a kick during a pass runs another pass.
+    _lane.Kick();
 }
 
 void UsdGenAttributeBakeWorker::Enqueue(uint64_t version, UsdGenAttributeBakeInput input)
@@ -319,11 +314,15 @@ bool UsdGenAttributeBakeWorker::WaitCompleted(uint64_t version, int timeoutMs)
     }
 }
 
-void UsdGenAttributeBakeWorker::_WorkerLoop()
+void UsdGenAttributeBakeWorker::_Pass(void *worker) noexcept
 {
+    static_cast<UsdGenAttributeBakeWorker *>(worker)->_RunPass();
+}
+
+void UsdGenAttributeBakeWorker::_RunPass()
+{
+    // Bakes and sweeps until the mailboxes are empty.
     for (;;) {
-        // Read the word before the state (see _Signal).
-        uint32_t const seen = _wakeWord.load(std::memory_order_acquire);
         if (_stop.load(std::memory_order_acquire)) return;
         if (!_paused.load(std::memory_order_acquire)) {
             if (Request *request = _pending.exchange(nullptr, std::memory_order_acq_rel)) {
@@ -339,7 +338,7 @@ void UsdGenAttributeBakeWorker::_WorkerLoop()
                 continue;
             }
         }
-        UsdGenParkWhileEqual(_wakeWord, seen);
+        return;
     }
 }
 
