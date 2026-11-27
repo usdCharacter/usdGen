@@ -10,10 +10,12 @@
 
 namespace usdGenApp {
 void BindPomadeStage(nanobind::module_ &m);  // pomadeStage.cpp (B2)
-}
+void BindBrush(nanobind::module_ &m);        // brush.cpp (B3)
+}  // namespace usdGenApp
 
 NB_MODULE(_usdGenApp, m) {
     m.attr("__version__") = USDGEN_APP_VERSION;
     usdGenApp::BindPomade(m);        // pomade.cpp (B1)
     usdGenApp::BindPomadeStage(m);
+    usdGenApp::BindBrush(m);
 }
