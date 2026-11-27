@@ -260,6 +260,7 @@ include(cmake/targets/tests/engine.cmake)
 include(cmake/targets/tests/hosts.cmake)
 include(cmake/targets/tests/operators.cmake)
 include(cmake/targets/tests/pomade.cmake)
+include(cmake/targets/tests/app.cmake)
 include(cmake/targets/tests/storm.cmake)
 include(cmake/targets/tests/install.cmake)
 

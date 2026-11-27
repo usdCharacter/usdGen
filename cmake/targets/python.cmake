@@ -90,6 +90,70 @@ if(_usdgen_pomade_tools_icons)
         DESTINATION "${_usdgen_pomade_tools_resources}/icons")
 endif()
 
+# ---------------------------------------------------------------------------
+# usdGenApp._usdGenApp: the nanobind extension module (step 13), built from
+# the vendored thirdparty/nanobind (offline configure). It must match the
+# interpreter that runs usdview and the Python ctests: PY, else the shebang
+# of the prefix's testusdview (as tests/pomade.cmake), else FindPython's
+# pick (Linux CI: the system python; that OpenUSD has no Python).
+# ---------------------------------------------------------------------------
+if(NOT Python_EXECUTABLE)
+    set(_usdgen_app_python "$ENV{PY}")
+    if(NOT _usdgen_app_python AND EXISTS "${USD_INSTALL_DIR}/bin/testusdview")
+        file(STRINGS "${USD_INSTALL_DIR}/bin/testusdview" _usdgen_app_shebang LIMIT_COUNT 1)
+        string(REGEX REPLACE "^#![ \t]*" "" _usdgen_app_shebang "${_usdgen_app_shebang}")
+        if(EXISTS "${_usdgen_app_shebang}")
+            set(_usdgen_app_python "${_usdgen_app_shebang}")
+        endif()
+    endif()
+    if(_usdgen_app_python)
+        set(Python_EXECUTABLE "${_usdgen_app_python}")
+    endif()
+endif()
+# nanobind 3 needs Python 3.10+.
+find_package(Python 3.10 COMPONENTS Interpreter Development.Module QUIET)
+option(USDGEN_BUILD_PYTHON "Build the usdGenApp nanobind module" ${Python_FOUND})
+if(USDGEN_BUILD_PYTHON)
+    if(NOT Python_FOUND)
+        find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development.Module)
+    endif()
+    message(STATUS "usdGenApp: Python ${Python_VERSION} (${Python_EXECUTABLE})")
+    find_package(nanobind CONFIG REQUIRED
+        PATHS "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/nanobind/cmake" NO_DEFAULT_PATH)
+    nanobind_add_module(usdGenAppModule NB_STATIC NB_SUPPRESS_WARNINGS
+        "${CMAKE_CURRENT_SOURCE_DIR}/libs/app/usdGenApp/python/module.cpp")
+    foreach(_usdgen_nb nanobind-static nanobind-static-ft)
+        if(TARGET ${_usdgen_nb})
+            set_target_properties(${_usdgen_nb} PROPERTIES USDGEN_VENDORED ON)
+        endif()
+    endforeach()
+    target_compile_definitions(usdGenAppModule PRIVATE
+        "USDGEN_APP_VERSION=\"${PROJECT_VERSION}\"")
+    # Beside the staged package; $<0:> keeps multi-config generators from
+    # adding a config subdirectory.
+    set(USDGEN_APP_PYTHON_DIR "${CMAKE_BINARY_DIR}/python/usdGenApp")
+    set_target_properties(usdGenAppModule PROPERTIES
+        OUTPUT_NAME _usdGenApp
+        LIBRARY_OUTPUT_DIRECTORY "${USDGEN_APP_PYTHON_DIR}$<0:>")
+    if(UNIX AND NOT APPLE)
+        file(RELATIVE_PATH _usdgen_app_rpath
+            "/r/${USDGEN_INSTALL_PYTHONDIR}/usdGenApp" "/r/${USDGEN_INSTALL_LIBDIR}")
+        set_target_properties(usdGenAppModule PROPERTIES
+            INSTALL_RPATH "$ORIGIN/${_usdgen_app_rpath}")
+    endif()
+    file(GLOB_RECURSE _usdgen_app_python CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/libs/app/usdGenApp/python/usdGenApp/*.py")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_usdgen_app_python})
+    file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/libs/app/usdGenApp/python/usdGenApp"
+        DESTINATION "${CMAKE_BINARY_DIR}/python"
+        FILES_MATCHING PATTERN "*.py")
+    install(TARGETS usdGenAppModule
+        LIBRARY DESTINATION "${USDGEN_INSTALL_PYTHONDIR}/usdGenApp")
+    install(DIRECTORY libs/app/usdGenApp/python/usdGenApp
+        DESTINATION "${USDGEN_INSTALL_PYTHONDIR}"
+        FILES_MATCHING PATTERN "*.py")
+endif()
+
 # Localized Noodles usdview editor. Its native bindings need OpenUSD's Python
 # and graphics libraries; the editor remains optional for headless builds.
 if(NOT CMAKE_CROSSCOMPILING AND TARGET python AND TARGET garch AND TARGET glf)
