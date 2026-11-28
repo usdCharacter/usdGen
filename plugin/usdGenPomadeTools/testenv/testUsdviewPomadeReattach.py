@@ -14,7 +14,6 @@
 # unchanged. It then opens a scene with no /Scalp: the session must stay
 # detached, say which scalp is missing, and keep the stale groom out of
 # the new stage. Reopening the original file afterwards reattaches.
-import ctypes
 import os
 import shutil
 import sys
@@ -50,17 +49,12 @@ def testenvDir():
 
 
 def undoDepth(session):
-    return int(session.dll.Pomade_GetUndoDepth(session.model))
+    return int(session.model.GetUndoDepth())
 
 
 def regionStats(session):
-    regions = ctypes.c_int(0)
-    uncovered = ctypes.c_int(0)
-    intersected = ctypes.c_int(0)
-    session.dll.Pomade_GetRegionStats(session.model, ctypes.byref(regions),
-                                     ctypes.byref(uncovered),
-                                     ctypes.byref(intersected))
-    return (regions.value, uncovered.value, intersected.value)
+    regions, uncovered, intersected = session.model.GetRegionStats()
+    return (regions, uncovered, intersected)
 
 
 def _valueKey(value):

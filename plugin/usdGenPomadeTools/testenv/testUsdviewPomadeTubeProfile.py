@@ -8,10 +8,18 @@ under USDGEN_TUBE_PROFILE_OUT (default build/tube-profile-validation).
 For a straight four-sided tube like the holding-edge reference, set
 USDGEN_TUBE_PROFILE_BLOCK=1 and open examples/pomade-single-quad.usda.
 """
-import ctypes
 import math
 import os
 import sys
+
+
+def succeeds(call, *args):
+    """True when the bound call returns without raising."""
+    try:
+        call(*args)
+    except RuntimeError:
+        return False
+    return True
 
 
 def testUsdviewInputFunction(appController):
@@ -74,17 +82,15 @@ def testUsdviewInputFunction(appController):
     ids = pomadeBridge.readTubeIds(session.dll, session.model)
     assert len(ids) == 1, "viewport region closure must create one tube"
     tube = ids[0]
-    region = session.dll.Pomade_RegionForTube(session.model, tube)
+    region = session.model.RegionForTube(tube)
     assert region >= 0
     # Use the same native region constructor as the UI, with four sparse
     # sections, then edit their scales through the production model API.
-    assert session.dll.Pomade_BuildTubeFromRegion(
-        session.model, region, 4, 0, ctypes.c_float(3.4)) == 0
+    assert succeeds(session.model.BuildTubeFromRegion, region, 4, 0, 3.4)
     scales = (1.0, 1.0, 1.0, 1.0) if block else (1.0, 0.30, 1.0, 0.30)
     for ring, scale in enumerate(scales):
-        assert session.dll.Pomade_ScaleSectionRing(
-            session.model, ring, ctypes.c_float(scale)) == 0
-    assert session.dll.Pomade_GetDisplaySegments(session.model) == 8
+        assert succeeds(session.model.ScaleSectionRing, ring, scale)
+    assert session.model.GetDisplaySegments() == 8
     assert pomadeBridge.tubeSectionCount(session.dll, session.model, tube) == 4
     points = stagedTubePoints(session)
     assert points is not None and len(points) == 25 * ringVerts
@@ -179,15 +185,15 @@ def testUsdviewInputFunction(appController):
     assert stage.Flatten().Export(os.path.join(out, sceneName))
     print("ok: captured live Storm controls, support edges and shaded profile; saved", sceneName)
 
-    children = pomadeHierarchy.subdivide(session.dll, session.model, tube,
-                                          2, seed=7)
+    children = [int(i) for i in
+                session.model.SubdivideTube(tube, 2, "kmeans", 7)]
     assert len(children) == 2
     for child in children:
-        assert session.dll.Pomade_RegionForTube(session.model, child) == region
-    assert session.dll.Pomade_SetActiveCutEnabled(session.model, 1) == 0
-    assert session.dll.Pomade_SetTubeExpanded(session.model, tube, 1) == 0
-    assert session.dll.Pomade_SetFocusLevel(session.model, 2) == 0
-    assert session.dll.Pomade_SetLevelDisplay(session.model, 2, 1, 0) == 0
+        assert session.model.RegionForTube(child) == region
+    assert succeeds(session.model.SetActiveCutEnabled, 1)
+    assert succeeds(session.model.SetTubeExpanded, tube, 1)
+    assert succeeds(session.model.SetFocusLevel, 2)
+    assert succeeds(session.model.SetLevelDisplay, 2, 1, 0)
     session.publishAll()
     wait(100)
     capture("profile-subdivided")

@@ -26,7 +26,6 @@
 #     typed into the dock moves nothing and leaves no undo step; and on a
 #     four-sibling fixture centred on x = 0 the dock's Mirror X box repeats
 #     a Grab stroke on the stroked tube's mirror twin, and only there.
-import ctypes
 import math
 import os
 import sys
@@ -124,13 +123,12 @@ def QtCoreType(name):
 # ---------------------------------------------------------------------------
 
 def centers(session, tubeId=0):
-    count = int(session.dll.Pomade_GetTubeCenterCount(session.model,
-                                                     int(tubeId)))
+    count = int(session.model.GetTubeCenterCount(int(tubeId)))
     out = []
     for cv in range(max(count, 0)):
-        xyz = (ctypes.c_float * 3)()
-        if session.dll.Pomade_GetTubeCenterCV(session.model, int(tubeId), cv,
-                                             xyz) != 0:
+        try:
+            xyz = session.model.GetTubeCenterCV(int(tubeId), cv)
+        except RuntimeError:
             return []
         out.append((float(xyz[0]), float(xyz[1]), float(xyz[2])))
     return out
@@ -145,12 +143,11 @@ def arcLength(points):
 
 
 def guideCount(session):
-    guides = ctypes.c_int(0)
-    cvs = ctypes.c_int(0)
-    if session.dll.Pomade_GetGuideCounts(session.model, ctypes.byref(guides),
-                                        ctypes.byref(cvs)) != 0:
+    try:
+        guides, _cvs = session.model.GetGuideCounts()
+    except RuntimeError:
         return 0
-    return int(guides.value)
+    return int(guides)
 
 
 def changed(before, after, epsilon=1e-5):
@@ -161,43 +158,31 @@ def changed(before, after, epsilon=1e-5):
 
 def brushRing(session):
     """(active, centre, radius) of the ring the viewport draws."""
-    active = ctypes.c_int(0)
-    centre = (ctypes.c_float * 3)()
-    normal = (ctypes.c_float * 3)()
-    radius = ctypes.c_float(0.0)
-    if session.dll.Pomade_GetBrushRing(session.model, ctypes.byref(active),
-                                      centre, normal,
-                                      ctypes.byref(radius)) != 0:
+    try:
+        active, centre, _normal, radius = session.model.GetBrushRing()
+    except RuntimeError:
         return (False, None, 0.0)
-    return (bool(active.value),
+    return (bool(active),
             (float(centre[0]), float(centre[1]), float(centre[2])),
-            float(radius.value))
+            float(radius))
 
 
 def brushRingNormal(session):
     """The normal of the ring the viewport draws (None on error)."""
-    active = ctypes.c_int(0)
-    centre = (ctypes.c_float * 3)()
-    normal = (ctypes.c_float * 3)()
-    radius = ctypes.c_float(0.0)
-    if session.dll.Pomade_GetBrushRing(session.model, ctypes.byref(active),
-                                      centre, normal,
-                                      ctypes.byref(radius)) != 0:
+    try:
+        _active, _centre, normal, _radius = session.model.GetBrushRing()
+    except RuntimeError:
         return None
     return (float(normal[0]), float(normal[1]), float(normal[2]))
 
 
 def hoverOf(session):
     """(kind, id, subId) of the model's hover prehighlight."""
-    kind = ctypes.c_uint(0)
-    ident = ctypes.c_int(-1)
-    subId = ctypes.c_int(-1)
-    subSubId = ctypes.c_int(-1)
-    if session.dll.Pomade_GetHover(session.model, ctypes.byref(kind),
-                                  ctypes.byref(ident), ctypes.byref(subId),
-                                  ctypes.byref(subSubId)) != 0:
+    try:
+        kind, ident, subId, _subSubId = session.model.GetHover()
+    except RuntimeError:
         return None
-    return (int(kind.value), int(ident.value), int(subId.value))
+    return (int(kind), int(ident), int(subId))
 
 
 def sendViewEvent(view, kind):
@@ -211,22 +196,20 @@ def graphStrokeDetail(session, samples):
     nodes, edges, regions = session.graphCounts()
     nodeRecords = []
     for nodeId in range(nodes + 8):
-        face = ctypes.c_int(-1)
-        uv = (ctypes.c_float * 2)()
-        point = (ctypes.c_float * 3)()
-        if session.dll.Pomade_GraphGetNode(
-                session.model, nodeId, ctypes.byref(face), uv, point) == 0:
-            nodeRecords.append((nodeId, int(face.value),
-                                tuple(round(float(value), 5)
-                                      for value in uv),
-                                tuple(round(float(value), 5)
-                                      for value in point)))
+        try:
+            face, uv, point = session.model.GraphGetNode(nodeId)
+        except RuntimeError:
+            continue
+        nodeRecords.append((nodeId, int(face),
+                            tuple(round(float(value), 5) for value in uv),
+                            tuple(round(float(value), 5) for value in point)))
     edgeRecords = []
     for edgeId in range(edges + 8):
-        endpoints = (ctypes.c_int * 2)()
-        if session.dll.Pomade_GraphGetEdge(
-                session.model, edgeId, endpoints) == 0:
-            edgeRecords.append((edgeId, int(endpoints[0]), int(endpoints[1])))
+        try:
+            endpoints = session.model.GraphGetEdge(edgeId)
+        except RuntimeError:
+            continue
+        edgeRecords.append((edgeId, int(endpoints[0]), int(endpoints[1])))
     compactSamples = [tuple(round(float(value), 2) for value in point)
                       for point in samples]
     return ("counts=%r nodes=%r edges=%r samples=%r"
@@ -387,13 +370,19 @@ def run(appController):
                 "%dx%d" % (pressCamera.width, pressCamera.height)))
     check(graphCounts == (4, 4, 1),
           "the drag stroked one closed region (%r)" % (graphCounts,))
-    buildRc = session.dll.Pomade_BuildTubeFromRegion(
-        session.model, 0, CV_COUNT, 8, ctypes.c_float(TUBE_LENGTH))
-    if buildRc != 0:
-        info("initial tube build failed: %s" % session.lastError())
+    buildRc = 0
+    try:
+        session.model.BuildTubeFromRegion(0, CV_COUNT, 8, TUBE_LENGTH)
+    except RuntimeError as exc:
+        buildRc = 1
+        info("initial tube build failed: %s" % exc)
     check(buildRc == 0, "a tube builds from the stroked region")
-    check(session.dll.Pomade_RefillGuides(session.model,
-                                         ctypes.c_float(1.0)) == 0,
+    refilled = True
+    try:
+        session.model.RefillGuides(1.0)
+    except RuntimeError:
+        refilled = False
+    check(refilled,
           "the fixture has a full guide preview before sculpting")
     session.publish()
 
@@ -943,12 +932,10 @@ def rootOf(session, tubeId):
 
 
 def l1Roots(session):
-    ids = (ctypes.c_int * 64)()
-    count = ctypes.c_int(0)
-    if session.dll.Pomade_ReadL1TubeIds(session.model, ids, 64,
-                                       ctypes.byref(count)) != 0:
+    try:
+        return [int(i) for i in session.model.ReadL1TubeIds()]
+    except RuntimeError:
         return []
-    return [int(ids[i]) for i in range(count.value)]
 
 
 def mirrorXFixture(appController, container, stage, view, Mouse):

@@ -38,7 +38,6 @@
 # view.pick() can never name /__usdGenPomade/tubes/L1 however well it is
 # drawn. That is also why plan/18 section 3.2 routes tool picking through
 # K11 (Pomade_Pick) instead of view.pick().
-import ctypes
 import math
 import os
 import sys
@@ -62,8 +61,9 @@ def locate(x, z):
     return (ix * 4 + iz, float(z - iz), float(x - ix))
 
 
-def strokeRect(dll, model, corners, snap):
+def strokeRect(model, corners, snap):
     """Stroke a closed rectangle on the scalp; returns (rc, closed)."""
+    import numpy
     samples = []
     per = 5
     for k in range(len(corners)):
@@ -73,56 +73,53 @@ def strokeRect(dll, model, corners, snap):
             t = float(i) / float(per)
             samples.append((x0 + (x1 - x0) * t, z0 + (z1 - z0) * t))
     samples.append(corners[0])
-    faces = (ctypes.c_int * len(samples))()
-    uvs = (ctypes.c_float * (2 * len(samples)))()
+    faces = numpy.zeros(len(samples), dtype=numpy.int32)
+    uvs = numpy.zeros(2 * len(samples), dtype=numpy.float32)
     for i, (x, z) in enumerate(samples):
         face, u, v = locate(x, z)
         faces[i] = face
         uvs[2 * i] = u
         uvs[2 * i + 1] = v
-    out = (ctypes.c_int * 4096)()
-    count = ctypes.c_int(0)
-    closed = ctypes.c_int(0)
-    weldStart = ctypes.c_int(0)
-    weldEnd = ctypes.c_int(0)
-    rc = dll.Pomade_GraphStroke(model, faces, uvs, len(samples),
-                               ctypes.c_float(snap), ctypes.c_float(0.05),
-                               out, 4096, ctypes.byref(count),
-                               ctypes.byref(closed), ctypes.byref(weldStart),
-                               ctypes.byref(weldEnd))
-    return (rc, bool(closed.value))
+    try:
+        _nodes, closed, _weldStart, _weldEnd = model.GraphStroke(
+            faces, uvs, snap, 0.05)
+    except RuntimeError:
+        return (1, False)
+    return (0, bool(closed))
 
 
-def levelInfo(dll, model, level):
+def succeeds(call, *args):
+    """True when the bound call returns without raising."""
+    try:
+        call(*args)
+    except RuntimeError:
+        return False
+    return True
+
+
+def levelInfo(model, level):
     """(faces, points, tubes) the scene index published for `level`."""
-    faces = ctypes.c_int(0)
-    points = ctypes.c_int(0)
-    tubes = ctypes.c_int(0)
-    rc = dll.Pomade_GetPublishedLevelInfo(model, level, ctypes.byref(faces),
-                                         ctypes.byref(points),
-                                         ctypes.byref(tubes))
-    if rc != 0:
+    try:
+        faces, points, tubes = model.GetPublishedLevelInfo(level)
+    except RuntimeError:
         return None
-    return (faces.value, points.value, tubes.value)
+    return (faces, points, tubes)
 
 
-def tubeGrid(dll, model, tubeId):
+def tubeGrid(model, tubeId):
     """(ringCount, ringVerts) the model's census predicts for one tube."""
-    segments = dll.Pomade_GetDisplaySegments(model)
-    sections = dll.Pomade_GetTubeSectionCount(model, tubeId)
+    segments = model.GetDisplaySegments()
+    sections = model.GetTubeSectionCount(tubeId)
     if sections < 2:
         return None
-    t = ctypes.c_float(0.0)
-    uv = (ctypes.c_float * 128)()
-    count = ctypes.c_int(0)
-    scale = ctypes.c_float(0.0)
-    twist = ctypes.c_float(0.0)
-    rc = dll.Pomade_GetTubeSection(model, tubeId, 0, ctypes.byref(t), uv, 128,
-                                  ctypes.byref(count), ctypes.byref(scale),
-                                  ctypes.byref(twist))
-    if rc != 0 or count.value < 3:
+    try:
+        _t, uv, _scale, _twist = model.GetTubeSection(tubeId, 0)
+    except RuntimeError:
         return None
-    return ((sections - 1) * segments + 1, count.value)
+    count = len(uv)
+    if count < 3:
+        return None
+    return ((sections - 1) * segments + 1, count)
 
 
 def frameCamera(stage, view, lo, hi):
@@ -291,11 +288,11 @@ def run(stage, view):
         print("FAIL: cannot import usdGenPomadeTools: %s" % exc)
         return 1
     try:
-        lib = pomadeLib.Library()
+        app = pomadeLib.app()
     except OSError as exc:
         print("FAIL: %s" % exc)
         return 1
-    dll = lib.dll
+    import numpy
     global POMADE_PICK_TUBE_VERT, POMADE_GIZMO_TRANSLATE, POMADE_GIZMO_NONE
     POMADE_PICK_TUBE_VERT = pomadeLib.POMADE_PICK_TUBE_VERT
     POMADE_GIZMO_TRANSLATE = pomadeLib.POMADE_GIZMO_TRANSLATE
@@ -309,31 +306,28 @@ def run(stage, view):
     counts = scalp.GetAttribute("faceVertexCounts").Get()
     indices = scalp.GetAttribute("faceVertexIndices").Get()
     flat = [float(c) for p in points for c in (p[0], p[1], p[2])]
-    pts = (ctypes.c_float * len(flat))(*flat)
-    cnt = (ctypes.c_int * len(counts))(*[int(c) for c in counts])
-    idx = (ctypes.c_int * len(indices))(*[int(i) for i in indices])
+    pts = numpy.array(flat, dtype=numpy.float32)
+    cnt = numpy.array([int(c) for c in counts], dtype=numpy.int32)
+    idx = numpy.array([int(i) for i in indices], dtype=numpy.int32)
 
-    # -- one model, edited through the C ABI -------------------------------
-    model = ctypes.c_void_p(None)
-    check(dll.Pomade_Create(ctypes.byref(model)) == 0, "model creates")
-    check(dll.Pomade_GetModelId(model) > 0, "the model registers")
-    check(dll.Pomade_BindScalp(model, pts, len(flat), cnt, len(counts),
-                              idx, len(indices)) == 0, "scalp binds")
-    dll.Pomade_SetSnapRadius(model, ctypes.c_float(0.1))
+    # -- one model, edited through the bound API ---------------------------
+    model = app.PomadeApi.Create()
+    check(model.alive, "model creates")
+    check(model.GetModelId() > 0, "the model registers")
+    check(succeeds(model.BindScalp, pts, cnt, idx), "scalp binds")
+    model.SetSnapRadius(0.1)
     rc, closed = strokeRect(
-        dll, model, [(0.0, 1.0), (2.0, 1.0), (2.0, 3.0), (0.0, 3.0)], 0.1)
+        model, [(0.0, 1.0), (2.0, 1.0), (2.0, 3.0), (0.0, 3.0)], 0.1)
     check(rc == 0 and closed, "the stroke closes into a region")
-    check(dll.Pomade_Rasterise(model) == 0, "K3 rasterises the region")
-    check(dll.Pomade_BuildTubeFromRegion(model, 0, 5, 8,
-                                        ctypes.c_float(3.0)) == 0,
+    check(succeeds(model.Rasterise), "K3 rasterises the region")
+    check(succeeds(model.BuildTubeFromRegion, 0, 5, 8, 3.0),
           "a tube builds from the region")
-    kids = (ctypes.c_int * 4)()
-    kidCount = ctypes.c_int(0)
-    check(dll.Pomade_SubdivideTube(model, 0, 4, b"kmeans", 7, kids, 4,
-                                  ctypes.byref(kidCount)) == 0 and
-          kidCount.value == 4,
-          "the tube subdivides into four children")
-    childIds = [kids[i] for i in range(kidCount.value)]
+    try:
+        kids = [int(i) for i in model.SubdivideTube(0, 4, "kmeans", 7)]
+    except RuntimeError:
+        kids = []
+    check(len(kids) == 4, "the tube subdivides into four children")
+    childIds = kids
 
     # -- the test tube is on screen until a model takes over ---------------
     # It is the record harness's convenience (opted in via
@@ -347,20 +341,20 @@ def run(stage, view):
           "Hydra draws the test tube while no model is active")
 
     # -- publish it --------------------------------------------------------
-    check(dll.Pomade_Activate(model) == 0, "the model activates")
-    published = dll.Pomade_Publish(model, 0)
+    check(succeeds(model.Activate), "the model activates")
+    published = model.Publish(0)
     check(published >= 1,
           "Pomade_Publish reached %d scene index(es)" % published)
     if published < 1:
         print("FAIL: no pomade scene index in this usdview "
               "(is USDGENPOMADE_ENABLE off, or the plugin unregistered?)")
-        dll.Pomade_Destroy(model)
+        model.Destroy()
         return 1
 
     # -- what the index published, against the model's own census ----------
-    grid1 = tubeGrid(dll, model, 0)
+    grid1 = tubeGrid(model, 0)
     check(grid1 is not None, "the L1 tube reports its section grid")
-    info1 = levelInfo(dll, model, 1)
+    info1 = levelInfo(model, 1)
     check(info1 is not None, "/__usdGenPomade/tubes/L1 is published")
     if grid1 and info1:
         rings, verts = grid1
@@ -371,27 +365,30 @@ def run(stage, view):
     expectFaces2 = 0
     expectPoints2 = 0
     for childId in childIds:
-        grid = tubeGrid(dll, model, childId)
+        grid = tubeGrid(model, childId)
         check(grid is not None, "child %d reports its section grid" % childId)
         if grid:
             rings, verts = grid
             expectFaces2 += (rings - 1) * verts
             expectPoints2 += rings * verts
-    info2 = levelInfo(dll, model, 2)
+    info2 = levelInfo(model, 2)
     check(info2 is not None, "/__usdGenPomade/tubes/L2 is published")
     if info2:
         check(info2 == (expectFaces2, expectPoints2, 4),
               "tubes/L2 is four tubes of %d faces / %d points (got %r)"
               % (expectFaces2, expectPoints2, info2))
-    check(levelInfo(dll, model, 3) is None,
+    check(levelInfo(model, 3) is None,
           "no level 3 is published (the groom has two)")
 
     # -- Hydra has it: pick the viewport -----------------------------------
-    xyz = (ctypes.c_float * (3 * dll.Pomade_GetVertexCount(model)))()
-    check(dll.Pomade_ReadTubePoints(model, xyz, len(xyz)) == 0,
-          "the L1 tube's staged points read back")
-    verts = [(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2])
-             for i in range(len(xyz) // 3)]
+    try:
+        xyz = model.ReadTubePoints()
+        pointsRead = True
+    except RuntimeError:
+        xyz = []
+        pointsRead = False
+    check(pointsRead, "the L1 tube's staged points read back")
+    verts = [(float(p[0]), float(p[1]), float(p[2])) for p in xyz]
     lo = [min(v[i] for v in verts) for i in range(3)]
     hi = [max(v[i] for v in verts) for i in range(3)]
     # Frame the tube's upper half side-on: the test tube stood at the
@@ -407,30 +404,30 @@ def run(stage, view):
     # must fill it again. That is the level-visibility contract proven
     # through the renderer, and it is also what says L2 is a real prim
     # rather than pixels belonging to its parent.
-    check(dll.Pomade_SetLevelDisplay(model, 1, 0, 0) == 0, "hide L1")
-    check(dll.Pomade_SetLevelDisplay(model, 2, 0, 0) == 0, "hide L2")
-    check(dll.Pomade_Publish(model, 0) >= 1, "publish both hidden")
+    check(succeeds(model.SetLevelDisplay, 1, 0, 0), "hide L1")
+    check(succeeds(model.SetLevelDisplay, 2, 0, 0), "hide L2")
+    check(model.Publish(0) >= 1, "publish both hidden")
     none = clumpFraction(view)
     print("info: clump pixels, both levels hidden: %.2f" % none)
     check(none < 0.05,
           "hiding every level empties the frame (the test tube did not "
           "come back)")
 
-    check(dll.Pomade_SetLevelDisplay(model, 2, 1, 0) == 0, "show L2 only")
-    check(dll.Pomade_Publish(model, 0) >= 1, "publish L2 only")
+    check(succeeds(model.SetLevelDisplay, 2, 1, 0), "show L2 only")
+    check(model.Publish(0) >= 1, "publish L2 only")
     onlyL2 = clumpFraction(view)
     print("info: clump pixels, L2 only: %.2f" % onlyL2)
     check(onlyL2 > 0.4, "Hydra draws tubes/L2 on its own")
 
-    check(dll.Pomade_SetLevelDisplay(model, 2, 0, 0) == 0, "hide L2 again")
-    check(dll.Pomade_SetLevelDisplay(model, 1, 1, 0) == 0, "show L1 only")
-    check(dll.Pomade_Publish(model, 0) >= 1, "publish L1 only")
+    check(succeeds(model.SetLevelDisplay, 2, 0, 0), "hide L2 again")
+    check(succeeds(model.SetLevelDisplay, 1, 1, 0), "show L1 only")
+    check(model.Publish(0) >= 1, "publish L1 only")
     onlyL1 = clumpFraction(view)
     print("info: clump pixels, L1 only: %.2f" % onlyL1)
     check(onlyL1 > 0.5, "Hydra draws tubes/L1 on its own")
 
-    check(dll.Pomade_SetLevelDisplay(model, 2, 1, 0) == 0, "show both again")
-    check(dll.Pomade_Publish(model, 0) >= 1, "publish the restore")
+    check(succeeds(model.SetLevelDisplay, 2, 1, 0), "show both again")
+    check(model.Publish(0) >= 1, "publish the restore")
     check(clumpFraction(view) > 0.5, "both levels come back")
 
     # -- the selection reaches the shader (plan/18 V1) ---------------------
@@ -453,26 +450,26 @@ def run(stage, view):
     reportViewSettings(view)
     base = bandLuminance(view)
     print("info: band luminance, nothing selected: %.2f" % base)
-    tubeIds = (ctypes.c_int * 1)(0)
-    check(dll.Pomade_SelectSet(model, POMADE_PICK_TUBE_VERT, tubeIds, None,
-                              None, 1) == 0,
-          "the L1 tube is selected through the C ABI")
-    outIds = (ctypes.c_int * 8)()
-    outCount = ctypes.c_int(0)
-    check(dll.Pomade_ReadSelection(model, POMADE_PICK_TUBE_VERT, outIds, None,
-                                  None, 8, ctypes.byref(outCount)) == 0 and
-          outCount.value == 1 and outIds[0] == 0,
+    tubeIds = numpy.array([0], dtype=numpy.int32)
+    check(succeeds(model.SelectSet, POMADE_PICK_TUBE_VERT, tubeIds),
+          "the L1 tube is selected through the bound API")
+    try:
+        outIds, _outSub, _outSubSub = model.ReadSelection(
+            POMADE_PICK_TUBE_VERT)
+    except RuntimeError:
+        outIds = None
+    check(outIds is not None and len(outIds) == 1 and int(outIds[0]) == 0,
           "the model reports exactly tube 0 selected")
-    check(dll.Pomade_Publish(model, 0) >= 1, "publish the selection")
+    check(model.Publish(0) >= 1, "publish the selection")
     selected = bandLuminance(view)
     print("info: band luminance, tube selected: %.2f" % selected)
     check(selected > base + 2.0,
           "the selected tube renders brighter (the `selected` primvar "
           "reached the shader): %.2f -> %.2f" % (base, selected))
 
-    check(dll.Pomade_SetHover(model, POMADE_PICK_TUBE_VERT, 0, -1, -1) == 0,
+    check(succeeds(model.SetHover, POMADE_PICK_TUBE_VERT, 0, -1, -1),
           "the tube is hovered")
-    check(dll.Pomade_Publish(model, 0) >= 1, "publish the hover")
+    check(model.Publish(0) >= 1, "publish the hover")
     hovered = bandLuminance(view)
     print("info: band luminance, tube hovered: %.2f" % hovered)
     check(hovered > base + 0.5,
@@ -480,12 +477,12 @@ def run(stage, view):
     check(hovered < selected,
           "hover lifts less than selection (8 per cent against 15 plus "
           "the rim): %.2f < %.2f" % (hovered, selected))
-    check(dll.Pomade_SetHover(model, 0, -1, -1, -1) == 0, "hover clears")
+    check(succeeds(model.SetHover, 0, -1, -1, -1), "hover clears")
 
-    check(dll.Pomade_SelectClear(model, 0) == 0, "the selection clears")
-    check(dll.Pomade_GetSelectionCount(model, 0) == 0,
+    check(succeeds(model.SelectClear, 0), "the selection clears")
+    check(model.GetSelectionCount(0) == 0,
           "the model reports nothing selected")
-    check(dll.Pomade_Publish(model, 0) >= 1, "publish the cleared selection")
+    check(model.Publish(0) >= 1, "publish the cleared selection")
     cleared = bandLuminance(view)
     print("info: band luminance, selection cleared: %.2f" % cleared)
     check(abs(cleared - base) < 1.0,
@@ -494,24 +491,26 @@ def run(stage, view):
 
     # The gizmo is geometry like everything else: publishing one adds a
     # prim the renderer draws, and clearing it takes the prim away.
-    origin = (ctypes.c_float * 3)(*[0.5 * (lo[i] + hi[i]) for i in range(3)])
-    frame = (ctypes.c_float * 9)(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+    origin = [0.5 * (lo[i] + hi[i]) for i in range(3)]
+    frame = numpy.array([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+                        dtype=numpy.float32)
     size = max(max(hi[i] - lo[i] for i in range(3)), 1.0)
-    check(dll.Pomade_SetGizmo(model, POMADE_GIZMO_TRANSLATE, origin, frame,
-                             ctypes.c_float(size), -1) == 0,
+    check(succeeds(model.SetGizmo, POMADE_GIZMO_TRANSLATE, origin, frame,
+                   size, -1),
           "a translate gizmo is set on the selection")
-    check(dll.Pomade_Publish(model, 0) >= 1, "publish the gizmo")
-    kind = ctypes.c_int(-1)
-    check(dll.Pomade_GetGizmo(model, ctypes.byref(kind), None, None, None,
-                             None) == 0 and kind.value == POMADE_GIZMO_TRANSLATE,
-          "the gizmo record round-trips through the ABI")
-    check(dll.Pomade_SetGizmo(model, POMADE_GIZMO_NONE, origin, frame,
-                             ctypes.c_float(size), -1) == 0 and
-          dll.Pomade_Publish(model, 0) >= 1,
+    check(model.Publish(0) >= 1, "publish the gizmo")
+    try:
+        kind = model.GetGizmo()[0]
+    except RuntimeError:
+        kind = -1
+    check(kind == POMADE_GIZMO_TRANSLATE,
+          "the gizmo record round-trips through the bound API")
+    check(succeeds(model.SetGizmo, POMADE_GIZMO_NONE, origin, frame, size,
+                   -1) and model.Publish(0) >= 1,
           "the gizmo clears and republishes")
 
-    check(dll.Pomade_Deactivate(model) == 0, "the model deactivates")
-    dll.Pomade_Destroy(model)
+    check(succeeds(model.Deactivate), "the model deactivates")
+    model.Destroy()
     print("testUsdviewPomadePublish: %d failure(s)" % failures)
     return 1 if failures else 0
 
