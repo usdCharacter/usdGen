@@ -1236,6 +1236,18 @@ class UsdGenCollide "UsdGenCollide" (
         doc = """resolveType relax: smoothing/relaxation sweeps. Expression evaluation: groom (once per operator)."""
         customData = { dictionary usdGen = { string evaluation = "groom" } }
     )
+    uniform token usdGen:deepPenetrationMode = "collide" (
+        doc = """Handling for deep closed-collider penetration: "collide" preserves the ordinary solver, while "cutThenCollide" statelessly and smoothly removes remaining source arc beyond a deep contact before collision. Flexible cut-mode collision projects entry and endpoint constraints from current geometry; stiff resolution retains its established strategy. Source length recovers when penetration clears. Below the threshold no pre-cut is applied; flexible collision may still change segment lengths. Expression evaluation: groom (once per operator)."""
+        allowedTokens = ["collide", "cutThenCollide"]
+    )
+    float usdGen:cutDepthThreshold = 0.0 (
+        doc = """Closed-collider penetration depth allowed before cutThenCollide shortens the strand. Depth excludes usdGen:offset. Must be finite and nonnegative. Expression evaluation: primitive (once per curve root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:cutBlendDepth = 0.02 (
+        doc = """Positive penetration-depth range over which cutThenCollide smoothly activates remaining-arc removal. Stage units; must be finite and greater than zero. Expression evaluation: primitive (once per curve root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
 }
 
 # ---------------------------------------------------------------------------
@@ -1564,18 +1576,6 @@ class UsdGenCardSource "UsdGenCardSource" (
     int usdGen:cardSource:maxStrands = 2000000 (
         doc = """Upper bound on generated strands; larger libraries are subsampled evenly. Expression evaluation: groom (once per operator)."""
         customData = { dictionary usdGen = { string evaluation = "groom" } }
-    )
-    uniform token usdGen:deepPenetrationMode = "collide" (
-        doc = """Handling for deep closed-collider penetration: "collide" preserves the ordinary solver, while "cutThenCollide" statelessly and smoothly removes remaining source arc beyond a deep contact before collision. Flexible cut-mode collision projects entry and endpoint constraints from current geometry; stiff resolution retains its established strategy. Source length recovers when penetration clears. Below the threshold no pre-cut is applied; flexible collision may still change segment lengths. Expression evaluation: groom (once per operator)."""
-        allowedTokens = ["collide", "cutThenCollide"]
-    )
-    float usdGen:cutDepthThreshold = 0.0 (
-        doc = """Closed-collider penetration depth allowed before cutThenCollide shortens the strand. Depth excludes usdGen:offset. Must be finite and nonnegative. Expression evaluation: primitive (once per curve root)."""
-        customData = { dictionary usdGen = { string evaluation = "primitive" } }
-    )
-    float usdGen:cutBlendDepth = 0.02 (
-        doc = """Positive penetration-depth range over which cutThenCollide smoothly activates remaining-arc removal. Stage units; must be finite and greater than zero. Expression evaluation: primitive (once per curve root)."""
-        customData = { dictionary usdGen = { string evaluation = "primitive" } }
     )
 }
 
