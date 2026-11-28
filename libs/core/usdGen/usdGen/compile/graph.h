@@ -217,14 +217,19 @@ public:
     /// bits to every strict descendant (03 §5.2 hop 3).
     void MarkNode(NodeId id, uint32_t bits);
     /// Re-partition every node's chunks + the group set after a topology
-    /// change, through the output layout's partition and groups hooks. A
+    /// change, through 'layout''s partition and groups hooks: the layout of
+    /// the set whose elements are partitioned (null or hookless: the last one
+    /// given, initially the default primitive's). A
     /// node's sub-item layout comes from its effective set when known (a
     /// generator upstream of an item-count-changing node keeps its own stride);
     /// `fallbackStride` items per element stand in for a set not populated
     /// yet. Returns true when the layout (element count, chunk count or any
     /// node's chunk spans) changed; unchanged nodes keep their chunk and
     /// dirty bytes.
-    bool Repartition(uint32_t elements, uint32_t fallbackStride);
+    bool Repartition(uint32_t elements, uint32_t fallbackStride,
+                     UsdGenElementLayout const *layout = nullptr);
+    /// The layout whose hooks the partition runs.
+    UsdGenElementLayout const &PartitionLayout() const;
 private:
     void _PropagateDescendantBits(uint32_t bits, std::vector<bool> const &descendants);
 
@@ -260,6 +265,7 @@ private:
     int _tileTarget = kUsdGenTileTargetDefault;
     int _chunksPerTile = 1;
     uint32_t _partitionElements = 0;   // elements of the last partition (0 == unpartitioned)
+    UsdGenElementLayout const *_partitionLayout = nullptr;   // null: the default primitive's
     // Fallback lifetime belongs to the graph, not process static teardown.
     // Made on first use; Output exposes it only as const.
     mutable UsdGenRef<const UsdGenElementSet> _emptyOutput;

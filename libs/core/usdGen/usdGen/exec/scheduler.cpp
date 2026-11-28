@@ -1273,7 +1273,7 @@ UsdGenRunResult UsdGenScheduler::_Run(
                 UsdGenElementSet const &out = graph.NodeOutput(node.id);
                 int const total = static_cast<int>(out.Count(1));
                 int const cvp = int(out.Count(2) / std::max<uint32_t>(1, out.Count(1)));
-                if (graph.Repartition(uint32_t(total), uint32_t(cvp)))
+                if (graph.Repartition(uint32_t(total), uint32_t(cvp), &out.Channels().Layout()))
                     result.topologyChanged = true;
             } else if (job->reCaptured && node.chunks.empty() && hasUp) {
                 UsdGenCompiledNode const &upN = graph.Node(node.input);
