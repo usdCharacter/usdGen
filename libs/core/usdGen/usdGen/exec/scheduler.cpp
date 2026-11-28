@@ -25,6 +25,7 @@
 #include "usdGen/compile/graph.h"
 #include "usdGen/api/ext/op.h"
 #include "usdGen/api/ext/opRegistry.h"
+#include "usdGen/api/ext/typeRegistry.h"
 #include "usdGen/exec/fastCores.h"
 #include "usdGen/api/types.h"
 #include "usdGen/api/writeSet.h"
@@ -71,6 +72,21 @@ int ResolveThreadLimit(int requested)
 UsdGenElementSet const *OutputOrEmpty(UsdGenGraph const &graph, UsdGenCompiledNode const &node)
 {
     return node.output ? node.output.Get() : &graph.EmptyOutput();
+}
+
+/// A disabled generator's empty layout before it ever ran: its declared
+/// output type's, or the default primitive's for the default and for a type
+/// that converts to it (sets read where the default is expected).
+UsdGenElementLayout const *EmptyGeneratorLayout(UsdGenGraph const &graph, UsdGenOpRecord const &record)
+{
+    UsdGenElementLayout const *const fallback = &graph.EmptyOutput().Channels().Layout();
+    if (record.OutputType().IsEmpty()) return fallback;
+    UsdGenTypeRegistry const &types = UsdGenTypeRegistry::Get();
+    UsdGenTypeId const type = types.Find(record.OutputType());
+    if (type == UsdGenTypeId::Invalid || types.Has(type, kUsdGenTypeConvertsToDefault) ||
+        !types.Def(type).layout)
+        return fallback;
+    return types.Def(type).layout;
 }
 
 /// The emitting op's declared layout for `name`, if it declares one.
@@ -1190,18 +1206,27 @@ UsdGenRunResult UsdGenScheduler::_Run(
         if (!node.enabled) {
             job->reCaptured = false;
             node.captureNeeded = false;
-            if (node.record->Has(kUsdGenOpGenerator) && node.output &&
-                (node.output->Count(1) != 0 || node.output->Count(2) != 0)) {
+            // A rebuilt node has no output yet: it empties too, so the
+            // partition and its consumers follow.
+            if (node.record->Has(kUsdGenOpGenerator) &&
+                (!node.output || node.output->Count(1) != 0 || node.output->Count(2) != 0)) {
                 node.valueVersion = 0;
                 node.topologyVersion = ++node.topologySeq;
-                UsdGenWriteSet ws = UsdGenWriteSet::Derive(
-                    UsdGenRef<const UsdGenElementSet>(&graph.EmptyOutput()), {});
+                // Empty in the generator's own primitive (the graph's empty
+                // set is the default primitive's).
+                UsdGenElementLayout const *const own = node.output
+                    ? &node.output->Channels().Layout() : EmptyGeneratorLayout(graph, *node.record);
+                UsdGenRef<const UsdGenElementSet> const empty =
+                    own == &graph.EmptyOutput().Channels().Layout()
+                        ? UsdGenRef<const UsdGenElementSet>(&graph.EmptyOutput())
+                        : UsdGenElementSet::Empty(*own);
+                UsdGenWriteSet ws = UsdGenWriteSet::Derive(empty, {});
                 ws.Plan({});
                 ws.SetVersionsExact(node.topologyVersion, 0);
                 node.output = std::move(ws).Seal();
                 node.captureOutput.Reset();
                 node.capture.reset();
-                if (graph.Repartition(0, 0)) result.topologyChanged = true;
+                if (graph.Repartition(0, 0, own)) result.topologyChanged = true;
             }
             for (auto const &e : nodeDiag.errors) aggregated.Error(e);
             for (auto const &w : nodeDiag.warnings) aggregated.Warn(w);
