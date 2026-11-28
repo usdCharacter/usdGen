@@ -28,7 +28,7 @@
 #     parent shape bit-exactly when the children are untouched; merge
 #     selected folds siblings; group builds a transient parent and
 #     make-persistent keeps it.
-import ctypes
+import array
 import importlib.util
 import os
 import sys
@@ -60,8 +60,18 @@ def locate(x, z):
     return (ix * 4 + iz, float(z - iz), float(x - ix))
 
 
-def strokeRect(dll, model, corners, snap):
-    """Stroke a closed rectangle; returns (rc, chain, closed)."""
+def succeeds(call, *args):
+    """True when the binding call returns instead of raising."""
+    try:
+        call(*args)
+    except RuntimeError:
+        return False
+    return True
+
+
+def strokeRect(model, corners, snap):
+    """Stroke a closed rectangle; returns (rc, chain, closed), rc 0 when the
+    stroke was accepted."""
     samples = []
     per = 5
     for k in range(len(corners)):
@@ -71,24 +81,19 @@ def strokeRect(dll, model, corners, snap):
             t = float(i) / float(per)
             samples.append((x0 + (x1 - x0) * t, z0 + (z1 - z0) * t))
     samples.append(corners[0])
-    faces = (ctypes.c_int * len(samples))()
-    uvs = (ctypes.c_float * (2 * len(samples)))()
+    faces = array.array("i", [0] * len(samples))
+    uvs = array.array("f", [0.0] * (2 * len(samples)))
     for i, (x, z) in enumerate(samples):
         face, u, v = locate(x, z)
         faces[i] = face
         uvs[2 * i] = u
         uvs[2 * i + 1] = v
-    out = (ctypes.c_int * 4096)()
-    count = ctypes.c_int(0)
-    closed = ctypes.c_int(0)
-    weldStart = ctypes.c_int(0)
-    weldEnd = ctypes.c_int(0)
-    rc = dll.Pomade_GraphStroke(model, faces, uvs, len(samples),
-                               ctypes.c_float(snap), ctypes.c_float(0.05),
-                               out, 4096, ctypes.byref(count),
-                               ctypes.byref(closed), ctypes.byref(weldStart),
-                               ctypes.byref(weldEnd))
-    return (rc, [out[i] for i in range(count.value)], bool(closed.value))
+    try:
+        nodes, closed, _weldStart, _weldEnd = model.GraphStroke(
+            faces, uvs, snap, 0.05)
+    except RuntimeError:
+        return (1, [], False)
+    return (0, [int(n) for n in nodes], bool(closed))
 
 
 def _loadFile(here, name):
@@ -109,7 +114,7 @@ def _arcLength(centers):
     return total
 
 
-def _tubeSections(dll, model, tubeId):
+def _tubeSections(model, tubeId):
     """The complete authored section descriptor for one tube.
 
     Keep this reader in the ABI test instead of extending the public Python
@@ -117,38 +122,18 @@ def _tubeSections(dll, model, tubeId):
     conservative parent support envelope, so the relevant authored change is
     often its UV loops rather than the parent's center cage.
     """
-    entry = dll.Pomade_GetTubeSection
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_float),
-                      ctypes.POINTER(ctypes.c_float), ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_int),
-                      ctypes.POINTER(ctypes.c_float),
-                      ctypes.POINTER(ctypes.c_float)]
-    entry.restype = ctypes.c_int
-    count = int(dll.Pomade_GetTubeSectionCount(model, int(tubeId)))
+    count = int(model.GetTubeSectionCount(int(tubeId)))
     if count < 0:
-        raise RuntimeError("Pomade_GetTubeSectionCount: unknown tube %d"
+        raise RuntimeError("GetTubeSectionCount: unknown tube %d"
                            % int(tubeId))
     sections = []
     for ring in range(count):
-        t = ctypes.c_float(0.0)
-        scale = ctypes.c_float(0.0)
-        twist = ctypes.c_float(0.0)
-        uvCount = ctypes.c_int(0)
-        if entry(model, int(tubeId), ring, ctypes.byref(t), None, 0,
-                 ctypes.byref(uvCount), ctypes.byref(scale),
-                 ctypes.byref(twist)) != 0 or uvCount.value < 3:
-            raise RuntimeError("Pomade_GetTubeSection census failed for "
+        t, uv, scale, twist = model.GetTubeSection(int(tubeId), ring)
+        if uv.shape[0] < 3:
+            raise RuntimeError("GetTubeSection census failed for "
                                "tube %d ring %d" % (int(tubeId), ring))
-        uv = (ctypes.c_float * (2 * uvCount.value))()
-        if entry(model, int(tubeId), ring, ctypes.byref(t), uv,
-                 len(uv), ctypes.byref(uvCount), ctypes.byref(scale),
-                 ctypes.byref(twist)) != 0:
-            raise RuntimeError("Pomade_GetTubeSection read failed for "
-                               "tube %d ring %d" % (int(tubeId), ring))
-        sections.append((float(t.value),
-                         tuple(float(uv[i]) for i in range(2 * uvCount.value)),
-                         float(scale.value), float(twist.value)))
+        sections.append((float(t), tuple(float(x) for x in uv.ravel()),
+                         float(scale), float(twist)))
     return tuple(sections)
 
 
@@ -226,20 +211,25 @@ def run(stage):
     counts = scalp.GetAttribute("faceVertexCounts").Get()
     indices = scalp.GetAttribute("faceVertexIndices").Get()
     flat = [float(c) for p in points for c in (p[0], p[1], p[2])]
-    pts = (ctypes.c_float * len(flat))(*flat)
-    cnt = (ctypes.c_int * len(counts))(*[int(c) for c in counts])
-    idx = (ctypes.c_int * len(indices))(*[int(i) for i in indices])
+    pts = array.array("f", flat)
+    cnt = array.array("i", [int(c) for c in counts])
+    idx = array.array("i", [int(i) for i in indices])
 
-    model = ctypes.c_void_p(None)
-    check(dll.Pomade_Create(ctypes.byref(model)) == 0, "model creates")
-    check(dll.Pomade_BindScalp(model, pts, len(flat), cnt, len(counts),
-                              idx, len(indices)) == 0, "scalp binds")
+    model = None
+    try:
+        model = lib.app.PomadeApi.Create()
+    except RuntimeError:
+        pass
+    check(model is not None, "model creates")
+    if model is None:
+        return 1
+    check(succeeds(model.BindScalp, pts, cnt, idx), "scalp binds")
     rc, _, closed = strokeRect(
-        dll, model, [(0.0, 1.0), (4.0, 1.0), (4.0, 3.0), (0.0, 3.0)], 0.1)
+        model, [(0.0, 1.0), (4.0, 1.0), (4.0, 3.0), (0.0, 3.0)], 0.1)
     check(rc == 0 and closed, "the region stroke closes")
-    check(dll.Pomade_Rasterise(model) == 0, "K3 rasterises")
-    check(dll.Pomade_BuildTubeFromRegion(model, 0, 5, 8, ctypes.c_float(2.0))
-          == 0, "the L1 tube builds")
+    check(succeeds(model.Rasterise), "K3 rasterises")
+    check(succeeds(model.BuildTubeFromRegion, 0, 5, 8, 2.0),
+          "the L1 tube builds")
     tube0 = 0
 
     # L1 -> L2: four children, zero deltas, groom identical at the split.
@@ -255,19 +245,19 @@ def run(stage):
     # Enter L2, edit a child (K7 refreshes the parent bottom-up).
     hier.focusLevel(state, 2)
     parentBefore = hier.tubeCenters(dll, model, tube0)
-    parentSectionsBefore = _tubeSections(dll, model, tube0)
-    siblingSectionsBefore = _tubeSections(dll, model, l2[1])
+    parentSectionsBefore = _tubeSections(model, tube0)
+    siblingSectionsBefore = _tubeSections(model, l2[1])
     hier.moveTubeCenterCV(dll, model, l2[0], 2, 0.2, 0.0, 0.0)
     check(hier.tubeDeltaNorm(dll, model, l2[0]) > 0.0,
           "the L2 edit lands (nonzero deltas)")
     parentAfter = hier.tubeCenters(dll, model, tube0)
-    parentSectionsAfter = _tubeSections(dll, model, tube0)
+    parentSectionsAfter = _tubeSections(model, tube0)
     check(parentAfter != parentBefore or
           parentSectionsAfter != parentSectionsBefore,
           "the child edit refreshes parent holding geometry (K7)")
     check(parentSectionsAfter != parentSectionsBefore,
           "K7 grows the parent section support envelope for the child edit")
-    check(_tubeSections(dll, model, l2[1]) == siblingSectionsBefore,
+    check(_tubeSections(model, l2[1]) == siblingSectionsBefore,
           "K7 keeps an unedited sibling's authored geometry exact")
 
     # L2 -> L3 on the edited child; walk L1 -> L3 and back, editing each.
@@ -347,7 +337,7 @@ def run(stage):
           "make-persistent keeps the on-the-fly parent")
 
     hier.focusLevel(state, 1)
-    dll.Pomade_Destroy(model)
+    model.Destroy()
     print("testPomadeAbiLevels: %d failure(s), %d skip(s)"
           % (failures, skips))
     return 1 if failures else 0
