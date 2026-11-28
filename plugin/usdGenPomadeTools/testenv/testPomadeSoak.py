@@ -16,7 +16,7 @@
 # mid-gesture, so they are timed separately (informational) rather
 # than against the frame budget.
 import argparse
-import ctypes
+import array
 import importlib.util
 import os
 import random
@@ -40,22 +40,8 @@ def _load(name):
 
 
 def _deviceMemUsed():
-    """Device bytes in use, or None when unmeasurable."""
-    for cuda in ("cudart64_12.dll", "cudart64_11.dll"):
-        try:
-            rt = ctypes.CDLL(cuda)
-            break
-        except OSError:
-            rt = None
-    if rt is not None:
-        try:
-            free = ctypes.c_size_t(0)
-            total = ctypes.c_size_t(0)
-            if rt.cudaMemGetInfo(ctypes.byref(free),
-                                 ctypes.byref(total)) == 0:
-                return total.value - free.value
-        except (OSError, AttributeError):
-            pass
+    """Device bytes in use (nvidia-smi, MiB granularity), or None when
+    unmeasurable."""
     try:
         out = subprocess.run(
             ["nvidia-smi", "--query-gpu=memory.used",
@@ -87,9 +73,16 @@ def main():
     lib = pomadeLib.Library()
     dll = lib.dll
 
-    ctx = ctypes.c_void_p(None)
-    assert dll.Pomade_Create(ctypes.byref(ctx)) == 0, "create"
-    assert dll.Pomade_BuildTestTube(ctx, 17, 16, 0.5, 4.0) == 0, "build"
+    def mustOk(what, call, *callArgs):
+        """call(*callArgs); an engine refusal is an AssertionError (a hard
+        failure), not the RuntimeError the loop treats as a rejected edit."""
+        try:
+            return call(*callArgs)
+        except RuntimeError as exc:
+            raise AssertionError("%s: %s" % (what, exc)) from None
+
+    ctx = mustOk("create", lib.app.PomadeApi.Create)
+    mustOk("build", ctx.BuildTestTube, 17, 16, 0.5, 4.0)
     l1 = hier.subdivide(dll, ctx, 0, 5, "kmeans", 7)
     for i, kid in enumerate(l1):
         for seed in (11 + i, 101 + i, 201 + i):
@@ -99,28 +92,16 @@ def main():
             except RuntimeError:
                 continue
     assert hier.tubeCount(dll, ctx) == 36, "reference fanout"
-    assert dll.Pomade_SetFillParams(ctx, ctypes.c_float(150.0), 16, 11,
-                                   ctypes.c_float(0.0), None, 0) == 0
-    assert dll.Pomade_RefillGuides(ctx, ctypes.c_float(0.25)) == 0
+    mustOk("set fill", ctx.SetFillParams, 150.0, 16, 11, 0.0)
+    mustOk("refill", ctx.RefillGuides, 0.25)
 
-    vp = (ctypes.c_float * 16)(1, 0, 0, 0, 0, 1, 0, 0,
-                               0, 0, 1, 0, 0, 0, 0, 1)
-    hit = ctypes.c_int(0)
-    kind = ctypes.c_uint(0)
-    index = ctypes.c_int(0)
-    sub = ctypes.c_int(0)
-    dist = ctypes.c_float(0)
-    depth = ctypes.c_float(0)
+    vp = array.array("f", (1, 0, 0, 0, 0, 1, 0, 0,
+                           0, 0, 1, 0, 0, 0, 0, 1))
 
     def pick():
-        # A miss still returns 0 (*outHit stays 0); nonzero is engine
-        # breakage, surfaced as a hard failure by the loop handler.
-        assert dll.Pomade_Pick(
-            ctx, vp, 400, 400, ctypes.c_float(300.0),
-            ctypes.c_float(200.0), ctypes.c_float(5.0), 31,
-            ctypes.byref(hit), ctypes.byref(kind),
-            ctypes.byref(index), ctypes.byref(sub),
-            ctypes.byref(dist), ctypes.byref(depth)) == 0, "pick rc"
+        # A miss returns None; a raise is engine breakage, surfaced as a
+        # hard failure by the loop handler.
+        mustOk("pick rc", ctx.Pick, vp, 400, 400, 300.0, 200.0, 5.0, 31)
 
     # Deltas alternate sign per site (a drag that keeps coming back,
     # like the TN-1 probe): a random walk would drift a full tube radius
@@ -135,11 +116,12 @@ def main():
         s = 0.02 if flip[site] else -0.02
         return s * rng.uniform(0.5, 1.0)
 
-    dll.Pomade_GetLastError.restype = ctypes.c_char_p
-
-    def lastError():
-        msg = dll.Pomade_GetLastError()
-        return msg.decode("utf-8", "replace") if msg else ""
+    def undoOp():
+        # An empty-stack undo is an artist no-op, not a failure.
+        try:
+            ctx.Undo()
+        except RuntimeError:
+            pass
 
     def topologyCycle():
         # Merge one L1's children away and split them back (exercises
@@ -196,10 +178,7 @@ def main():
     offFanoutDrops = []
 
     def guideCount():
-        got = ctypes.c_int(0)
-        assert dll.Pomade_GetGuideCounts(ctx, ctypes.byref(got),
-                                        None) == 0, "guide counts rc"
-        return got.value
+        return mustOk("guide counts rc", ctx.GetGuideCounts)[0]
 
     def refillProblem(fraction):
         """None, or why the refill that just returned 0 was unhealthy."""
@@ -223,8 +202,7 @@ def main():
         # Refills have no shape-reject mode: any nonzero rc -- or a tube
         # skipped under a zero rc -- is engine breakage, surfaced as a
         # hard failure by the loop handler.
-        assert dll.Pomade_RefillGuides(
-            ctx, ctypes.c_float(0.25)) == 0, "preview refill rc"
+        mustOk("preview refill rc", ctx.RefillGuides, 0.25)
         problem = refillProblem(0.25)
         assert problem is None, problem
 
@@ -235,9 +213,9 @@ def main():
         "sculpt": sculptStroke,
         "pick": pick,
         "preview-refill": previewRefill,
-        # Undo's rc is ignored on purpose: an empty-stack undo is an
+        # Undo's refusal is ignored on purpose: an empty-stack undo is an
         # artist no-op, not a failure.
-        "undo": lambda: dll.Pomade_Undo(ctx, None),
+        "undo": undoOp,
         "topology": topologyCycle,
     }
     # Warm up every op (allocates the high-water device caches) before
@@ -249,8 +227,8 @@ def main():
         except RuntimeError:
             # Same artist handling as the loop: a rejected warmup edit
             # rewinds past the edit that led here.
-            if dll.Pomade_GetUndoDepth(ctx) > 0:
-                assert dll.Pomade_Undo(ctx, None) == 0, "warmup reject undo"
+            if ctx.GetUndoDepth() > 0:
+                mustOk("warmup reject undo", ctx.Undo)
     # Warmup ends with an undo (past the topology resubdivide): repair
     # any childless L1 so the loop starts at full fanout, then PROVE it:
     # a soak that starts degraded proves nothing, so fail fast instead.
@@ -269,8 +247,7 @@ def main():
     # The guide-count floors, at full fanout (release first so the loop
     # starts from a preview set like the warmup left it).
     for fraction in (1.0, 0.25):
-        assert dll.Pomade_RefillGuides(
-            ctx, ctypes.c_float(fraction)) == 0, "baseline refill rc"
+        mustOk("baseline refill rc", ctx.RefillGuides, fraction)
         problem = refillProblem(fraction)
         assert problem is None, problem
         guideFloor[fraction] = guideCount()
@@ -313,12 +290,10 @@ def main():
             overEvents.append((time.time(), name, wallMs, extra))
         if wallMs > worst.get(name, 0.0):
             worst[name] = wallMs
-            reason = dll.Pomade_GetDeviceFallbackReason(ctx)
+            reason = ctx.GetDeviceFallbackReason()
             worstCtx[name] = (wallMs, time.time(), it, extra,
                               hier.tubeCount(dll, ctx),
-                              dll.Pomade_GetUndoDepth(ctx),
-                              reason.decode("utf-8", "replace")
-                              if reason else "")
+                              ctx.GetUndoDepth(), reason)
     mem0 = _deviceMemUsed()
     start = time.perf_counter()
     it = 0
@@ -329,10 +304,10 @@ def main():
         # here would discard the whole run's evidence for one bad op).
         if it % 200 == 0:
             t0 = time.perf_counter()
-            rc = dll.Pomade_RefillGuides(ctx, ctypes.c_float(1.0))
-            if rc != 0:
-                failures.append("full-refill: HARD rc=%d [%s]"
-                                % (rc, lastError()))
+            try:
+                ctx.RefillGuides(1.0)
+            except RuntimeError as exc:
+                failures.append("full-refill: HARD %s" % exc)
                 continue
             fullRefills.append((time.perf_counter() - t0) * 1000.0)
             problem = refillProblem(1.0)
@@ -346,12 +321,11 @@ def main():
         except RuntimeError as exc:
             # Engine rejection (see _check): undo-to-recover, artist cost
             # folded into this op's frame time.
-            undoDepth = dll.Pomade_GetUndoDepth(ctx)
+            undoDepth = ctx.GetUndoDepth()
             if undoDepth <= 0:
-                failures.append("%s: %s [%s] (no undo to recover)"
-                                % (name, exc, lastError()))
+                failures.append("%s: %s (no undo to recover)" % (name, exc))
                 continue
-            assert dll.Pomade_Undo(ctx, None) == 0, "reject recovery undo"
+            mustOk("reject recovery undo", ctx.Undo)
             wallMs = (time.perf_counter() - t0) * 1000.0
             rejects[name] += 1
             noteSample(name, wallMs, it, "reject")
@@ -361,7 +335,7 @@ def main():
                 break
             continue
         except Exception as exc:  # noqa: BLE001 - hard failure, still runs on
-            failures.append("%s: HARD %r [%s]" % (name, exc, lastError()))
+            failures.append("%s: HARD %r" % (name, exc))
             continue
         wallMs = (time.perf_counter() - t0) * 1000.0
         counts[name] += 1
@@ -373,7 +347,7 @@ def main():
     elapsed = time.perf_counter() - start
     if replayUntil:
         print("replay: stopped at it=%d tubes=%d undoDepth=%d" % (
-            it, hier.tubeCount(dll, ctx), dll.Pomade_GetUndoDepth(ctx)))
+            it, hier.tubeCount(dll, ctx), ctx.GetUndoDepth()))
         for kid in l1:
             print("replay:   l1 %d children: %s"
                   % (kid, hier.tubeChildren(dll, ctx, kid)))
@@ -388,7 +362,7 @@ def main():
             except RuntimeError as exc:
                 print("replay: %-9s reject %.3f ms (%s)"
                       % (probe, (time.perf_counter() - t0) * 1000.0, exc))
-        dll.Pomade_Destroy(ctx)
+        ctx.Destroy()
         return 0
     mem1 = _deviceMemUsed()
 

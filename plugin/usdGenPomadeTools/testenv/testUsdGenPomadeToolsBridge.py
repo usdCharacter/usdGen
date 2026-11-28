@@ -10,7 +10,6 @@
 # under CTest (USDGENPOMADE_DLL set) but a skip for direct runs without
 # them. Modules load by file path so the package __init__ (which
 # imports pxr.Usdviewq) is never executed.
-import ctypes
 import importlib.util
 import math
 import os
@@ -245,14 +244,21 @@ def _partB(bridge, pomadeLib):
     if missing:
         return
 
-    ctx = ctypes.c_void_p(None)
-    check(lib.dll.Pomade_Create(ctypes.byref(ctx)) == 0 and ctx.value,
-          "Pomade_Create hands out a model")
-    if not ctx.value:
+    ctx = None
+    try:
+        ctx = lib.app.PomadeApi.Create()
+    except RuntimeError:
+        pass
+    check(ctx is not None, "PomadeApi.Create hands out a model")
+    if ctx is None:
         return
     try:
-        check(lib.dll.Pomade_BuildTestTube(ctx, 9, 8, 0.5, 4.0) == 0,
-              "the 9-ring test tube builds")
+        try:
+            ctx.BuildTestTube(9, 8, 0.5, 4.0)
+            built = True
+        except RuntimeError:
+            built = False
+        check(built, "the 9-ring test tube builds")
         check(bridge.readTubeIds(dll, ctx) == [0],
               "a fresh model holds only tube 0")
         centers = bridge.tubeCenters(dll, ctx, 0)
@@ -327,7 +333,8 @@ def _partB(bridge, pomadeLib):
                     lambda: bridge.importLockedTube(dll, ctx, 0, centers, []),
                     "importing without sections raises")
     finally:
-        check(lib.dll.Pomade_Destroy(ctx) == 0, "Pomade_Destroy releases it")
+        ctx.Destroy()
+        check(not ctx.alive, "Destroy releases the model")
 
 
 def _partAImportValidation(bridge):

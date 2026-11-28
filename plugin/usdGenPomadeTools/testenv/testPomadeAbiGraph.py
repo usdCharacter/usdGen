@@ -22,7 +22,7 @@
 #   * removing the one duplicate edge leaves two regions sharing exactly one
 #     boundary (watertight: every edge appears in a region loop);
 #   * rasterise claims 4 + 4 faces with 8 uncovered and none intersected.
-import ctypes
+import array
 import os
 import sys
 
@@ -46,8 +46,18 @@ def locate(x, z):
     return (ix * 4 + iz, float(z - iz), float(x - ix))
 
 
-def strokeRect(dll, model, corners, snap):
-    """Stroke a closed rectangle; returns (nodeIds, closed, weldStart, ...)."""
+def succeeds(call, *args):
+    """True when the binding call returns instead of raising."""
+    try:
+        call(*args)
+    except RuntimeError:
+        return False
+    return True
+
+
+def strokeRect(model, corners, snap):
+    """Stroke a closed rectangle; returns (rc, nodeIds, closed, weldStart,
+    weldEnd), rc 0 when the stroke was accepted."""
     samples = []
     per = 5
     for k in range(len(corners)):
@@ -57,52 +67,35 @@ def strokeRect(dll, model, corners, snap):
             t = float(i) / float(per)
             samples.append((x0 + (x1 - x0) * t, z0 + (z1 - z0) * t))
     samples.append(corners[0])
-    faces = (ctypes.c_int * len(samples))()
-    uvs = (ctypes.c_float * (2 * len(samples)))()
+    faces = array.array("i", [0] * len(samples))
+    uvs = array.array("f", [0.0] * (2 * len(samples)))
     for i, (x, z) in enumerate(samples):
         face, u, v = locate(x, z)
         faces[i] = face
         uvs[2 * i] = u
         uvs[2 * i + 1] = v
-    out = (ctypes.c_int * 4096)()
-    count = ctypes.c_int(0)
-    closed = ctypes.c_int(0)
-    weldStart = ctypes.c_int(0)
-    weldEnd = ctypes.c_int(0)
-    rc = dll.Pomade_GraphStroke(model, faces, uvs, len(samples),
-                               ctypes.c_float(snap), ctypes.c_float(0.05),
-                               out, 4096, ctypes.byref(count),
-                               ctypes.byref(closed), ctypes.byref(weldStart),
-                               ctypes.byref(weldEnd))
-    return (rc, [out[i] for i in range(count.value)], bool(closed.value),
-            bool(weldStart.value), bool(weldEnd.value))
+    try:
+        nodes, closed, weldStart, weldEnd = model.GraphStroke(
+            faces, uvs, snap, 0.05)
+    except RuntimeError:
+        return (1, [], False, False, False)
+    return (0, [int(n) for n in nodes], bool(closed), bool(weldStart),
+            bool(weldEnd))
 
 
-def readLoops(dll, model):
-    rc = ctypes.c_int(0)
-    ic = ctypes.c_int(0)
-    dll.Pomade_ReadRegionLoops(model, None, 0, None, 0, ctypes.byref(rc),
-                              ctypes.byref(ic))
-    counts = (ctypes.c_int * max(rc.value, 1))()
-    indices = (ctypes.c_int * max(ic.value, 1))()
-    dll.Pomade_ReadRegionLoops(model, counts, max(rc.value, 1), indices,
-                              max(ic.value, 1), ctypes.byref(rc),
-                              ctypes.byref(ic))
+def readLoops(model):
+    counts, indices = model.ReadRegionLoops()
     loops = []
     o = 0
-    for r in range(rc.value):
-        loops.append([indices[o + k] for k in range(counts[r])])
-        o += counts[r]
+    for r in range(len(counts)):
+        loops.append([int(indices[o + k]) for k in range(int(counts[r]))])
+        o += int(counts[r])
     return loops
 
 
-def readEdges(dll, model):
-    count = ctypes.c_int(0)
-    dll.Pomade_ReadGraphEdges(model, None, 0, ctypes.byref(count))
-    pairs = (ctypes.c_int * max(2 * count.value, 2))()
-    dll.Pomade_ReadGraphEdges(model, pairs, max(count.value, 1),
-                             ctypes.byref(count))
-    return [(pairs[2 * i], pairs[2 * i + 1]) for i in range(count.value)]
+def readEdges(model):
+    pairs = model.ReadGraphEdges()
+    return [(int(a), int(b)) for a, b in pairs]
 
 
 def run(stage):
@@ -126,7 +119,6 @@ def run(stage):
     except OSError as exc:
         print("FAIL: %s" % exc)
         return 1
-    dll = lib.dll
 
     scalp = stage.GetPrimAtPath("/Scalp")
     check(scalp, "the stage carries /Scalp")
@@ -136,45 +128,46 @@ def run(stage):
     counts = scalp.GetAttribute("faceVertexCounts").Get()
     indices = scalp.GetAttribute("faceVertexIndices").Get()
     flat = [float(c) for p in points for c in (p[0], p[1], p[2])]
-    pts = (ctypes.c_float * len(flat))(*flat)
-    cnt = (ctypes.c_int * len(counts))(*[int(c) for c in counts])
-    idx = (ctypes.c_int * len(indices))(*[int(i) for i in indices])
+    pts = array.array("f", flat)
+    cnt = array.array("i", [int(c) for c in counts])
+    idx = array.array("i", [int(i) for i in indices])
 
-    model = ctypes.c_void_p(None)
-    check(dll.Pomade_Create(ctypes.byref(model)) == 0, "model creates")
-    check(dll.Pomade_BindScalp(model, pts, len(flat), cnt, len(counts),
-                              idx, len(indices)) == 0, "scalp binds")
-    dll.Pomade_SetSnapRadius(model, ctypes.c_float(0.1))
+    model = None
+    try:
+        model = lib.app.PomadeApi.Create()
+    except RuntimeError:
+        pass
+    check(model is not None, "model creates")
+    if model is None:
+        return 1
+    check(succeeds(model.BindScalp, pts, cnt, idx), "scalp binds")
+    model.SetSnapRadius(0.1)
 
     # Stroke A: x in [0, 2], z in [1, 3].
     rc, chainA, closedA, _, _ = strokeRect(
-        dll, model, [(0.0, 1.0), (2.0, 1.0), (2.0, 3.0), (0.0, 3.0)], 0.1)
+        model, [(0.0, 1.0), (2.0, 1.0), (2.0, 3.0), (0.0, 3.0)], 0.1)
     check(rc == 0 and closedA, "stroke A closes into a region")
-    loops = readLoops(dll, model)
+    loops = readLoops(model)
     check(len(loops) == 1 and len(loops[0]) == 4,
           "one 4-node region after stroke A (got %r)" % (loops,))
 
     # Stroke B: x in [2, 4], z in [1, 3]; both ends weld to A's corners.
     rc, chainB, closedB, weldStart, weldEnd = strokeRect(
-        dll, model, [(2.0, 1.0), (4.0, 1.0), (4.0, 3.0), (2.0, 3.0)], 0.1)
+        model, [(2.0, 1.0), (4.0, 1.0), (4.0, 3.0), (2.0, 3.0)], 0.1)
     check(rc == 0 and closedB, "stroke B closes")
     check(weldStart and weldEnd, "stroke B welds both ends to A")
-    loops = readLoops(dll, model)
+    loops = readLoops(model)
     check(len(loops) == 2, "two regions after stroke B (got %d)"
           % len(loops))
 
     # B's closing edge would duplicate A's shared side, so Connect refuses
     # it (already connected) and B's loop closes over A's edge instead: 4 +
     # 3 edges, one of them shared. That refusal is the watertight weld.
-    nodes = ctypes.c_int(0)
-    edges = ctypes.c_int(0)
-    regions = ctypes.c_int(0)
-    dll.Pomade_GetGraphCounts(model, ctypes.byref(nodes), ctypes.byref(edges),
-                             ctypes.byref(regions))
-    check(nodes.value == 6 and edges.value == 7 and regions.value == 2,
+    nodes, edges, regions = model.GetGraphCounts()
+    check(nodes == 6 and edges == 7 and regions == 2,
           "6 nodes, 7 edges, 2 regions (got %d/%d/%d)"
-          % (nodes.value, edges.value, regions.value))
-    loops = readLoops(dll, model)
+          % (nodes, edges, regions))
+    loops = readLoops(model)
     shared = set(loops[0]) & set(loops[1]) if len(loops) == 2 else set()
     check(len(loops) == 2 and len(shared) == 2,
           "the regions share exactly their boundary nodes (shared %r)"
@@ -185,24 +178,19 @@ def run(stage):
         for k in range(len(loop)):
             a, b = loop[k], loop[(k + 1) % len(loop)]
             loopPairs.add((min(a, b), max(a, b)))
-    pairs = readEdges(dll, model)
+    pairs = readEdges(model)
     orphans = [pr for pr in pairs
                if (min(pr[0], pr[1]), max(pr[0], pr[1])) not in loopPairs]
     check(len(pairs) == 7 and len(orphans) == 0,
           "every edge bounds a region (watertight)")
 
-    check(dll.Pomade_Rasterise(model) == 0, "K3 rasterises")
-    regions = ctypes.c_int(0)
-    uncovered = ctypes.c_int(0)
-    intersected = ctypes.c_int(0)
-    dll.Pomade_GetRegionStats(model, ctypes.byref(regions),
-                             ctypes.byref(uncovered), ctypes.byref(intersected))
-    check(regions.value == 2, "two regions rasterised")
-    check(uncovered.value == 8, "8 faces uncovered (got %d)"
-          % uncovered.value)
-    check(intersected.value == 0, "no root intersections")
+    check(succeeds(model.Rasterise), "K3 rasterises")
+    regions, uncovered, intersected = model.GetRegionStats()
+    check(regions == 2, "two regions rasterised")
+    check(uncovered == 8, "8 faces uncovered (got %d)" % uncovered)
+    check(intersected == 0, "no root intersections")
 
-    dll.Pomade_Destroy(model)
+    model.Destroy()
     print("testPomadeAbiGraph: %d failure(s)" % failures)
     return 1 if failures else 0
 

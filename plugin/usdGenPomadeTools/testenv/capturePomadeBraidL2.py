@@ -20,7 +20,7 @@
 # the clump colour, and the scalp painted in the colour of the tube
 # rooted in it -- everything at the pixel sizes the display scale
 # converts, so the dots stay dots however far the camera sits.
-import ctypes
+import array as _array
 import os
 import sys
 
@@ -74,19 +74,21 @@ def modelBounds(session):
     UsdGeomBBoxCache can see them and the camera has to ask the model.
     """
     from usdGenPomadeTools import pomadeBridge, pomadeLib
-    dll = session.dll
-    ids = pomadeBridge.readTubeIds(dll, session.model)
+    model = session.model
+    ids = pomadeBridge.readTubeIds(session.dll, model)
     if not ids:
         return None
-    array = (ctypes.c_int * len(ids))(*[int(i) for i in ids])
-    if dll.Pomade_SelectSet(session.model, pomadeLib.POMADE_PICK_TUBE_VERT,
-                           array, None, None, len(ids)) != 0:
+    try:
+        model.SelectSet(pomadeLib.POMADE_PICK_TUBE_VERT,
+                        _array.array("i", [int(i) for i in ids]))
+    except RuntimeError:
         return None
-    lo = (ctypes.c_float * 3)()
-    hi = (ctypes.c_float * 3)()
-    status = dll.Pomade_GetSelectionBounds(session.model, lo, hi)
-    dll.Pomade_SelectClear(session.model, 0)
-    if status != 0:
+    try:
+        lo, hi = model.GetSelectionBounds()
+    except RuntimeError:
+        lo = hi = None
+    model.SelectClear(0)
+    if lo is None:
         return None
     return ((float(lo[0]), float(lo[1]), float(lo[2])),
             (float(hi[0]), float(hi[1]), float(hi[2])))
@@ -206,7 +208,6 @@ def run(appController):
     # an artist sees and not a hand-built state: setting levels directly
     # here is exactly how a screenshot drifts away from the product, and
     # it also leaves the outgoing mode's gizmo standing in the frame.
-    dll = session.dll
     mode = os.environ.get("POMADE_SHOT_MODE", "hierarchy")
     subMode = os.environ.get("POMADE_SHOT_SUBMODE", "")
     if viewport is None:
@@ -223,24 +224,29 @@ def run(appController):
     if os.environ.get("POMADE_SHOT_SELECT", "") == "1":
         # One L2 child selected, so the shot shows the white control
         # curve and CV dots the section 2.4a selection row asks for.
-        ids = (ctypes.c_int * 1)(1)
-        subIds = (ctypes.c_int * 1)(-1)
-        if dll.Pomade_SelectSet(session.model, 1, ids, subIds, None, 1) != 0:
-            info("select: %s" % session.lastError())
+        try:
+            session.model.SelectSet(1, _array.array("i", [1]),
+                                    _array.array("i", [-1]))
+        except RuntimeError as exc:
+            info("select: %s" % exc)
         else:
             info("selected tube 1: %d item(s)" % session.selectionCount(1))
     # Hydrate rebuilds the tube hierarchy but not the K9/K10 guide
     # PREVIEW -- that is Fill mode's output and lives only in the live
     # model. The shot is of the tool in use, and section 2.4a's guide row
     # is about the preview, so it is filled here at full density.
-    if dll.Pomade_RefillGuides(session.model, ctypes.c_float(1.0)) != 0:
-        info("guide refill: %s" % session.lastError())
+    try:
+        session.model.RefillGuides(1.0)
+    except RuntimeError as exc:
+        info("guide refill: %s" % exc)
     # Hydrate restores the scalp graph but not the rasterised region map
     # (K3 output, live state). Without it every face reads "uncovered" and
     # the scalp paints dark red instead of the clump colours section 2.4a
     # is about.
-    if dll.Pomade_Rasterise(session.model) != 0:
-        info("rasterise: %s" % session.lastError())
+    try:
+        session.model.Rasterise()
+    except RuntimeError as exc:
+        info("rasterise: %s" % exc)
     session.publishAll()
 
     box = unionBoxes((stageBounds(stage), modelBounds(session)))
@@ -263,20 +269,18 @@ def run(appController):
         if not session.hasPendingWork():
             break
         wait(25)
-    guides = ctypes.c_int(0)
-    dll.Pomade_GetGuideCounts(session.model, ctypes.byref(guides), None)
+    guides, _cvs = session.model.GetGuideCounts()
     info("tubes %d, guides %d, display scale %.6f"
-         % (int(dll.Pomade_GetTubeCount(session.model)), guides.value,
+         % (int(session.model.GetTubeCount()), guides,
             session.displayScale()))
 
     # No manipulator in this shot: it is about the level look, and a
     # gizmo left standing by the mode the workspace opened in is not part
     # of it.
-    zero3 = (ctypes.c_float * 3)(0.0, 0.0, 0.0)
-    zero9 = (ctypes.c_float * 9)(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
-    dll.Pomade_SetGizmo(session.model, 0, zero3, zero9,
-                       ctypes.c_float(1.0), -1)
-    dll.Pomade_SetBrushRing(session.model, zero3, zero3, ctypes.c_float(0.0))
+    zero3 = (0.0, 0.0, 0.0)
+    zero9 = _array.array("f", (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0))
+    session.model.SetGizmo(0, zero3, zero9, 1.0, -1)
+    session.model.SetBrushRing(zero3, zero3, 0.0)
     session.publishAll()
 
     # usdview draws unconditional RGB origin axes after every frame

@@ -20,7 +20,6 @@
 #     any zoom;
 #   * the plan/18 section 3.4 key table answers what the table says,
 #     including the rows that must NOT be claimed (Alt, F, typing).
-import ctypes
 import math
 import os
 import sys
@@ -43,7 +42,7 @@ def near(a, b, eps=1e-4):
 
 
 def _deref(ref):
-    """The object behind a ctypes.byref() the fake DLL was handed."""
+    """The object behind a byref() the fake DLL was handed."""
     return getattr(ref, "_obj", ref)
 
 

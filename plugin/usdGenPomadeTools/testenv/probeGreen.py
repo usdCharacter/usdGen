@@ -1,7 +1,7 @@
 # One-off diagnostic: which published prim draws the pure-green sliver?
 # Runs under testusdview like capturePomadeBraidL2.py and samples the frame
 # after hiding one family at a time.
-import ctypes
+import array
 import os
 import sys
 
@@ -63,13 +63,13 @@ def run(appController):
         return 1
     if container.workspace is not None:
         container.workspace.hide()
-    dll = session.dll
+    model = session.model
     viewport.setMode("hierarchy")
     state = container.pomadeState
     while state.activeLevel < FOCUS_LEVEL:
         viewport.enterLevel()
-    dll.Pomade_RefillGuides(session.model, ctypes.c_float(1.0))
-    dll.Pomade_Rasterise(session.model)
+    model.RefillGuides(1.0)
+    model.Rasterise()
     session.publishAll()
 
     box = cap.unionBoxes((cap.stageBounds(stage), cap.modelBounds(session)))
@@ -113,48 +113,45 @@ def run(appController):
     # One level at a time.
     for hide in (1, 2, 3):
         for lvl in (1, 2, 3):
-            dll.Pomade_SetLevelDisplay(session.model, lvl,
-                                      0 if lvl == hide else 1, 1)
+            model.SetLevelDisplay(lvl, 0 if lvl == hide else 1, 1)
         session.publishAll()
         green("level %d hidden" % hide)
     for lvl in (1, 2, 3):
-        dll.Pomade_SetLevelDisplay(session.model, lvl, 0, 1)
+        model.SetLevelDisplay(lvl, 0, 1)
     session.publishAll()
     green("every level hidden")
     for lvl in (1, 2, 3):
-        dll.Pomade_SetLevelDisplay(session.model, lvl, 1, 1)
+        model.SetLevelDisplay(lvl, 1, 1)
     session.publishAll()
 
     # Centers-only on one level at a time (mesh, rings and guides off).
     for keep in (1, 2, 3):
         for lvl in (1, 2, 3):
-            dll.Pomade_SetLevelDrawMode(session.model, lvl,
-                                       1 if lvl == keep else 0, 1, 1)
+            model.SetLevelDrawMode(lvl, 1 if lvl == keep else 0, 1, 1)
         session.publishAll()
         green("only level %d, centers-only" % keep)
     for lvl in (1, 2, 3):
-        dll.Pomade_SetLevelDrawMode(session.model, lvl, 1, 1, 0)
+        model.SetLevelDrawMode(lvl, 1, 1, 0)
     session.publishAll()
 
     # Graph overlay and the two manipulators.
-    zero3 = (ctypes.c_float * 3)(0.0, 0.0, 0.0)
-    zero9 = (ctypes.c_float * 9)(1, 0, 0, 0, 1, 0, 0, 0, 1)
-    dll.Pomade_SetGizmo(session.model, 0, zero3, zero9, ctypes.c_float(1.0), -1)
-    dll.Pomade_SetBrushRing(session.model, zero3, zero3, ctypes.c_float(0.0))
+    zero3 = (0.0, 0.0, 0.0)
+    zero9 = array.array("f", (1, 0, 0, 0, 1, 0, 0, 0, 1))
+    model.SetGizmo(0, zero3, zero9, 1.0, -1)
+    model.SetBrushRing(zero3, zero3, 0.0)
     session.publishAll()
     green("gizmo + brush ring cleared")
 
     # Rings on every tube, then off.
-    dll.Pomade_SetRingDisplay(session.model, 2)
+    model.SetRingDisplay(2)
     session.publishAll()
     green("rings on every tube")
-    dll.Pomade_SetRingDisplay(session.model, 0)
+    model.SetRingDisplay(0)
     session.publishAll()
     green("rings off")
 
     # Guides on.
-    dll.Pomade_SetDisplayPolicy(session.model, b"fill", b"preview",
-                               FOCUS_LEVEL)
+    model.SetDisplayPolicy("fill", "preview", FOCUS_LEVEL)
     session.publishAll()
     green("fill policy (guides on)")
 

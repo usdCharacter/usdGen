@@ -13,7 +13,6 @@
 # FAIL line in whichever script tripped on it.
 from __future__ import annotations
 
-import ctypes
 
 import pomadeT3
 from pomadeT3 import check, info, wait
@@ -176,11 +175,7 @@ class Groom(object):
     # -- readers -----------------------------------------------------------
 
     def centerCount(self, tubeId):
-        entry = getattr(self.session.dll, "Pomade_GetTubeCenterCount", None)
-        if entry is None:
-            return int(self.session.dll.Pomade_GetCenterCVCount(
-                self.session.model)) if int(tubeId) == 0 else 0
-        return int(entry(self.session.model, int(tubeId)))
+        return int(self.session.model.GetTubeCenterCount(int(tubeId)))
 
     def centers(self, tubeId=0):
         return pomadeT3.tubeCenters(self.session, tubeId)
@@ -223,9 +218,8 @@ class Groom(object):
         return None, None
 
     def l1Tubes(self):
-        ids = (ctypes.c_int * 64)()
-        count = ctypes.c_int(0)
-        if self.session.dll.Pomade_ReadL1TubeIds(
-                self.session.model, ids, 64, ctypes.byref(count)) != 0:
+        try:
+            ids = self.session.model.ReadL1TubeIds()
+        except RuntimeError:
             return []
-        return [int(ids[i]) for i in range(count.value)]
+        return [int(i) for i in ids[:64]]
