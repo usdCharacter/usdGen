@@ -109,6 +109,20 @@ set_tests_properties(testUsdGenEngineBare PROPERTIES
     LABELS "T0;registries"
     ENVIRONMENT_MODIFICATION "USDGEN_EXTENSIONS=unset:")
 
+# Step 14.0: a test-registered one-level primitive as a graph's terminal type
+# (compile, cook, publish, recompile, topology edits, cache, retirement).
+add_executable(testUsdGenNonDefaultTerminal tests/internal/usdGen/testUsdGenNonDefaultTerminal.cpp)
+target_link_libraries(testUsdGenNonDefaultTerminal PRIVATE usdGen)
+add_dependencies(testUsdGenNonDefaultTerminal usdGenSurface usdGenExpr usdGenCurves)
+file(GENERATE OUTPUT "$<TARGET_FILE_DIR:usdGen>/testUsdGenNonDefaultTerminal.extensions.txt"
+    CONTENT "$<TARGET_FILE_NAME:usdGenSurface>\n$<TARGET_FILE_NAME:usdGenExpr>\n$<TARGET_FILE_NAME:usdGenCurves>\n")
+target_compile_definitions(testUsdGenNonDefaultTerminal PRIVATE
+    "USDGEN_TEST_MANIFEST=\"$<TARGET_FILE_DIR:usdGen>/testUsdGenNonDefaultTerminal.extensions.txt\"")
+add_test(NAME testUsdGenNonDefaultTerminal COMMAND testUsdGenNonDefaultTerminal)
+set_tests_properties(testUsdGenNonDefaultTerminal PROPERTIES
+    LABELS "T0;registries"
+    ENVIRONMENT_MODIFICATION "USDGEN_EXTENSIONS=unset:")
+
 # Step 4 gate 4: an exec-phase intern fails the cook (warns with checks off).
 add_executable(testUsdGenTokenChecks tests/internal/usdGen/testUsdGenTokenChecks.cpp)
 target_link_libraries(testUsdGenTokenChecks PRIVATE usdGenTestUtils)
