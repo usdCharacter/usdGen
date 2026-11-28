@@ -26,6 +26,12 @@ import tempfile
 TRIANGLE = ((-0.82, -0.56), (-0.22, -0.56), (-0.52, 0.34))
 
 
+def _tubeParent(model, tubeId):
+    """The owning parent tube id, or None for a root."""
+    parent, childIndex = model.GetTubeParent(int(tubeId))
+    return int(parent) if int(childIndex) >= 0 else None
+
+
 def testenvDir():
     try:
         return os.path.dirname(os.path.abspath(__file__))
@@ -442,7 +448,7 @@ def run(appController):
               "the dock Import opens one dialog and raises no warning (%r)"
               % (box.texts,))
         check(len(added) == 2 and
-              all(pomadeHierarchy.tubeParent(session.dll, session.model, t)
+              all(_tubeParent(session.model, t)
                   == 0 for t in added) and
               all(pomadeBridge.isTubeImported(session.dll, session.model, t)
                   for t in added),

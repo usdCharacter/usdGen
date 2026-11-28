@@ -35,7 +35,6 @@
 #   * before any of that, usdGen > Pomade > Bind selected as scalp with no
 #     dock leaves the controller suspended: a click is still usdview's prim
 #     pick, no region draft starts, tracking and focus stay usdview's.
-import ctypes
 import os
 import sys
 import traceback
@@ -132,7 +131,7 @@ def run(appController):
     path.append(pixel(camera, (RECT[0][0], 0.0, RECT[0][1])))
     mouse.drag(path)
     check(session.graphCounts() == (4, 4, 1) and
-          int(session.dll.Pomade_GetCenterCVCount(session.model)) ==
+          int(session.model.GetCenterCVCount()) ==
           STUB_CVS,
           "a real Graph stroke creates the five-CV root tube (%r)"
           % (session.graphCounts(),))
@@ -269,7 +268,7 @@ def usdSelection(ctx):
 
 def tipHandle(session):
     from usdGenPomadeTools import pomadeBridge
-    count = int(session.dll.Pomade_GetCenterCVCount(session.model))
+    count = int(session.model.GetCenterCVCount())
     return pomadeBridge.tubeCenterHandle(session.dll, session.model, 0,
                                         count - 1)
 

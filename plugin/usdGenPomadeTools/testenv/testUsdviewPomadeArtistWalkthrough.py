@@ -18,7 +18,6 @@
 # through the dock (.usdc suffix, a refused .usda), the warnings row, the
 # dock closed and reopened, and the sync pill. Every line the walkthrough
 # logged as CONFUSING or FAIL is a hard check here.
-import ctypes
 import math
 import os
 import shutil
@@ -52,36 +51,26 @@ def testenvDir():
 # ---------------------------------------------------------------------------
 
 def l1TubeIds(session):
-    got = ctypes.c_int(0)
-    session.dll.Pomade_ReadL1TubeIds(session.model, None, 0, ctypes.byref(got))
-    out = (ctypes.c_int * max(int(got.value), 1))()
-    if session.dll.Pomade_ReadL1TubeIds(session.model, out, len(out),
-                                       ctypes.byref(got)) != 0:
+    try:
+        return [int(i) for i in session.model.ReadL1TubeIds()]
+    except RuntimeError:
         return []
-    return [int(out[i]) for i in range(int(got.value))]
 
 
 def childrenOf(session, tubeId):
-    got = ctypes.c_int(0)
-    out = (ctypes.c_int * 64)()
-    if session.dll.Pomade_GetTubeChildren(session.model, int(tubeId), out, 64,
-                                         ctypes.byref(got)) != 0:
+    try:
+        return [int(i) for i in session.model.GetTubeChildren(int(tubeId))]
+    except RuntimeError:
         return []
-    return [int(out[i]) for i in range(int(got.value))]
 
 
 def hoverOf(session):
     """The model's hover record, set only by a real hover event."""
-    kind = ctypes.c_uint(0)
-    ident = ctypes.c_int(-1)
-    sub = ctypes.c_int(-1)
-    subsub = ctypes.c_int(-1)
-    if session.dll.Pomade_GetHover(session.model, ctypes.byref(kind),
-                                  ctypes.byref(ident), ctypes.byref(sub),
-                                  ctypes.byref(subsub)) != 0:
+    try:
+        kind, ident, sub, subsub = session.model.GetHover()
+    except RuntimeError:
         return None
-    return (int(kind.value), int(ident.value), int(sub.value),
-            int(subsub.value))
+    return (int(kind), int(ident), int(sub), int(subsub))
 
 
 def dist(a, b):
@@ -1035,7 +1024,7 @@ def run(appController):
     captureUi(appController, "pomade-10-build-output")
 
     def modelAmplified():
-        return bool(session.dll.Pomade_GetAmplifiedHair(session.model))
+        return bool(session.model.GetAmplifiedHair())
 
     check(amplified.isChecked() and modelAmplified(),
           "Build turned Show amplified hair on, in the dock and the model")

@@ -37,7 +37,6 @@
 # The camera looks straight DOWN the tube: the tube has no end cap, so the
 # center CVs are visible through the open end and a probe on the axis
 # reads the CV dot rather than the tube wall.
-import ctypes
 import math
 import os
 import sys
@@ -365,22 +364,24 @@ def whiteFraction(view, camera, point, halfPx=6):
 
 def centerCV(session, cv):
     """The authored center cage, retained for geometry assertions."""
-    out = (ctypes.c_float * 3)()
-    if session.dll.Pomade_GetCenterCV(session.model, int(cv), out) != 0:
+    try:
+        out = session.model.GetCenterCV(int(cv))
+    except RuntimeError:
         return None
     return (float(out[0]), float(out[1]), float(out[2]))
 
 
 def centerHandle(session, cv):
     """The centered core point published and picked for one root CV."""
-    out = (ctypes.c_float * 3)()
-    if session.dll.Pomade_GetTubeCenterHandle(session.model, 0, int(cv), out) != 0:
+    try:
+        out = session.model.GetTubeCenterHandle(0, int(cv))
+    except RuntimeError:
         return None
     return (float(out[0]), float(out[1]), float(out[2]))
 
 
 def centers(session):
-    count = int(session.dll.Pomade_GetCenterCVCount(session.model))
+    count = int(session.model.GetCenterCVCount())
     return [centerCV(session, cv) for cv in range(max(count, 0))]
 
 
@@ -391,27 +392,22 @@ def sectionCV(session, tubeId, ring, slot):
                                       ring)
     if slot < 0 or slot >= len(section[1]):
         return None
-    entry = session.dll.Pomade_GetTubeSectionFrame
-    cfloat3 = ctypes.POINTER(ctypes.c_float)
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, cfloat3,
-                      cfloat3, cfloat3, cfloat3]
-    entry.restype = ctypes.c_int
-    origin = (ctypes.c_float * 3)()
-    frame = (ctypes.c_float * 9)()
-    scale = ctypes.c_float(1.0)
-    twist = ctypes.c_float(0.0)
-    if entry(session.model, int(tubeId), int(ring), origin, frame,
-             ctypes.byref(scale), ctypes.byref(twist)) != 0:
+    try:
+        origin, frame, scale, twist = session.model.GetTubeSectionFrame(
+            int(tubeId), int(ring))
+    except RuntimeError:
         return None
-    ct, st = math.cos(twist.value), math.sin(twist.value)
+    origin = [float(v) for v in origin]
+    frame = [float(v) for v in frame.reshape(-1)]
+    ct, st = math.cos(twist), math.sin(twist)
     u, v = section[1][slot]
-    u, v = u * scale.value, v * scale.value
+    u, v = u * scale, v * scale
     u, v = u * ct - v * st, u * st + v * ct
     # Pomade_GetTubeSectionFrame returns the ring centroid as origin.  Center
     # the transformed authored UVs before applying that frame.
     placed = []
     for rawU, rawV in section[1]:
-        rawU, rawV = rawU * scale.value, rawV * scale.value
+        rawU, rawV = rawU * scale, rawV * scale
         placed.append((rawU * ct - rawV * st,
                        rawU * st + rawV * ct))
     meanU = sum(pair[0] for pair in placed) / len(placed)
@@ -421,29 +417,26 @@ def sectionCV(session, tubeId, ring, slot):
 
 
 def guideCount(session):
-    guides = ctypes.c_int(0)
-    session.dll.Pomade_GetGuideCounts(session.model, ctypes.byref(guides),
-                                     None)
-    return int(guides.value)
+    try:
+        guides, _cv = session.model.GetGuideCounts()
+    except RuntimeError:
+        return 0
+    return int(guides)
 
 
 def guidePreview(session):
     """Immutable guide points, for observing a real section edit's refill."""
-    guides = ctypes.c_int(0)
-    cvs = ctypes.c_int(0)
-    if session.dll.Pomade_GetGuideCounts(session.model, ctypes.byref(guides),
-                                        ctypes.byref(cvs)) != 0:
+    try:
+        guides, cvs = session.model.GetGuideCounts()
+    except RuntimeError:
         return ()
-    if guides.value <= 0 or cvs.value <= 0:
+    if guides <= 0 or cvs <= 0:
         return ()
-    xyz = (ctypes.c_float * (3 * guides.value * cvs.value))()
-    counts = (ctypes.c_int * guides.value)()
-    got = ctypes.c_int(0)
-    if session.dll.Pomade_ReadGuidePreview(
-            session.model, xyz, len(xyz), counts, len(counts),
-            ctypes.byref(got)) != 0:
+    try:
+        points, _counts = session.model.ReadGuidePreview()
+    except RuntimeError:
         return ()
-    return tuple(float(value) for value in xyz[:3 * got.value * cvs.value])
+    return tuple(float(value) for value in points.reshape(-1))
 
 
 def gizmoKind(session, viewport=None):
@@ -457,17 +450,11 @@ def gizmoKind(session, viewport=None):
     gizmo = getattr(loop, "_gizmo", None)
     if gizmo is not None and gizmo.visible:
         return (int(gizmo.kind), tuple(float(value) for value in gizmo.origin))
-    kind = ctypes.c_int(0)
-    origin = (ctypes.c_float * 3)()
-    frameArr = (ctypes.c_float * 9)()
-    size = ctypes.c_float(0.0)
-    handle = ctypes.c_int(0)
-    if session.dll.Pomade_GetGizmo(session.model, ctypes.byref(kind), origin,
-                                  frameArr, ctypes.byref(size),
-                                  ctypes.byref(handle)) != 0:
+    try:
+        kind, origin, _frame, _size, _handle = session.model.GetGizmo()
+    except RuntimeError:
         return (0, None)
-    return (int(kind.value),
-            (float(origin[0]), float(origin[1]), float(origin[2])))
+    return (int(kind), (float(origin[0]), float(origin[1]), float(origin[2])))
 
 
 def sectionUniformFactor(before, after):
@@ -525,7 +512,7 @@ def gizmoParity(stage, view, session, viewport, mouse):
     from usdGenPomadeTools import pomadeCamera, pomadeGizmo, pomadeLib, pomadeLoops
     loop = viewport.loop
     gizmo = loop._gizmo
-    cvCount = int(session.dll.Pomade_GetCenterCVCount(session.model))
+    cvCount = int(session.model.GetCenterCVCount())
     beforeParity = centers(session)
     tip = cvCount - 1
 
@@ -881,7 +868,7 @@ def gizmoSettingsParity(stage, view, session, viewport, state, mouse,
     loop = viewport.loop
     gizmo = loop._gizmo
     settings = pomadeGizmoSettings.settingsFor(state)
-    cvCount = int(session.dll.Pomade_GetCenterCVCount(session.model))
+    cvCount = int(session.model.GetCenterCVCount())
     tip = cvCount - 1
     baseline = centers(session)
     pomadeT3.sideCamera(stage, view, eye=(9.0, 8.0, 10.0),
@@ -1412,11 +1399,11 @@ def run(appController):
     check((nodes, edges, regions) == (4, 4, 1),
           "the drag stroked one closed region (got %d/%d/%d)"
           % (nodes, edges, regions))
-    cvCount = int(session.dll.Pomade_GetCenterCVCount(session.model))
+    cvCount = int(session.model.GetCenterCVCount())
     check(cvCount == STUB_CVS,
           "G14: the closed region got a tube stub on the graph release "
           "(%d center CVs, status %r)" % (cvCount, messages[-2:]))
-    check(int(session.dll.Pomade_GetTubeRegionId(session.model)) == 0,
+    check(int(session.model.GetTubeRegionId()) == 0,
           "and the stub is rooted in that region")
     root = centerCV(session, 0)
     tip = centerCV(session, cvCount - 1)

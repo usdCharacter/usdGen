@@ -30,10 +30,13 @@
 #   * Hierarchy Ctrl+A, Shift+D, Ctrl+Up / Ctrl+Down, Backspace, Shift+M,
 #     Ctrl+Z, and W jumping to Tube with the tube kept;
 #   * Ctrl+Shift+S reaching the container's one save path (stubbed).
-import ctypes
 import os
 import sys
 import traceback
+
+
+def _isTubeVisible(model, tubeId):
+    return bool(model.IsTubeVisible(int(tubeId)))
 
 
 def testenvDir():
@@ -211,7 +214,7 @@ def newMessages(messages, since):
 
 
 def centerCount(session):
-    return int(session.dll.Pomade_GetCenterCVCount(session.model))
+    return int(session.model.GetCenterCVCount())
 
 
 def tubeCVs(session, tubeId=0):
@@ -227,12 +230,10 @@ def handles(session, tubeId=0):
 
 
 def childrenOf(session, tubeId):
-    out = (ctypes.c_int * 64)()
-    got = ctypes.c_int(0)
-    if session.dll.Pomade_GetTubeChildren(session.model, int(tubeId), out, 64,
-                                         ctypes.byref(got)) != 0:
+    try:
+        return [int(i) for i in session.model.GetTubeChildren(int(tubeId))]
+    except RuntimeError:
         return []
-    return [int(out[i]) for i in range(int(got.value))]
 
 
 def pixelOf(camera, point):
@@ -1002,7 +1003,7 @@ def checkHierarchyKeys(ctx):
     TUBE = pomadeLib.POMADE_PICK_TUBE_VERT
 
     def focus():
-        return int(session.dll.Pomade_GetFocusLevel(session.model))
+        return int(session.model.GetFocusLevel())
 
     def selectedTubes():
         return sorted(item[0] for item in session.readSelection(TUBE))
@@ -1047,9 +1048,9 @@ def checkHierarchyKeys(ctx):
           "Ctrl+Down enters L2 with the children selected (L%d, %r)"
           % (focus(), selectedTubes()))
     key(view, "backspace")
-    visible = pomadeHierarchy.isTubeVisible(session.dll, session.model, 0)
+    visible = _isTubeVisible(session.model, 0)
     check(focus() == 1 and visible is True and
-          not any(pomadeHierarchy.isTubeVisible(session.dll, session.model,
+          not any(_isTubeVisible(session.model,
                                                kid) for kid in kids),
           "Backspace exits the level: L%d, parent visible, children "
           "hidden" % focus())
@@ -1092,13 +1093,13 @@ def checkHierarchyKeys(ctx):
                                      state.tubeSubMode, selectedTubes()))
     # Tube mode's Shift+M is the controller fallback. Over the (now leaf)
     # tube it merges nothing, so it must not spend an undo step.
-    undoDepth = int(session.dll.Pomade_GetUndoDepth(session.model))
+    undoDepth = int(session.model.GetUndoDepth())
     since = len(messages)
     key(view, "m", ("shift",))
-    check(int(session.dll.Pomade_GetUndoDepth(session.model)) == undoDepth
+    check(int(session.model.GetUndoDepth()) == undoDepth
           and not session.gestureActive,
           "Tube-mode Shift+M over a leaf leaves no undo step (%d -> %d)"
-          % (undoDepth, int(session.dll.Pomade_GetUndoDepth(session.model))))
+          % (undoDepth, int(session.model.GetUndoDepth())))
     check("nothing merged" in newMessages(messages, since),
           "and says nothing merged (%r)" % newMessages(messages, since))
     key(view, "w")

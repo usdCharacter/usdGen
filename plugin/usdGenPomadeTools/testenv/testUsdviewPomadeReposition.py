@@ -4,7 +4,6 @@
 # region, sculpts/subdivides one root and tweaks one child, then drives M with
 # actual StageView press/move/release events. Reads are public graph/tube ABI
 # queries; no graph or hierarchy mutation bypasses the UI.
-import ctypes
 import math
 import os
 import sys
@@ -61,39 +60,29 @@ def same(left, right, tolerance=1e-5):
 
 
 def graphEdges(session):
-    count = ctypes.c_int(0)
-    session.dll.Pomade_ReadGraphEdges(session.model, None, 0,
-                                     ctypes.byref(count))
-    pairs = (ctypes.c_int * max(2 * int(count.value), 2))()
-    if session.dll.Pomade_ReadGraphEdges(session.model, pairs,
-                                        max(int(count.value), 1),
-                                        ctypes.byref(count)) != 0:
+    try:
+        pairs = session.model.ReadGraphEdges()
+    except RuntimeError:
         return ()
-    return tuple(sorted(tuple(sorted((int(pairs[2 * index]),
-                                     int(pairs[2 * index + 1]))))
-                        for index in range(int(count.value))))
+    return tuple(sorted(tuple(sorted((int(pair[0]), int(pair[1]))))
+                        for pair in pairs))
 
 
 def displayPoint(session, nodeId):
-    point = (ctypes.c_float * 3)()
-    entry = getattr(session.dll, "Pomade_GraphGetNodeDisplayPosition", None)
-    if entry is None or entry(session.model, int(nodeId), point) != 0:
+    try:
+        point = session.model.GraphGetNodeDisplayPosition(int(nodeId))
+    except RuntimeError:
         return None
     return tuple(float(point[axis]) for axis in range(3))
 
 
 def graphHover(session):
     """The graph affordance published by a real, press-less mouse move."""
-    kind = ctypes.c_uint(0)
-    ident = ctypes.c_int(-1)
-    sub = ctypes.c_int(-1)
-    subsub = ctypes.c_int(-1)
-    if session.dll.Pomade_GetHover(session.model, ctypes.byref(kind),
-                                  ctypes.byref(ident), ctypes.byref(sub),
-                                  ctypes.byref(subsub)) != 0:
+    try:
+        kind, ident, sub, subsub = session.model.GetHover()
+    except RuntimeError:
         return None
-    return (int(kind.value), int(ident.value), int(sub.value),
-            int(subsub.value))
+    return (int(kind), int(ident), int(sub), int(subsub))
 
 
 def nodeSnapshot(session, nodeIds):
@@ -132,13 +121,12 @@ def sectionWorldPoint(session, tubeId, ring, slot):
                                                     tubeId, ring)
     if slot < 0 or slot >= len(uv):
         return None
-    origin = (ctypes.c_float * 3)()
-    frame = (ctypes.c_float * 9)()
-    frameEntry = session.dll.Pomade_GetTubeSectionFrame
-    if frameEntry(session.model, int(tubeId), int(ring), origin, frame,
-                  ctypes.byref(ctypes.c_float()),
-                  ctypes.byref(ctypes.c_float())) != 0:
+    try:
+        origin, frame, _scale, _twist = session.model.GetTubeSectionFrame(
+            int(tubeId), int(ring))
+    except RuntimeError:
         return None
+    frame = frame.reshape(-1)
     c, s = math.cos(float(twist)), math.sin(float(twist))
     placed = [(float(u) * float(scale), float(v) * float(scale))
               for u, v in uv]
@@ -216,13 +204,12 @@ def _normalise(vector):
 
 def _sectionPlane(session, tubeId, ring=0):
     """Origin/normal of one public K5 section frame."""
-    origin = (ctypes.c_float * 3)()
-    frame = (ctypes.c_float * 9)()
-    entry = getattr(session.dll, "Pomade_GetTubeSectionFrame", None)
-    if entry is None or entry(session.model, int(tubeId), int(ring), origin,
-                              frame, ctypes.byref(ctypes.c_float()),
-                              ctypes.byref(ctypes.c_float())) != 0:
+    try:
+        origin, frame, _scale, _twist = session.model.GetTubeSectionFrame(
+            int(tubeId), int(ring))
+    except RuntimeError:
         return None
+    frame = frame.reshape(-1)
     u = tuple(float(frame[axis]) for axis in range(3))
     v = tuple(float(frame[axis + 3]) for axis in range(3))
     normal = _normalise((u[1] * v[2] - u[2] * v[1],
@@ -261,7 +248,7 @@ def rootBaseFootprint(session, tubeId):
     """Stable base-slot mapping from an L1 root to its live region boundary."""
     from testUsdviewPomadeCvRegions import graphNode, regionLoops
     from usdGenPomadeTools import pomadeBridge
-    region = int(session.dll.Pomade_RegionForTube(session.model, int(tubeId)))
+    region = int(session.model.RegionForTube(int(tubeId)))
     loops = regionLoops(session)
     if region < 0 or region >= len(loops):
         return None
@@ -318,16 +305,11 @@ def tubeLayout(snapshot):
 
 def tubeDeltas(session, tubeId):
     """Public K6 residual vector, read as an upper-sculpt presence witness."""
-    count = ctypes.c_int(0)
-    entry = getattr(session.dll, "Pomade_ReadTubeDeltas", None)
-    if entry is None or entry(session.model, int(tubeId), None, 0,
-                              ctypes.byref(count)) != 0:
+    try:
+        values = session.model.ReadTubeDeltas(int(tubeId))
+    except RuntimeError:
         return None
-    values = (ctypes.c_float * max(1, int(count.value)))()
-    if entry(session.model, int(tubeId), values, int(count.value),
-             ctypes.byref(count)) != 0:
-        return None
-    return tuple(float(values[index]) for index in range(int(count.value)))
+    return tuple(float(value) for value in values.reshape(-1))
 
 
 def centerResidual(deltas, cv):
@@ -387,12 +369,11 @@ def translatedWorld(before, after, tubeIds, tolerance=3e-4):
 
 
 def descendants(session, tubeId):
-    out = (ctypes.c_int * 64)()
-    count = ctypes.c_int(0)
-    if session.dll.Pomade_GetTubeChildren(session.model, int(tubeId), out, 64,
-                                         ctypes.byref(count)) != 0:
+    try:
+        direct = tuple(int(child) for child in
+                       session.model.GetTubeChildren(int(tubeId)))
+    except RuntimeError:
         return ()
-    direct = tuple(int(out[index]) for index in range(int(count.value)))
     return direct + tuple(child for node in direct
                           for child in descendants(session, node))
 
@@ -561,12 +542,12 @@ def run(appController):
     roots = tuple(sorted(int(tube) for tube in l1TubeIds(session)))
     attachedRegions = tuple(index for index, loop in enumerate(sharedLoops)
                             if sharedA in loop or sharedB in loop)
-    attachedRoots = tuple(int(session.dll.Pomade_TubeForRegion(
-        session.model, region)) for region in attachedRegions)
+    attachedRoots = tuple(int(session.model.TubeForRegion(region))
+                          for region in attachedRegions)
     unrelatedRegions = tuple(index for index in range(len(sharedLoops))
                              if index not in attachedRegions)
-    unrelatedRoots = tuple(int(session.dll.Pomade_TubeForRegion(
-        session.model, region)) for region in unrelatedRegions)
+    unrelatedRoots = tuple(int(session.model.TubeForRegion(region))
+                           for region in unrelatedRegions)
     check(len(roots) == 3 and len(attachedRoots) == 2 and
           all(root >= 0 for root in attachedRoots) and
           len(unrelatedRoots) == 1 and unrelatedRoots[0] >= 0,
@@ -627,7 +608,7 @@ def run(appController):
     check(transportedRoot >= 0,
           "a real Hierarchy surface click resolves one visible shared-region root %r %r"
           % (rootPickTrace, [(root,
-                              int(session.dll.Pomade_RegionForTube(session.model, root)),
+                              int(session.model.RegionForTube(root)),
                               sectionWorldPoint(session, root, 1, 0))
                              for root in roots]))
     if transportedRoot < 0:
@@ -859,13 +840,13 @@ def run(appController):
         # and a node must beat both the edge and its containing regions.
         # The row is screen pixels; the model's snap radius is rest units
         # and is never overwritten with the pixel number.
-        nativeBefore = float(session.dll.Pomade_GetSnapRadius(session.model))
+        nativeBefore = float(session.model.GetSnapRadius())
         snapDescriptor = next((descriptor for descriptor in
                                pomadePanels.descriptors("graph", state)
                                if descriptor.id == "snapRadiusPx"), None)
         if snapDescriptor is not None:
             snapDescriptor.set(state, session, 1.0)
-        nativeSnap = float(session.dll.Pomade_GetSnapRadius(session.model))
+        nativeSnap = float(session.model.GetSnapRadius())
         check(snapDescriptor is not None and
               abs(nativeSnap - nativeBefore) < 1e-7 and
               abs(float(state.snapRadiusPx) - 1.0) < 1e-5,

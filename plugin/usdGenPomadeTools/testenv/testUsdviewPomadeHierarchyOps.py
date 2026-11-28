@@ -24,9 +24,12 @@
 #     way the dock shows them;
 #   * the edge split: a stroke across the root in Subdivide + edge, Shift+D
 #     splits along it.
-import ctypes
 import os
 import sys
+
+
+def _isTubeVisible(model, tubeId):
+    return bool(model.IsTubeVisible(int(tubeId)))
 
 
 def testenvDir():
@@ -44,18 +47,16 @@ def testenvDir():
 
 
 def childrenOf(session, tubeId):
-    out = (ctypes.c_int * 64)()
-    got = ctypes.c_int(0)
-    if session.dll.Pomade_GetTubeChildren(session.model, int(tubeId), out, 64,
-                                         ctypes.byref(got)) != 0:
+    try:
+        return sorted(int(i) for i in session.model.GetTubeChildren(int(tubeId)))
+    except RuntimeError:
         return []
-    return sorted(int(out[i]) for i in range(int(got.value)))
 
 
 def centerCV(session, tubeId, cv):
-    out = (ctypes.c_float * 3)()
-    if session.dll.Pomade_GetTubeCenterCV(session.model, int(tubeId), int(cv),
-                                         out) != 0:
+    try:
+        out = session.model.GetTubeCenterCV(int(tubeId), int(cv))
+    except RuntimeError:
         return None
     return (float(out[0]), float(out[1]), float(out[2]))
 
@@ -111,19 +112,18 @@ def run(appController):
         return sorted(entry[0] for entry in session.readSelection(TUBE))
 
     def visible(tubeId):
-        return pomadeHierarchy.isTubeVisible(session.dll, session.model,
+        return _isTubeVisible(session.model,
                                             tubeId) is True
 
     def levelVisible(level):
-        shown = ctypes.c_int(1)
-        xray = ctypes.c_int(0)
-        session.dll.Pomade_GetLevelDisplay(session.model, int(level),
-                                          ctypes.byref(shown),
-                                          ctypes.byref(xray))
-        return bool(shown.value)
+        try:
+            shown, _xray = session.model.GetLevelDisplay(int(level))
+        except RuntimeError:
+            shown = 1
+        return bool(shown)
 
     def focus():
-        return int(session.dll.Pomade_GetFocusLevel(session.model))
+        return int(session.model.GetFocusLevel())
 
     def clickablePixel(tubeId):
         """A pixel whose Hierarchy pick is `tubeId`, probed through the

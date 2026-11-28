@@ -1,7 +1,6 @@
 # testUsdviewPomadeSelection -- T3 selection acceptance through the real Qt
 # StageView filter.  This deliberately never calls session.select(): every
 # selection below is produced by the mouse path an artist uses.
-import ctypes
 import math
 import os
 import sys
@@ -78,17 +77,11 @@ def testenvDir():
 
 def hover(session):
     """The model's current highlight, set only by the real hover event."""
-    kind = ctypes.c_uint(0)
-    ident = ctypes.c_int(-1)
-    sub = ctypes.c_int(-1)
-    subsub = ctypes.c_int(-1)
-    rc = session.dll.Pomade_GetHover(session.model, ctypes.byref(kind),
-                                    ctypes.byref(ident), ctypes.byref(sub),
-                                    ctypes.byref(subsub))
-    if rc != 0:
+    try:
+        kind, ident, sub, subsub = session.model.GetHover()
+    except RuntimeError:
         return None
-    return (int(kind.value), int(ident.value), int(sub.value),
-            int(subsub.value))
+    return (int(kind), int(ident), int(sub), int(subsub))
 
 
 def sectionCV(session, tubeId, ring, slot):
@@ -98,22 +91,17 @@ def sectionCV(session, tubeId, ring, slot):
                                       ring)
     if slot < 0 or slot >= len(section[1]):
         return None
-    entry = session.dll.Pomade_GetTubeSectionFrame
-    cfloat3 = ctypes.POINTER(ctypes.c_float)
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, cfloat3,
-                      cfloat3, cfloat3, cfloat3]
-    entry.restype = ctypes.c_int
-    origin = (ctypes.c_float * 3)()
-    frame = (ctypes.c_float * 9)()
-    scale = ctypes.c_float(1.0)
-    twist = ctypes.c_float(0.0)
-    if entry(session.model, int(tubeId), int(ring), origin, frame,
-             ctypes.byref(scale), ctypes.byref(twist)) != 0:
+    try:
+        origin, frame, scale, twist = session.model.GetTubeSectionFrame(
+            int(tubeId), int(ring))
+    except RuntimeError:
         return None
-    ct, st = math.cos(twist.value), math.sin(twist.value)
+    origin = [float(v) for v in origin]
+    frame = [float(v) for v in frame.reshape(-1)]
+    ct, st = math.cos(twist), math.sin(twist)
 
     def placed(pair):
-        u, v = pair[0] * scale.value, pair[1] * scale.value
+        u, v = pair[0] * scale, pair[1] * scale
         return (u * ct - v * st, u * st + v * ct)
 
     placedRing = [placed(pair) for pair in section[1]]
@@ -128,15 +116,10 @@ def sectionCV(session, tubeId, ring, slot):
 
 def sectionRingCenter(session, tubeId, ring):
     """The public frame API's origin is the pickable ring centroid."""
-    entry = session.dll.Pomade_GetTubeSectionFrame
-    cfloat3 = ctypes.POINTER(ctypes.c_float)
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, cfloat3,
-                      cfloat3, cfloat3, cfloat3]
-    entry.restype = ctypes.c_int
-    origin = (ctypes.c_float * 3)()
-    frame = (ctypes.c_float * 9)()
-    if entry(session.model, int(tubeId), int(ring), origin, frame, None,
-             None) != 0:
+    try:
+        origin, _frame, _scale, _twist = session.model.GetTubeSectionFrame(
+            int(tubeId), int(ring))
+    except RuntimeError:
         return None
     return tuple(float(value) for value in origin)
 
@@ -947,7 +930,7 @@ def run(appController):
     path.append(pixel((RECT[0][0], 0.0, RECT[0][1])))
     mouse.drag(path)
     check(session.graphCounts() == (4, 4, 1) and
-          int(session.dll.Pomade_GetCenterCVCount(session.model)) == STUB_CVS,
+          int(session.model.GetCenterCVCount()) == STUB_CVS,
           "a real Graph stroke creates the visible five-CV root tube")
     checkGraphModifiers(session, mouse, pixel)
 
