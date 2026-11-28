@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# testUsdGenPomadeToolsStage -- T1: the ctypes binding of pomadeApiStage.h
+# testUsdGenPomadeToolsStage -- T1: the binding of pomadeApiStage.h
 # (plan/18 V0b, pomadeLibStage.py).
 #
 # Part A drives the per-tube operations, the per-tube fill params and the
@@ -11,7 +11,7 @@
 # The modules load through a synthetic package so `from . import pomadeLib`
 # resolves without executing usdGenPomadeTools/__init__.py (which imports
 # pxr.Usdviewq and therefore Qt).
-import ctypes
+import array
 import importlib.util
 import os
 import sys
@@ -62,37 +62,13 @@ def skip(what):
     print("SKIP: %s" % what)
 
 
-def _bindExtras(dll):
-    cvp = ctypes.c_void_p
-    cip = ctypes.POINTER(ctypes.c_int)
-    ccp = ctypes.c_char_p
-    dll.Pomade_SubdivideTube.argtypes = [cvp, ctypes.c_int, ctypes.c_int, ccp,
-                                        ctypes.c_int, cip, ctypes.c_int, cip]
-    dll.Pomade_SubdivideTube.restype = ctypes.c_int
-    dll.Pomade_MergeChildren.argtypes = [cvp, ctypes.c_int]
-    dll.Pomade_MergeChildren.restype = ctypes.c_int
-    dll.Pomade_GetTubeLevel.argtypes = [cvp, ctypes.c_int]
-    dll.Pomade_GetTubeLevel.restype = ctypes.c_int
-    dll.Pomade_GetTubeCenterCount.argtypes = [cvp, ctypes.c_int]
-    dll.Pomade_GetTubeCenterCount.restype = ctypes.c_int
-    dll.Pomade_GetTubeCenterCV.argtypes = [cvp, ctypes.c_int, ctypes.c_int,
-                                          ctypes.POINTER(ctypes.c_float)]
-    dll.Pomade_GetTubeCenterCV.restype = ctypes.c_int
-    dll.Pomade_SetLevelDisplay.argtypes = [cvp, ctypes.c_int, ctypes.c_int,
-                                          ctypes.c_int]
-    dll.Pomade_SetLevelDisplay.restype = ctypes.c_int
-    dll.Pomade_CommitterCreate.argtypes = [cvp, ccp, ccp,
-                                          ctypes.POINTER(ctypes.c_void_p)]
-    dll.Pomade_CommitterCreate.restype = ctypes.c_int
-    dll.Pomade_CommitterEnqueue.argtypes = [cvp, ctypes.c_int, ctypes.c_int,
-                                           ctypes.c_int, ccp]
-    dll.Pomade_CommitterEnqueue.restype = ctypes.c_int
-    dll.Pomade_CommitterSwap.argtypes = [cvp, ccp, ctypes.c_int]
-    dll.Pomade_CommitterSwap.restype = ctypes.c_int
-    dll.Pomade_CommitterCommittedVersion.argtypes = [cvp]
-    dll.Pomade_CommitterCommittedVersion.restype = ctypes.c_ulonglong
-    dll.Pomade_CommitterDestroy.argtypes = [cvp]
-    dll.Pomade_CommitterDestroy.restype = ctypes.c_int
+def succeeds(call, *args):
+    """True when the binding call returns instead of raising."""
+    try:
+        call(*args)
+    except RuntimeError:
+        return False
+    return True
 
 
 def main():
@@ -108,19 +84,17 @@ def main():
         return 77
     stage = pomadeLibStage.StageLibrary(lib)
     dll = lib.dll
-    _bindExtras(dll)
 
-    ctx = ctypes.c_void_p()
-    check(dll.Pomade_Create(ctypes.byref(ctx)) == pomadeLib.POMADE_OK,
-          "stage: the model creates")
-    check(dll.Pomade_BuildTestTube(ctx, 0, 0, 0.0, 0.0) == pomadeLib.POMADE_OK,
+    ctx = lib.app.PomadeApi.Create()
+    check(ctx.alive, "stage: the model creates")
+    check(succeeds(ctx.BuildTestTube, 0, 0, 0.0, 0.0),
           "stage: the test tube builds")
-    ids = (ctypes.c_int * 8)()
-    got = ctypes.c_int(0)
-    check(dll.Pomade_SubdivideTube(ctx, 0, 4, b"kmeans", 2, ids, 8,
-                                  ctypes.byref(got)) == pomadeLib.POMADE_OK and
-          got.value == 4,
-          "stage: the tube subdivides into four")
+    ids = []
+    try:
+        ids = [int(i) for i in ctx.SubdivideTube(0, 4, "kmeans", 2)]
+    except RuntimeError:
+        pass
+    check(len(ids) == 4, "stage: the tube subdivides into four")
     child = ids[0]
 
     # Per-tube operations over the binding.
@@ -196,7 +170,7 @@ def main():
     check(pomadeLibStage.levelDrawMode(dll, ctx, 2) == (True, False, True),
           "stage: and reads it back (%r)"
           % (pomadeLibStage.levelDrawMode(dll, ctx, 2),))
-    check(dll.Pomade_SetLevelDisplay(ctx, 2, 1, 1) == pomadeLib.POMADE_OK and
+    check(succeeds(ctx.SetLevelDisplay, 2, 1, 1) and
           pomadeLibStage.levelDrawMode(dll, ctx, 2) == (True, True, True),
           "stage: the two-argument form leaves centers-only alone")
     pomadeLibStage.setLevelDrawMode(dll, ctx, 2, True, False, False)
@@ -204,10 +178,10 @@ def main():
     # The shaped sculpt stroke. The projection is the identity, so a CV at
     # world (x, y) sits at pixel ((x + 1) * 500, (1 - y) * 500) and the
     # cursor below is aimed by hand.
-    viewProj = (ctypes.c_float * 16)(1.0, 0.0, 0.0, 0.0,
-                                     0.0, 1.0, 0.0, 0.0,
-                                     0.0, 0.0, 1.0, 0.0,
-                                     0.0, 0.0, 0.0, 1.0)
+    viewProj = array.array("f", (1.0, 0.0, 0.0, 0.0,
+                                 0.0, 1.0, 0.0, 0.0,
+                                 0.0, 0.0, 1.0, 0.0,
+                                 0.0, 0.0, 0.0, 1.0))
 
     class _Cam:
         width = 1000
@@ -218,11 +192,10 @@ def main():
             return viewProj
 
     def _centers(tubeId):
-        n = int(dll.Pomade_GetTubeCenterCount(ctx, tubeId))
+        n = int(ctx.GetTubeCenterCount(tubeId))
         out = []
         for cv in range(max(n, 0)):
-            xyz = (ctypes.c_float * 3)()
-            dll.Pomade_GetTubeCenterCV(ctx, tubeId, cv, xyz)
+            xyz = ctx.GetTubeCenterCV(tubeId, cv)
             out.append((float(xyz[0]), float(xyz[1]), float(xyz[2])))
         return out
 
@@ -279,8 +252,8 @@ def main():
         (root[0] + 1.0, root[1], root[2]), 0)
     check(len(kids) == 2, "stage: an edge split makes two children (%r)"
           % (kids,))
-    check(all(int(dll.Pomade_GetTubeLevel(ctx, k)) ==
-              int(dll.Pomade_GetTubeLevel(ctx, child)) + 1 for k in kids),
+    check(all(int(ctx.GetTubeLevel(k)) ==
+              int(ctx.GetTubeLevel(child)) + 1 for k in kids),
           "stage: one level below their parent")
     try:
         pomadeLibStage.subdivideTubeEdge(dll, ctx, child, (0.0, 0.0, 0.0),
@@ -288,7 +261,7 @@ def main():
         check(False, "stage: a degenerate edge is refused")
     except RuntimeError:
         check(True, "stage: a degenerate edge is refused")
-    check(dll.Pomade_MergeChildren(ctx, child) == pomadeLib.POMADE_OK,
+    check(succeeds(ctx.MergeChildren, child),
           "stage: and the edge children merge back")
 
     # Part B: commit and hydrate through the binding.
@@ -298,37 +271,37 @@ def main():
         if strict:
             raise
         skip("no pxr: the commit/hydrate half needs a USD python")
-        dll.Pomade_Destroy(ctx)
+        ctx.Destroy()
         return 77
     usdStage = Usd.Stage.CreateInMemory("pomadeStageBinding")
     usdStage.DefinePrim("/Groom/Hair", "UsdGenDescription")
     usdStage.DefinePrim("/Groom/Hair/Ops", "Scope")
     live = Sdf.Layer.CreateAnonymous("pomade-stage-live")
     usdStage.GetRootLayer().subLayerPaths.insert(0, live.identifier)
-    committer = ctypes.c_void_p()
-    check(dll.Pomade_CommitterCreate(ctx, b"/PomadeGroom", b"/Groom/Hair",
-                                    ctypes.byref(committer)) ==
-          pomadeLib.POMADE_OK,
-          "stage: the committer creates")
-    check(dll.Pomade_CommitterEnqueue(committer, 1, 1, 1,
-                                     b"/Groom/Hair/Ops/pomadeInterp") ==
-          pomadeLib.POMADE_OK,
+    committer = None
+    try:
+        committer = lib.app.PomadeCommitterApi.CommitterCreate(
+            ctx, "/PomadeGroom", "/Groom/Hair")
+    except RuntimeError:
+        pass
+    check(committer is not None, "stage: the committer creates")
+    check(succeeds(committer.CommitterEnqueue, 1, 1, 1,
+                   "/Groom/Hair/Ops/pomadeInterp"),
           "stage: the commit enqueues")
-    want = dll.Pomade_GetVersion(ctx)
+    want = ctx.GetVersion()
     committed = 0
     # The worker thread needs a few ms when idle and far longer under
     # load, so wait on a wall-clock deadline rather than a spin count.
     deadline = time.monotonic() + 10.0
     while time.monotonic() < deadline:
-        dll.Pomade_CommitterSwap(committer, live.identifier.encode("utf-8"), 0)
-        committed = dll.Pomade_CommitterCommittedVersion(committer)
+        succeeds(committer.CommitterSwap, live.identifier, 0)
+        committed = committer.CommitterCommittedVersion()
         if committed >= want:
             break
         time.sleep(0.001)
     check(committed >= want, "stage: the commit swaps into the live layer")
 
-    fresh = ctypes.c_void_p()
-    dll.Pomade_Create(ctypes.byref(fresh))
+    fresh = lib.app.PomadeApi.Create()
     tubes, guides, imported = stage.hydrate(fresh, live.identifier,
                                             "/PomadeGroom")
     check(tubes == 5 and guides > 0 and imported == 0,
@@ -346,9 +319,10 @@ def main():
         check("UsdGenPomadeGroom" in str(error),
               "stage: hydrating a missing groom fails honestly")
 
-    dll.Pomade_Destroy(fresh)
-    dll.Pomade_CommitterDestroy(committer)
-    dll.Pomade_Destroy(ctx)
+    # The committer stops with its last reference, before the model goes.
+    del committer
+    fresh.Destroy()
+    ctx.Destroy()
 
     partC()
     partD()
@@ -398,20 +372,19 @@ def partC():
     check(session.enqueueCommit() and idleWakes == ["commit"],
           "session: a queued commit wakes the owning idle pump")
     session.setIdleHook(None)
-    session.dll.Pomade_Rasterise(session.model)
+    session.model.Rasterise()
     total, uncovered, intersected = session.regionStats()
     check(total > 0 and uncovered < 16,
           "session: the restored regions cover scalp faces "
           "(%d region(s), %d uncovered, %d doubly claimed)"
           % (total, uncovered, intersected))
-    groom = ctypes.create_string_buffer(256)
-    if session.dll.Pomade_GetGroomPath(session.model, groom, 256) == 0:
-        check(groom.value.decode("utf-8") == "/PomadeGroom",
+    try:
+        groom = session.model.GetGroomPath()
+        check(groom == "/PomadeGroom",
               "session: and hands the model the groom path, so the index "
-              "hides the committed Guides (%r)"
-              % groom.value.decode("utf-8"))
-    else:
-        check(False, "session: Pomade_GetGroomPath failed")
+              "hides the committed Guides (%r)" % groom)
+    except RuntimeError:
+        check(False, "session: GetGroomPath failed")
     session.deactivate()
 
 
@@ -480,34 +453,23 @@ def partD():
         (text, level)))
 
     def guides():
-        count = ctypes.c_int(0)
-        dll.Pomade_GetGuideCounts(model, ctypes.byref(count), None)
-        return int(count.value)
+        return int(model.GetGuideCounts()[0])
 
     def density():
-        value = ctypes.c_float(0.0)
-        cvs = ctypes.c_int(0)
-        seed = ctypes.c_int(0)
-        bias = ctypes.c_float(0.0)
-        got = ctypes.c_int(0)
-        profile = (ctypes.c_float * 64)()
-        dll.Pomade_GetFillParams(model, ctypes.byref(value), ctypes.byref(cvs),
-                                ctypes.byref(seed), ctypes.byref(bias),
-                                profile, 64, ctypes.byref(got))
-        return float(value.value)
+        return float(model.GetFillParams()[0])
 
-    check(dll.Pomade_BuildTestTube(model, 0, 0, 0.0, 0.0) ==
-          pomadeLib.POMADE_OK, "undo: the test tube builds over the scalp")
-    dll.Pomade_SetFillParams(model, 20.0, 8, 0, 0.0, None, 0)
-    dll.Pomade_RefillGuides(model, ctypes.c_float(1.0))
+    check(succeeds(model.BuildTestTube, 0, 0, 0.0, 0.0),
+          "undo: the test tube builds over the scalp")
+    succeeds(model.SetFillParams, 20.0, 8, 0, 0.0)
+    succeeds(model.RefillGuides, 1.0)
     sparse = guides()
     sparseDensity = density()
     check(sparse > 0, "undo: the tube grows guides (%d)" % sparse)
 
     check(session.beginGesture("Density test"),
           "undo: a labelled gesture opens")
-    dll.Pomade_SetFillParams(model, 80.0, 8, 0, 0.0, None, 0)
-    dll.Pomade_RefillGuides(model, ctypes.c_float(1.0))
+    succeeds(model.SetFillParams, 80.0, 8, 0, 0.0)
+    succeeds(model.RefillGuides, 1.0)
     session.endGesture()
     dense = guides()
     status = session.status()
@@ -569,7 +531,7 @@ def partD():
     # unrelated older step.
     check(session.beginGesture("Slider drag"),
           "undo: a slider-style session gesture opens")
-    dll.Pomade_SetFillParams(model, 50.0, 8, 0, 0.0, None, 0)
+    succeeds(model.SetFillParams, 50.0, 8, 0, 0.0)
     del heard[:]
     check(session.undo() is False and session.gestureActive and
           session.undoDepth() == depth + 1,
@@ -577,7 +539,7 @@ def partD():
           "(depth %d, want %d)" % (session.undoDepth(), depth + 1))
     check(any("finish the drag" in text for text, _level in heard),
           "undo: and says 'finish the drag' (%r)" % heard)
-    check(dll.Pomade_Undo(model, None) != pomadeLib.POMADE_OK and
+    check(not succeeds(model.Undo) and
           session.undoDepth() == depth + 1,
           "undo: Pomade_Undo itself refuses inside the bracket")
     check(session.redo() is False,
@@ -657,10 +619,7 @@ def _partE(folder):
     del curvesStage
 
     def guideCount(session):
-        count = ctypes.c_int(0)
-        session.dll.Pomade_GetGuideCounts(session.model, ctypes.byref(count),
-                                         None)
-        return int(count.value)
+        return int(session.model.GetGuideCounts()[0])
 
     stage = Usd.Stage.Open(scenePath)
     heard = []
@@ -675,10 +634,10 @@ def _partE(folder):
         return
     dll = session.dll
     model = session.model
-    check(dll.Pomade_BuildTestTube(model, 0, 0, 0.0, 0.0) ==
-          pomadeLib.POMADE_OK, "save: the test tube builds over the scalp")
-    dll.Pomade_SetFillParams(model, 30.0, 8, 0, 0.0, None, 0)
-    dll.Pomade_RefillGuides(model, ctypes.c_float(1.0))
+    check(succeeds(model.BuildTestTube, 0, 0, 0.0, 0.0),
+          "save: the test tube builds over the scalp")
+    succeeds(model.SetFillParams, 30.0, 8, 0, 0.0)
+    succeeds(model.RefillGuides, 1.0)
     imported = 1 if session.importCurves(curvesPath, 0) else 0
     check(imported == 1, "save: one curve imports as a locked tube (%r)"
           % heard[-1:])
@@ -694,14 +653,13 @@ def _partE(folder):
     # usdview composes it (root + session): the saved file, reopened, must
     # hydrate to exactly that.
     check(session.flushLatest(), "save: the live layer commits")
-    probe = ctypes.c_void_p()
-    dll.Pomade_Create(ctypes.byref(probe))
+    probe = pomadeLib.app().PomadeApi.Create()
     try:
         reference = session.stageLib.hydrateFromLayers(
             probe, [stage.GetRootLayer().identifier,
                     stage.GetSessionLayer().identifier], "/PomadeGroom")
     finally:
-        dll.Pomade_Destroy(probe)
+        probe.Destroy()
     check(reference[1] == guides,
           "save: the live commit carries every guide (%r, %d)"
           % (reference, guides))
@@ -792,8 +750,8 @@ def _partE(folder):
 
     # -- the committer never catches up: the save gives up on time --------
     dll = fresh.dll
-    dll.Pomade_SetFillParams(fresh.model, 55.0, 8, 0, 0.0, None, 0)
-    dll.Pomade_RefillGuides(fresh.model, ctypes.c_float(1.0))
+    succeeds(fresh.model.SetFillParams, 55.0, 8, 0, 0.0)
+    succeeds(fresh.model.RefillGuides, 1.0)
     check(fresh.modelVersion > fresh.committedVersion,
           "timeout: the edit leaves a version to commit (%d > %d)"
           % (fresh.modelVersion, fresh.committedVersion))
@@ -849,8 +807,8 @@ def _partE(folder):
     if not overlay.activate("/Scalp", stage=plain):
         check(False, "overlay: a session binds plain.usda (%r)" % heard)
         return
-    overlay.dll.Pomade_BuildTestTube(overlay.model, 0, 0, 0.0, 0.0)
-    overlay.dll.Pomade_RefillGuides(overlay.model, ctypes.c_float(1.0))
+    succeeds(overlay.model.BuildTestTube, 0, 0, 0.0, 0.0)
+    succeeds(overlay.model.RefillGuides, 1.0)
     want = (len(pomadeBridge.readTubeIds(overlay.dll, overlay.model)),
             guideCount(overlay))
     check(overlay.saveGroom(os.path.join(folder, "overlay.usdc"),
@@ -937,8 +895,8 @@ def partF():
     # -- a real worker failure reaches status(), the log and the list ----
     # Straight through the C ABI: the worker refuses a tubeless snapshot,
     # which is the one build failure a test can cause on purpose.
-    check(dll.Pomade_CommitterEnqueue(session._committer, 0, 0, 0, None) ==
-          pomadeLib.POMADE_OK, "commit: the tubeless version is enqueued")
+    check(succeeds(session._committer.CommitterEnqueue, 0, 0, 0),
+          "commit: the tubeless version is enqueued")
     got = pumpUntil(lambda: bool(session.status()["commitError"]))
     status = session.status()
     check(got and "no tubes" in status["commitError"],
@@ -972,8 +930,8 @@ def partF():
 
     # Retry after the groom grows a tube: the row's action enqueues, the
     # commit lands, and the failure is forgotten.
-    check(dll.Pomade_BuildTestTube(session.model, 0, 0, 0.0, 0.0) ==
-          pomadeLib.POMADE_OK, "commit: the test tube builds over the scalp")
+    check(succeeds(session.model.BuildTestTube, 0, 0, 0.0, 0.0),
+          "commit: the test tube builds over the scalp")
     if retry is not None:
         retry(container)
     got = pumpUntil(lambda: session.committedVersion > 0 and
@@ -998,7 +956,7 @@ def partF():
     session._liveId = "anon:pomadeSS05:gone"
     del heard[:]
     try:
-        dll.Pomade_MoveCenterRing(session.model, 1, 0.1, 0.0)
+        session.model.MoveCenterRing(1, 0.1, 0.0)
         session.enqueueCommit()
         first = session.pump()
         second = session.pump()
@@ -1029,7 +987,7 @@ def partF():
         stage.DefinePrim("/PomadeGroom/OutputCurves", "BasisCurves")
         del heard[:]
         pendingBefore = session.pendingVersion
-        dll.Pomade_MoveCenterRing(session.model, 1, -0.1, 0.0)
+        session.model.MoveCenterRing(1, -0.1, 0.0)
         check(session.enqueueCommit() is False and
               session.pendingVersion == pendingBefore,
               "guard: the enqueue is refused and nothing is queued")
@@ -1048,15 +1006,15 @@ def partF():
         skip("guard: this library has no Output settings")
 
     # -- a failed hierarchy bake prints the buffer it wrote --------------
-    # The enqueue's failure carries its own reason, while
-    # Pomade_GetLastError holds whatever the model half failed on last.
-    # Seed that with different text, then fail the enqueue.
+    # The enqueue's failure carries its own reason, while the session's
+    # lastError() holds whatever the model half failed on last. Seed that
+    # with different text, then fail the enqueue.
     bakeApi = pomadeLib.app().PomadeBakeApi
     real = vars(bakeApi).get("BakeEnqueueLevels")
     if real is None:
         skip("bake: this library has no BakeEnqueueLevels")
     else:
-        dll.Pomade_Create(None)
+        session._noteError("model half refused: seeded by the test")
         modelError = session.lastError()
 
         def refuse(*_args):
@@ -1179,8 +1137,8 @@ def partG():
     # -- detach -> deactivate -> activate: nothing carries over -----------
     check(session.activate("/Scalp", stage=stage),
           "lifecycle: the session activates (%r)" % heard)
-    check(dll.Pomade_BuildTestTube(session.model, 0, 0, 0.0, 0.0) ==
-          pomadeLib.POMADE_OK, "lifecycle: the test tube builds")
+    check(succeeds(session.model.BuildTestTube, 0, 0, 0.0, 0.0),
+          "lifecycle: the test tube builds")
     session.rebake()
     session.stageLib
     # What an Output toggle and a finished bake leave behind; set by hand
@@ -1375,23 +1333,20 @@ def partH():
     check(tuple(round(c, 5) for c in session.scalpCenter) == (3.0, 0.0, 2.0),
           "subset: the camera centre is the subset's, not the mesh's (%r)"
           % (session.scalpCenter,))
-    active = (ctypes.c_int * 4)()
-    got = ctypes.c_int(0)
-    check(dll.Pomade_ReadScalpFaceActive(model, active, 4,
-                                        ctypes.byref(got)) ==
-          pomadeLib.POMADE_OK and list(active) == [0, 1, 0, 1],
-          "subset: only parent faces 1 and 3 are active (%r)" % list(active))
+    active = [int(v) for v in model.ReadScalpFaceActive()]
+    check(active == [0, 1, 0, 1],
+          "subset: only parent faces 1 and 3 are active (%r)" % active)
     missed = session.raycast((1.0, 5.0, 1.0), (0.0, -1.0, 0.0))
     landed = session.raycast((3.0, 5.0, 1.0), (0.0, -1.0, 0.0))
     check(missed is None and landed is not None and landed["face"] == 1,
           "subset: a ray at parent face 0 misses, one at face 1 hits it "
           "(%r, %r)" % (missed, landed))
-    check(dll.Pomade_Rasterise(model) == pomadeLib.POMADE_OK and
+    check(succeeds(model.Rasterise) and
           pomadeHud.readUncoveredFaces(dll, model) == [1, 3],
           "subset: the HUD calls only subset faces uncovered (%r)"
           % pomadeHud.readUncoveredFaces(dll, model))
-    check(dll.Pomade_BuildTestTube(model, 0, 0, 0.0, 0.0) ==
-          pomadeLib.POMADE_OK, "subset: the test tube builds")
+    check(succeeds(model.BuildTestTube, 0, 0, 0.0, 0.0),
+          "subset: the test tube builds")
     check(session.flushLatest(), "subset: the groom commits (%r)"
           % heard[-1:])
     groom = stage.GetPrimAtPath("/PomadeGroom")
@@ -1419,15 +1374,13 @@ def partH():
         check(False, "subset: the groom hydrates (%r)" % heard)
         session.deactivate()
         return
-    back = (ctypes.c_int * 4)()
+    back = [int(v) for v in fresh.model.ReadScalpFaceActive()]
     check(fresh.scalpPath == "/Scalp/patch" and
           fresh.scalpMeshPath == "/Scalp" and
-          fresh.dll.Pomade_ReadScalpFaceActive(
-              fresh.model, back, 4, ctypes.byref(got)) ==
-          pomadeLib.POMADE_OK and list(back) == [0, 1, 0, 1] and
+          back == [0, 1, 0, 1] and
           fresh.raycast((1.0, 5.0, 1.0), (0.0, -1.0, 0.0)) is None,
           "subset: hydrate re-binds the same subset (%r, %r, %r)"
-          % (fresh.scalpPath, fresh.scalpMeshPath, list(back)))
+          % (fresh.scalpPath, fresh.scalpMeshPath, back))
     fresh.deactivate()
     session.deactivate()
 

@@ -43,12 +43,12 @@ def near(a, b, eps=1e-4):
 
 
 def _deref(ref):
-    """The object behind a ctypes.byref() the fake DLL was handed."""
+    """The object behind a byref() the fake DLL was handed."""
     return getattr(ref, "_obj", ref)
 
 
 def _f(v):
-    """A float argument, whether it arrived raw or as a ctypes.c_float."""
+    """A float argument, whether it arrived raw or as a c_float."""
     return float(getattr(v, "value", v))
 
 

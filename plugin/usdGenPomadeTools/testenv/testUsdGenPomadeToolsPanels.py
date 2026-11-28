@@ -13,7 +13,6 @@
 # helper modules with a package/file-path fallback; this loader satisfies
 # the fallback by registering each sibling under its bare name before the
 # two files under test are loaded.
-import ctypes
 import importlib.util
 import os
 import sys
@@ -61,7 +60,7 @@ def checkRaises(exc, fn, what):
 class FakeDll(object):
     """Records every Pomade_* call and answers the same shapes the real
     ctypes-bound pomadeApi.h entries do, including out-params through
-    ctypes.byref() (its CPython `_obj` back-pointer) and ctypes arrays.
+    byref() (its CPython `_obj` back-pointer) and ctype arrays.
 
     Every entry point is a plain closure assigned onto the instance (never
     a class method), so pomadeHierarchy.py's `entry.argtypes = [...]`
