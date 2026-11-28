@@ -1362,6 +1362,13 @@ UsdGenRunResult UsdGenScheduler::_Run(
                       UsdGenDirtyNone);
             return true;
         }
+        // No chunk to sweep: an input emptied since this node's last run
+        // still empties its output.
+        if (node.chunks.empty() && hasUp && node.capture && up->Count(1) == 0 &&
+            node.output && node.output->Count(1) != 0) {
+            PrepareNodeForEval(graph, node, op, up, S.output);
+            return true;
+        }
         if ((!job->anyChunkDirty && !job->evalAll) || !node.capture) {
             std::fill(node.chunkDirty.begin(), node.chunkDirty.end(),
                       UsdGenDirtyNone);
