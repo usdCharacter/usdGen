@@ -1733,6 +1733,59 @@ class UsdGenInstance "UsdGenInstance" (
 }
 
 # ---------------------------------------------------------------------------
+# Scales (step 14): one element per root, published as a Hydra instancer.
+# ScaleGrow turns Scatter's roots into scales; ScaleJitter styles them.
+# ---------------------------------------------------------------------------
+
+# UsdGenScaleGrow — one scale per root: position, orientation, size, prototype.
+class UsdGenScaleGrow "UsdGenScaleGrow" (
+    inherits = </UsdGenGenerator>
+    customData = {
+        string className = "ScaleGrow"
+    }
+)
+{
+    float usdGen:size = 0.01 (
+        doc = """Scale size in scene units before sizeRandom: the instance scale on all three axes of the prototype. Must be finite and >= 0. Expression evaluation: primitive (once per root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:sizeRandom = 0.0 (
+        doc = """Per-scale size variation in [0, 1]: size * (1 + sizeRandom * d), d drawn in [-1, 1) per root id and seed. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:tilt = 0.0 (
+        doc = """Rotation in degrees, in [-180, 180], about each root's tangent, tipping the scale's normal axis away from the surface normal. The orientation takes the prototype's x, y and z axes to the root tangent, the surface normal and tangent x normal, then applies this tilt. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    int usdGen:prototypeCount = 1 (
+        doc = """Number of prototypes to choose from (>= 1). Each scale draws its prototype index in [0, prototypeCount) per root id and seed; index i instances the i-th usdGen:prototypes target. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    rel usdGen:prototypes (
+        doc = """The prims the scales instance, in prototype-index order. The engine never reads it: the Hydra host mirrors each target under the published instancer. Author them under an invisible parent so only the instances draw."""
+    )
+}
+
+# UsdGenScaleJitter — per-scale turn about the normal and size jitter.
+# Inherits UsdGenOperator, not UsdGenStyler: it declares no usdGen:mask.
+class UsdGenScaleJitter "UsdGenScaleJitter" (
+    inherits = </UsdGenOperator>
+    customData = {
+        string className = "ScaleJitter"
+    }
+)
+{
+    float usdGen:rotateJitter = 0.0 (
+        doc = """Maximum turn in degrees, in [0, 180], about each scale's normal axis (the prototype's y axis): rotateJitter * d, d drawn in [-1, 1) per scale id and seed. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:sizeJitter = 0.0 (
+        doc = """Per-scale size variation in [0, 1]: the upstream size times (1 + sizeJitter * d), d drawn in [-1, 1) per scale id and seed. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+}
+
+# ---------------------------------------------------------------------------
 # Maps (02-schema.md §2.12). Not chain nodes: no usdGen:input, readPhase,
 # space or enabled.
 # ---------------------------------------------------------------------------

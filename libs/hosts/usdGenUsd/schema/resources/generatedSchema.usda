@@ -7,16 +7,16 @@ class UsdGenGroom "UsdGenGroom"
 {
     rel proxyPrim (
         customData = {
-            string userDocBrief = '''The proxyPrim relationship allows us to link a\r
-        prim whose purpose is "render" to its (single target)\r
+            string userDocBrief = '''The proxyPrim relationship allows us to link a
+        prim whose purpose is "render" to its (single target)
         purpose="proxy" prim.'''
         }
     )
     uniform token purpose = "default" (
         allowedTokens = ["default", "render", "proxy", "guide"]
         customData = {
-            string userDocBrief = """Purpose is a classification of geometry into categories that \r
-        can each be independently included or excluded from traversals of prims \r
+            string userDocBrief = """Purpose is a classification of geometry into categories that 
+        can each be independently included or excluded from traversals of prims 
         on a stage, such as rendering or bounding-box computation traversals."""
         }
     )
@@ -36,7 +36,7 @@ class UsdGenGroom "UsdGenGroom"
     token visibility = "inherited" (
         allowedTokens = ["inherited", "invisible"]
         customData = {
-            string userDocBrief = '''Visibility is meant to be the simplest form of "pruning" \r
+            string userDocBrief = '''Visibility is meant to be the simplest form of "pruning" 
         visibility that is supported by most DCC apps.'''
         }
     )
@@ -46,22 +46,22 @@ class UsdGenDescription "UsdGenDescription"
 {
     float3[] extent (
         customData = {
-            string userDocBrief = """Extent is a three dimensional range measuring the geometric\r
+            string userDocBrief = """Extent is a three dimensional range measuring the geometric
         extent of the authored gprim in its own local space (i.e."""
         }
     )
     rel proxyPrim (
         customData = {
-            string userDocBrief = '''The proxyPrim relationship allows us to link a\r
-        prim whose purpose is "render" to its (single target)\r
+            string userDocBrief = '''The proxyPrim relationship allows us to link a
+        prim whose purpose is "render" to its (single target)
         purpose="proxy" prim.'''
         }
     )
     uniform token purpose = "default" (
         allowedTokens = ["default", "render", "proxy", "guide"]
         customData = {
-            string userDocBrief = """Purpose is a classification of geometry into categories that \r
-        can each be independently included or excluded from traversals of prims \r
+            string userDocBrief = """Purpose is a classification of geometry into categories that 
+        can each be independently included or excluded from traversals of prims 
         on a stage, such as rendering or bounding-box computation traversals."""
         }
     )
@@ -141,15 +141,15 @@ class UsdGenDescription "UsdGenDescription"
     token visibility = "inherited" (
         allowedTokens = ["inherited", "invisible"]
         customData = {
-            string userDocBrief = '''Visibility is meant to be the simplest form of "pruning" \r
+            string userDocBrief = '''Visibility is meant to be the simplest form of "pruning" 
         visibility that is supported by most DCC apps.'''
         }
     )
     uniform token[] xformOpOrder (
         customData = {
-            string userDocBrief = """Encodes the sequence of transformation operations in the\r
-        order in which they should be pushed onto a transform stack while\r
-        visiting a UsdStage's prims in a graph traversal that will effect\r
+            string userDocBrief = """Encodes the sequence of transformation operations in the
+        order in which they should be pushed onto a transform stack while
+        visiting a UsdStage's prims in a graph traversal that will effect
         the desired positioning for this prim and its descendant prims."""
         }
     )
@@ -159,23 +159,23 @@ class UsdGenGuideSet "UsdGenGuideSet"
 {
     rel proxyPrim (
         customData = {
-            string userDocBrief = '''The proxyPrim relationship allows us to link a\r
-        prim whose purpose is "render" to its (single target)\r
+            string userDocBrief = '''The proxyPrim relationship allows us to link a
+        prim whose purpose is "render" to its (single target)
         purpose="proxy" prim.'''
         }
     )
     uniform token purpose = "default" (
         allowedTokens = ["default", "render", "proxy", "guide"]
         customData = {
-            string userDocBrief = """Purpose is a classification of geometry into categories that \r
-        can each be independently included or excluded from traversals of prims \r
+            string userDocBrief = """Purpose is a classification of geometry into categories that 
+        can each be independently included or excluded from traversals of prims 
         on a stage, such as rendering or bounding-box computation traversals."""
         }
     )
     token visibility = "inherited" (
         allowedTokens = ["inherited", "invisible"]
         customData = {
-            string userDocBrief = '''Visibility is meant to be the simplest form of "pruning" \r
+            string userDocBrief = '''Visibility is meant to be the simplest form of "pruning" 
         visibility that is supported by most DCC apps.'''
         }
     )
@@ -3764,6 +3764,110 @@ class UsdGenInstance "UsdGenInstance"
     )
 }
 
+class UsdGenScaleGrow "UsdGenScaleGrow"
+{
+    bool usdGen:enabled = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Mute for this operator."
+        }
+        doc = "Mute for this operator. A disabled styler or deformer passes its upstream through unchanged; a disabled generator (Scatter, Grow, CurveSource, ReferenceSource) produces an empty curve set, so the description publishes no curves. Expression evaluation: groom (once per operator)."
+    )
+    int usdGen:prototypeCount = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Number of prototypes to choose from (>= 1)."
+        }
+        doc = "Number of prototypes to choose from (>= 1). Each scale draws its prototype index in [0, prototypeCount) per root id and seed; index i instances the i-th usdGen:prototypes target. Expression evaluation: groom (once per operator)."
+    )
+    rel usdGen:prototypes (
+        customData = {
+            string userDocBrief = "The prims the scales instance, in prototype-index order."
+        }
+        doc = "The prims the scales instance, in prototype-index order. The engine never reads it: the Hydra host mirrors each target under the published instancer. Author them under an invisible parent so only the instances draw."
+    )
+    uniform int usdGen:seed = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Randomisation seed for this operator."
+        }
+        doc = "Randomisation seed for this operator. Every per-curve draw is keyed by (seed, curveId, salt), so the same seed reproduces the same groom exactly. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:size = 0.01 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "primitive"
+            }
+            string userDocBrief = "Scale size in scene units before sizeRandom: the instance scale on all three axes of the prototype."
+        }
+        doc = "Scale size in scene units before sizeRandom: the instance scale on all three axes of the prototype. Must be finite and >= 0. Expression evaluation: primitive (once per root)."
+    )
+    float usdGen:sizeRandom = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Per-scale size variation in [0, 1]: size * (1 + sizeRandom * d), d drawn in [-1, 1) per root id and seed."
+        }
+        doc = "Per-scale size variation in [0, 1]: size * (1 + sizeRandom * d), d drawn in [-1, 1) per root id and seed. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:tilt = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Rotation in degrees, in [-180, 180], about each root's tangent, tipping the scale's normal axis away from the surface normal."
+        }
+        doc = "Rotation in degrees, in [-180, 180], about each root's tangent, tipping the scale's normal axis away from the surface normal. The orientation takes the prototype's x, y and z axes to the root tangent, the surface normal and tangent x normal, then applies this tilt. Expression evaluation: groom (once per operator)."
+    )
+}
+
+class UsdGenScaleJitter "UsdGenScaleJitter"
+{
+    bool usdGen:enabled = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Mute for this operator."
+        }
+        doc = "Mute for this operator. A disabled styler or deformer passes its upstream through unchanged; a disabled generator (Scatter, Grow, CurveSource, ReferenceSource) produces an empty curve set, so the description publishes no curves. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:rotateJitter = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Maximum turn in degrees, in [0, 180], about each scale's normal axis (the prototype's y axis): rotateJitter * d, d drawn in [-1, 1) per scale id and seed."
+        }
+        doc = "Maximum turn in degrees, in [0, 180], about each scale's normal axis (the prototype's y axis): rotateJitter * d, d drawn in [-1, 1) per scale id and seed. Expression evaluation: groom (once per operator)."
+    )
+    uniform int usdGen:seed = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Randomisation seed for this operator."
+        }
+        doc = "Randomisation seed for this operator. Every per-curve draw is keyed by (seed, curveId, salt), so the same seed reproduces the same groom exactly. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:sizeJitter = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Per-scale size variation in [0, 1]: the upstream size times (1 + sizeJitter * d), d drawn in [-1, 1) per scale id and seed."
+        }
+        doc = "Per-scale size variation in [0, 1]: the upstream size times (1 + sizeJitter * d), d drawn in [-1, 1) per scale id and seed. Expression evaluation: groom (once per operator)."
+    )
+}
+
 class "UsdGenMap"
 {
     uniform token usdGen:map:channel = "r" (
@@ -4689,16 +4793,16 @@ class UsdGenPomadeGroom "UsdGenPomadeGroom"
 {
     rel proxyPrim (
         customData = {
-            string userDocBrief = '''The proxyPrim relationship allows us to link a\r
-        prim whose purpose is "render" to its (single target)\r
+            string userDocBrief = '''The proxyPrim relationship allows us to link a
+        prim whose purpose is "render" to its (single target)
         purpose="proxy" prim.'''
         }
     )
     uniform token purpose = "default" (
         allowedTokens = ["default", "render", "proxy", "guide"]
         customData = {
-            string userDocBrief = """Purpose is a classification of geometry into categories that \r
-        can each be independently included or excluded from traversals of prims \r
+            string userDocBrief = """Purpose is a classification of geometry into categories that 
+        can each be independently included or excluded from traversals of prims 
         on a stage, such as rendering or bounding-box computation traversals."""
         }
     )
@@ -4723,15 +4827,15 @@ class UsdGenPomadeGroom "UsdGenPomadeGroom"
     token visibility = "inherited" (
         allowedTokens = ["inherited", "invisible"]
         customData = {
-            string userDocBrief = '''Visibility is meant to be the simplest form of "pruning" \r
+            string userDocBrief = '''Visibility is meant to be the simplest form of "pruning" 
         visibility that is supported by most DCC apps.'''
         }
     )
     uniform token[] xformOpOrder (
         customData = {
-            string userDocBrief = """Encodes the sequence of transformation operations in the\r
-        order in which they should be pushed onto a transform stack while\r
-        visiting a UsdStage's prims in a graph traversal that will effect\r
+            string userDocBrief = """Encodes the sequence of transformation operations in the
+        order in which they should be pushed onto a transform stack while
+        visiting a UsdStage's prims in a graph traversal that will effect
         the desired positioning for this prim and its descendant prims."""
         }
     )
@@ -4741,22 +4845,22 @@ class UsdGenScalpGraph "UsdGenScalpGraph"
 {
     float3[] extent (
         customData = {
-            string userDocBrief = """Extent is a three dimensional range measuring the geometric\r
+            string userDocBrief = """Extent is a three dimensional range measuring the geometric
         extent of the authored gprim in its own local space (i.e."""
         }
     )
     rel proxyPrim (
         customData = {
-            string userDocBrief = '''The proxyPrim relationship allows us to link a\r
-        prim whose purpose is "render" to its (single target)\r
+            string userDocBrief = '''The proxyPrim relationship allows us to link a
+        prim whose purpose is "render" to its (single target)
         purpose="proxy" prim.'''
         }
     )
     uniform token purpose = "default" (
         allowedTokens = ["default", "render", "proxy", "guide"]
         customData = {
-            string userDocBrief = """Purpose is a classification of geometry into categories that \r
-        can each be independently included or excluded from traversals of prims \r
+            string userDocBrief = """Purpose is a classification of geometry into categories that 
+        can each be independently included or excluded from traversals of prims 
         on a stage, such as rendering or bounding-box computation traversals."""
         }
     )
@@ -4835,15 +4939,15 @@ class UsdGenScalpGraph "UsdGenScalpGraph"
     token visibility = "inherited" (
         allowedTokens = ["inherited", "invisible"]
         customData = {
-            string userDocBrief = '''Visibility is meant to be the simplest form of "pruning" \r
+            string userDocBrief = '''Visibility is meant to be the simplest form of "pruning" 
         visibility that is supported by most DCC apps.'''
         }
     )
     uniform token[] xformOpOrder (
         customData = {
-            string userDocBrief = """Encodes the sequence of transformation operations in the\r
-        order in which they should be pushed onto a transform stack while\r
-        visiting a UsdStage's prims in a graph traversal that will effect\r
+            string userDocBrief = """Encodes the sequence of transformation operations in the
+        order in which they should be pushed onto a transform stack while
+        visiting a UsdStage's prims in a graph traversal that will effect
         the desired positioning for this prim and its descendant prims."""
         }
     )
@@ -4853,16 +4957,16 @@ class UsdGenTube "UsdGenTube"
 {
     rel proxyPrim (
         customData = {
-            string userDocBrief = '''The proxyPrim relationship allows us to link a\r
-        prim whose purpose is "render" to its (single target)\r
+            string userDocBrief = '''The proxyPrim relationship allows us to link a
+        prim whose purpose is "render" to its (single target)
         purpose="proxy" prim.'''
         }
     )
     uniform token purpose = "default" (
         allowedTokens = ["default", "render", "proxy", "guide"]
         customData = {
-            string userDocBrief = """Purpose is a classification of geometry into categories that \r
-        can each be independently included or excluded from traversals of prims \r
+            string userDocBrief = """Purpose is a classification of geometry into categories that 
+        can each be independently included or excluded from traversals of prims 
         on a stage, such as rendering or bounding-box computation traversals."""
         }
     )
@@ -5047,15 +5151,15 @@ class UsdGenTube "UsdGenTube"
     token visibility = "inherited" (
         allowedTokens = ["inherited", "invisible"]
         customData = {
-            string userDocBrief = '''Visibility is meant to be the simplest form of "pruning" \r
+            string userDocBrief = '''Visibility is meant to be the simplest form of "pruning" 
         visibility that is supported by most DCC apps.'''
         }
     )
     uniform token[] xformOpOrder (
         customData = {
-            string userDocBrief = """Encodes the sequence of transformation operations in the\r
-        order in which they should be pushed onto a transform stack while\r
-        visiting a UsdStage's prims in a graph traversal that will effect\r
+            string userDocBrief = """Encodes the sequence of transformation operations in the
+        order in which they should be pushed onto a transform stack while
+        visiting a UsdStage's prims in a graph traversal that will effect
         the desired positioning for this prim and its descendant prims."""
         }
     )
