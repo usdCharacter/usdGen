@@ -25,7 +25,6 @@
 #include <map>
 #include <memory>
 #include <string>
-#include <thread>
 #include <vector>
 
 PXR_NAMESPACE_USING_DIRECTIVE
@@ -403,8 +402,8 @@ public:
     // `model` is non-owning and must outlive the committer. The worker
     // never reads the live model: Enqueue publishes the model's state
     // (PomadeModel::PublishState) and the worker builds from the newest
-    // published state. The worker thread starts here and joins in the
-    // destructor.
+    // published state. The worker is a serial lane on the process
+    // scheduler; the destructor drains it.
     PomadeCommitter(PomadeModel *model, PomadeCommitPaths paths);
     ~PomadeCommitter();
     PomadeCommitter(PomadeCommitter const &) = delete;
@@ -503,7 +502,7 @@ public:
     void ForcePartialModeForTest(bool on);
     // Test hook for the §3.4 failure mode: make the next N builds throw
     // inside the worker. The loop catches it, records the diagnostic and
-    // keeps both the previous built layer and the thread (plan/18 §7 G5).
+    // keeps both the previous built layer and the lane (plan/18 §7 G5).
     void ThrowOnNextBuildsForTest(int count);
     size_t WorkerThrowCount() const { return _workerThrowCount.load(); }
     // The last build (or enqueue guard) failure, cleared by the read. The
@@ -516,7 +515,8 @@ public:
     uint64_t FailedVersion() const;
 
 private:
-    void _WorkerLoop();
+    static void _Pass(void *committer) noexcept;  // the lane's pass
+    void _RunPass();
     // The reserved Output path an artist owns (no outputOwned marker), or
     // an empty path when enabling Pomade output may author all three.
     SdfPath _BlockedOutputPath(UsdStagePtr const &stage) const;
@@ -541,7 +541,7 @@ private:
     // SetScalpPath also publishes a copy for the worker (see _Lane).
     PomadeCommitPaths _paths;
     // The per-version dirty set for the guide refill (plan/18 §7 G6).
-    // Worker-thread only: every read and write happens inside _WorkerLoop's
+    // Lane only: every read and write happens inside _RunPass's
     // call to PomadeBuildCommitLayer.
     PomadeGuideCache _guideCache;
     // Output uses a density-scaled private snapshot. Keep it separate from
@@ -549,9 +549,9 @@ private:
     // is intentionally not part of this geometry key.
     PomadeGuideCache _outputGuideCache;
 
-    // The commit lane: one dedicated thread fed by a newest-wins request
-    // mailbox and parked on a wake word; the built layer comes back by
-    // atomic reference (pomadeCommit.cpp). No locks.
+    // The commit lane: a UsdGenSerialLane on the process scheduler fed by a
+    // newest-wins request mailbox; the built layer comes back by atomic
+    // reference (pomadeCommit.cpp). No locks, no thread of its own.
     struct _Lane;
     std::unique_ptr<_Lane> _lane;
     std::atomic<bool> _stop{false};
@@ -567,9 +567,6 @@ private:
     std::vector<_PartialSlot> _partialSlots;
     size_t _partialNext = 0;
     uint64_t _partialVersion = 0;
-    // Started in the constructor body, once every member is live.
-    std::thread _worker;
-
     std::atomic<uint64_t> _committedVersion{0};
     std::atomic<uint64_t> _pendingVersionAtomic{0};
     std::atomic<double> _swapBudgetMs{5.0};

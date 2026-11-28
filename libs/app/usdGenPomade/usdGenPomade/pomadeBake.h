@@ -11,7 +11,7 @@
 //                  <groom>/RegionMap (one attribute, one ChangeBlock)
 //
 // Own version counter (bumps only on graph/hierarchy edits), own CUDA stream
-// at the lowest priority (never pomadeStream), own worker thread with
+// at the lowest priority (never pomadeStream), own serial lane with
 // coalescing (takes the latest mapVersion when it wakes; a superseded bake
 // cancels at the next ~4K-face tile boundary), incremental rasterisation
 // (an exact classifier-input repeat reuses texels; a changed graph or
@@ -41,7 +41,6 @@
 #include <cstdint>
 #include <memory>
 #include <string>
-#include <thread>
 #include <vector>
 
 namespace usdGenPomade {
@@ -164,7 +163,8 @@ public:
     std::string TakeDiagnostic();
 
 private:
-    void _WorkerLoop();
+    static void _Pass(void *worker) noexcept;  // the lane's pass
+    void _RunPass();
     // One bake, chunked at ~4K-face tile boundaries with a supersede check
     // between chunks. Returns false when cancelled (no file written, empty
     // error) or on failure (error set). `bakeStream` is the worker's
@@ -177,20 +177,20 @@ private:
     // makes the last-but-one file go away when no further bake follows.
     void _SweepStale(std::string const &outDir, std::string const &baseName);
 
-    // The bake lane: one dedicated thread fed by newest-wins handoffs and
-    // parked on a wake word (usdGen/epoch.h and usdGen/parkingWord.h, behind
+    // The bake lane: a UsdGenSerialLane on the process scheduler fed by
+    // newest-wins handoffs (usdGen/epoch.h and usdGen/serialLane.h, behind
     // this pointer so the header needs no usdGen include). No locks.
     struct _Lane;
     std::unique_ptr<_Lane> _lane;
     std::atomic<bool> _stop{false};
     std::atomic<bool> _paused{false};
-    // Incremental state, worker-thread-only: per-face ids from the last
+    // Incremental state, lane-only: per-face ids from the last
     // finished bake (the dirty set is the diff) and the per-ptex-face texel
     // cache. `_cacheDir` also holds the private classifier-cache identity.
     std::vector<int> _cachedFaceRegion;
     std::vector<std::vector<float>> _texelCache;
     std::string _cacheDir;
-    // Worker-thread-only, all kept by sweeps: the file the live layer
+    // Lane-only, all kept by sweeps: the file the live layer
     // references (from the latest NoteSwapped), the latest completion, and
     // the completion before it once the UI has taken it (it may not have
     // swapped to it yet).
@@ -202,9 +202,6 @@ private:
     std::string _takenPath;
     std::string _lastOutDir;
     std::string _lastBaseName;
-    // Started in the constructor body, once every member is live.
-    std::thread _worker;
-
     std::atomic<uint64_t> _pendingVersionAtomic{0};
     std::atomic<uint64_t> _completedVersionAtomic{0};
     std::atomic<size_t> _bakeCount{0};

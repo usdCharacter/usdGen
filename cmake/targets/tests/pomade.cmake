@@ -150,6 +150,14 @@ add_test(NAME testUsdGenPomadeHierarchy COMMAND testUsdGenPomadeHierarchy)
 set_tests_properties(testUsdGenPomadeHierarchy PROPERTIES
     LABELS "T0;pomade" TIMEOUT 300 RUN_SERIAL TRUE)
 
+# Step 13.6: undo snapshots and the published state share Cow pieces; the
+# undo budget counts unique bytes; PomadeGuideSet::AsCurveSet.
+add_executable(testUsdGenPomadeUndoSharing tests/hosts/usdGenPomade/testUsdGenPomadeUndoSharing.cpp)
+target_link_libraries(testUsdGenPomadeUndoSharing PRIVATE usdGenPomade usdGenWithPrimitives)
+add_test(NAME testUsdGenPomadeUndoSharing COMMAND testUsdGenPomadeUndoSharing)
+set_tests_properties(testUsdGenPomadeUndoSharing PROPERTIES
+    LABELS "T0;pomade" TIMEOUT 300)
+
 # T1: the versioned .ptx through the real ptex() expression (per-strand
 # equality with the live primvar), the bake worker, the swap, and the
 # graph/primvar/map commit round-trip.

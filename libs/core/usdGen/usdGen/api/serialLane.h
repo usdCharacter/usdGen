@@ -28,10 +28,16 @@ public:
     USDGEN_API void Kick() noexcept;
     /// Passes run so far.
     uint64_t Passes() const noexcept { return _passes.load(std::memory_order_relaxed); }
+    /// No pass queued or running. Once true with no new kick, the lane no
+    /// longer touches this object.
+    bool Idle() const noexcept { return !(_state.load(std::memory_order_acquire) & kScheduled); }
+    /// Parks until the lane is idle (owner shutdown: stop kicking first).
+    /// Never from the lane's own pass, a DLL static destructor or atexit.
+    USDGEN_API void Drain() noexcept;
 
 private:
     USDGEN_API_NO_IMPORT static void _Run(UsdGenTask *task) noexcept;  // passes until no kick is pending
-    static constexpr uint32_t kScheduled = 1u, kDirty = 2u;
+    static constexpr uint32_t kScheduled = 1u, kDirty = 2u, kWaiter = 4u;
     Pass _pass;
     void *_user;
     std::atomic<uint32_t> _state{0};

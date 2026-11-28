@@ -28,9 +28,10 @@
 //     that releases twice before the worker wakes pays for one bake.
 //
 // Threading: no locks. Requests and completions are newest-wins mailboxes
-// (one atomic pointer each), diagnostics a lock-free stack. The lane parks on
-// a word (parkingWord.h) and every producer bumps it after publishing, so no
-// wake is lost and nothing polls.
+// (one atomic pointer each), diagnostics a lock-free stack. The lane is a
+// UsdGenSerialLane on the process scheduler and every producer kicks it after
+// publishing; a kick during a pass runs another, so none is lost and nothing
+// polls.
 //
 // This header has no USD dependency, like attributeMap.h and ptexMap.h. Only
 // attributeBake.cpp includes <Ptexture.h>.
@@ -39,13 +40,13 @@
 
 #include "usdGenSurface/export.h"
 #include "usdGenSurface/maps/attributeMap.h"
+#include "usdGen/api/serialLane.h"
 
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
-#include <thread>
 #include <vector>
 
 namespace usdGen {
@@ -91,7 +92,7 @@ public:
     UsdGenAttributeBakeWorker &operator=(UsdGenAttributeBakeWorker const &) = delete;
 
     // Request a bake of `input` as version `version` (interaction thread, at
-    // release). Returns immediately: the bake runs on the worker thread, so a
+    // release). Returns immediately: the bake runs on the I/O lane, so a
     // stroke never waits for file I/O. Stores only the latest input; the
     // worker takes it when it wakes (coalescing: an unconsumed pending input
     // is dropped and counted, never baked).
@@ -135,15 +136,15 @@ private:
         std::string text;
     };
 
-    void _WorkerLoop();
+    static void _Pass(void *worker) noexcept;  // the lane's pass
+    void _RunPass();
     void _Bake(Request *request);
     void _SweepStale(std::string const &outDir, std::string const &baseName,
                      uint64_t keepFrom);
     void _Diagnose(std::string text);
     void _Signal();
 
-    std::thread _worker;  // the I/O lane
-    std::atomic<uint32_t> _wakeWord{0};       // bumped after every request
+    UsdGenSerialLane _lane;  // the I/O lane
     std::atomic<uint32_t> _completedWord{0};  // bumped after every bake
     std::atomic<bool> _stop{false};
     std::atomic<bool> _paused{false};
