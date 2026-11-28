@@ -17,7 +17,7 @@ install(TARGETS usdGen
 # Everything else ships as a runtime library without an export: the
 # extensions usdGen loads from its own directory (usdGenExtensions.txt), the
 # hosts Plug loads, and Pomade. Their import libraries are not installed.
-set(_usdgen_runtime_targets usdGenSurface usdGenExpr usdGenCurves usdGenCuda
+set(_usdgen_runtime_targets usdGenSurface usdGenExpr usdGenCurves usdGenScales usdGenCuda
     usdGenUsd usdGenHydraCurves usdGenImaging usdGenSchema usdGenPomade)
 if(TARGET usdGenVulkan)
     list(APPEND _usdgen_runtime_targets usdGenVulkan)
