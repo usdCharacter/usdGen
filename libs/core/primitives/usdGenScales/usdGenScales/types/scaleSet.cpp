@@ -29,7 +29,12 @@ struct ScaleSetState {
 
 std::atomic<ScaleSetState *> gScaleSet{nullptr};
 UsdGenElementLayout const kNoLayout{};
-char const *const kTypeName = "UsdGenScaleSet";
+UsdGenTypeDef ScaleSetDef() noexcept
+{
+    UsdGenTypeDef def;
+    def.name = "UsdGenScaleSet";
+    return def;
+}
 
 UsdGenChannelDesc Static(char const *name, UsdGenScalar scalar, uint8_t arity, UsdGenChannelRole role,
                          uint8_t component = 0)
@@ -82,7 +87,7 @@ GroupLayout Groups(uint32_t chunks, uint32_t groupTarget) noexcept
 
 char const *UsdGenScaleSetTypeName() noexcept
 {
-    return kTypeName;
+    return ScaleSetDef().name;
 }
 
 UsdGenTypeId UsdGenRegisterScaleSet(UsdGenRegistrar &r)
@@ -111,8 +116,7 @@ UsdGenTypeId UsdGenRegisterScaleSet(UsdGenRegistrar &r)
     fresh->layout.channels = UsdGenSpan<const UsdGenChannelDesc>(fresh->statics, kScaleSlotCount);
     fresh->layout.partition = &UsdGenScaleSetPartition;
     fresh->layout.groups = &UsdGenScaleSetGroups;
-    UsdGenTypeDef def;
-    def.name = kTypeName;
+    UsdGenTypeDef def = ScaleSetDef();
     def.layout = &fresh->layout;
     def.publish = &fresh->publish;
     UsdGenTypeId const id = r.RegisterType(def);
