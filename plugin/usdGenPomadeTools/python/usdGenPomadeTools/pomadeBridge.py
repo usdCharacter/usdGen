@@ -2,14 +2,16 @@
 #
 # The Pomade <-> a DCC braid round trip without any a DCC-specific code:
 # export tube centers as BasisCurves to a file layer, import swept meshes or
-# curves back as L3 locked tubes under a chosen parent. Everything here is
-# plain Python + ctypes: no pxr, Qt or numpy at import (the headless tests
-# load this file by path, and the pxr authors only run inside usdview).
+# curves back as L3 locked tubes under a chosen parent. The model calls go
+# through usdGenApp._usdGenApp; no pxr, Qt or numpy at import (the headless
+# tests load this file by path, and the pxr authors only run inside usdview).
 from __future__ import annotations
 
+import array
 import ctypes
 import heapq
 import math
+import sys
 
 
 # -- pure helpers (no dll, no stage) --------------------------------------
@@ -410,10 +412,36 @@ def _check(rc, name):
     return int(rc)
 
 
-# -- C wrappers (dll, model) ------------------------------------------------
+# -- model wrappers (dll, model) --------------------------------------------
+#
+# `model` is the session's PomadeApi. Anything else -- a raw ctypes handle,
+# the loops' test doubles -- still goes through `dll` (13.4 migration, gone
+# at 13.7).
+
+def _api(model):
+    """`model` when it is a PomadeApi, else None. A binding object exists
+    only once usdGenApp is imported, so nothing is imported here."""
+    app = sys.modules.get("usdGenApp._usdGenApp")
+    if app is not None and isinstance(model, app.PomadeApi):
+        return model
+    return None
+
+
+def _call(name, fn, *args):
+    """fn(*args); a refusal reads "<name> failed: <reason>", .reason set."""
+    try:
+        return fn(*args)
+    except RuntimeError as exc:
+        error = RuntimeError("%s failed: %s" % (name, exc))
+        error.reason = str(exc)
+    raise error
+
 
 def readTubeIds(dll, model):
     """All tube ids in the model, ascending (two-call probe)."""
+    api = _api(model)
+    if api is not None:
+        return [int(i) for i in _call("Pomade_ReadTubeIds", api.ReadTubeIds)]
     entry = requireEntry(dll, "Pomade_ReadTubeIds")
     entry.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int),
                       ctypes.c_int, ctypes.POINTER(ctypes.c_int)]
@@ -428,6 +456,9 @@ def readTubeIds(dll, model):
 
 def tubeCenterCount(dll, model, tubeId):
     """The center-CV count of `tubeId` (-1 when unknown)."""
+    api = _api(model)
+    if api is not None:
+        return int(api.GetTubeCenterCount(int(tubeId)))
     entry = requireEntry(dll, "Pomade_GetTubeCenterCount")
     entry.argtypes = [ctypes.c_void_p, ctypes.c_int]
     entry.restype = ctypes.c_int
@@ -436,6 +467,10 @@ def tubeCenterCount(dll, model, tubeId):
 
 def tubeCenterCV(dll, model, tubeId, cv):
     """Center CV `cv` of `tubeId` as an (x, y, z) tuple."""
+    api = _api(model)
+    if api is not None:
+        return _call("Pomade_GetTubeCenterCV", api.GetTubeCenterCV,
+                     int(tubeId), int(cv))
     entry = requireEntry(dll, "Pomade_GetTubeCenterCV")
     entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
                       ctypes.POINTER(ctypes.c_float)]
@@ -447,6 +482,10 @@ def tubeCenterCV(dll, model, tubeId, cv):
 
 def tubeCenterHandle(dll, model, tubeId, cv):
     """Displayed center-CV handle; tubeCenterCV remains authored/raw."""
+    api = _api(model)
+    if api is not None:
+        return _call("Pomade_GetTubeCenterHandle", api.GetTubeCenterHandle,
+                     int(tubeId), int(cv))
     entry = requireEntry(dll, "Pomade_GetTubeCenterHandle")
     entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
                       ctypes.POINTER(ctypes.c_float)]
@@ -477,6 +516,9 @@ def tubeCenters(dll, model, tubeId):
 
 def tubeSectionCount(dll, model, tubeId):
     """The section-ring count of `tubeId` (-1 when unknown)."""
+    api = _api(model)
+    if api is not None:
+        return int(api.GetTubeSectionCount(int(tubeId)))
     entry = requireEntry(dll, "Pomade_GetTubeSectionCount")
     entry.argtypes = [ctypes.c_void_p, ctypes.c_int]
     entry.restype = ctypes.c_int
@@ -485,6 +527,12 @@ def tubeSectionCount(dll, model, tubeId):
 
 def tubeSection(dll, model, tubeId, ring):
     """Ring `ring` of `tubeId` as (t, [(u, v)], scale, twist)."""
+    api = _api(model)
+    if api is not None:
+        t, uv, scale, twist = _call("Pomade_GetTubeSection",
+                                    api.GetTubeSection, int(tubeId), int(ring))
+        return (float(t), [(float(u), float(v)) for u, v in uv.tolist()],
+                float(scale), float(twist))
     entry = requireEntry(dll, "Pomade_GetTubeSection")
     entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
                       ctypes.POINTER(ctypes.c_float),
@@ -512,6 +560,9 @@ def tubeSection(dll, model, tubeId, ring):
 
 def isTubeImported(dll, model, tubeId):
     """True when `tubeId` is a bridge import (unknown tubes read False)."""
+    api = _api(model)
+    if api is not None:
+        return bool(api.IsTubeImported(int(tubeId)))
     entry = requireEntry(dll, "Pomade_IsTubeImported")
     entry.argtypes = [ctypes.c_void_p, ctypes.c_int]
     entry.restype = ctypes.c_int
@@ -524,16 +575,18 @@ def importLockedTube(dll, model, parentId, centers, sections):
     `sections` is [(t, [(u, v)])]; ring sizes must agree. The C++ derives
     scale/twist (1/0) and locks both propagation gates (§5.7 L3 import).
     """
-    entry = requireEntry(dll, "Pomade_ImportLockedTube")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_float),
-                      ctypes.POINTER(ctypes.c_float),
-                      ctypes.POINTER(ctypes.c_float), ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_float),
-                      ctypes.POINTER(ctypes.c_float),
-                      ctypes.POINTER(ctypes.c_float), ctypes.c_int,
-                      ctypes.c_int, ctypes.POINTER(ctypes.c_int)]
-    entry.restype = ctypes.c_int
+    api = _api(model)
+    if api is None:
+        entry = requireEntry(dll, "Pomade_ImportLockedTube")
+        entry.argtypes = [ctypes.c_void_p, ctypes.c_int,
+                          ctypes.POINTER(ctypes.c_float),
+                          ctypes.POINTER(ctypes.c_float),
+                          ctypes.POINTER(ctypes.c_float), ctypes.c_int,
+                          ctypes.POINTER(ctypes.c_float),
+                          ctypes.POINTER(ctypes.c_float),
+                          ctypes.POINTER(ctypes.c_float), ctypes.c_int,
+                          ctypes.c_int, ctypes.POINTER(ctypes.c_int)]
+        entry.restype = ctypes.c_int
     pts = [(float(x), float(y), float(z)) for x, y, z in centers]
     if len(pts) < 2:
         raise ValueError("pomadeBridge: want at least 2 center CVs, got %d"
@@ -546,6 +599,18 @@ def importLockedTube(dll, model, parentId, centers, sections):
             raise ValueError("pomadeBridge: ragged section rings (%d vs %d)"
                              % (len(ring), ringVerts))
     params = validateSectionParams([t for t, _ in sections])
+    if api is not None:
+        return int(_call(
+            "Pomade_ImportLockedTube", api.ImportLockedTube, int(parentId),
+            array.array("f", [p[0] for p in pts]),
+            array.array("f", [p[1] for p in pts]),
+            array.array("f", [p[2] for p in pts]),
+            array.array("f", params),
+            array.array("f", [float(u) for _, ring in sections
+                              for u, _ in ring]),
+            array.array("f", [float(v) for _, ring in sections
+                              for _, v in ring]),
+            ringVerts))
     cx = (ctypes.c_float * len(pts))(*[p[0] for p in pts])
     cy = (ctypes.c_float * len(pts))(*[p[1] for p in pts])
     cz = (ctypes.c_float * len(pts))(*[p[2] for p in pts])
@@ -567,11 +632,13 @@ def importSweptMesh(dll, model, parentId, rings):
     The C++ fits centers to ring centroids and sections to the K4-derived
     charts (plan §5.7: sections come from the mesh's rings).
     """
-    entry = requireEntry(dll, "Pomade_ImportSweptMesh")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_float), ctypes.c_int,
-                      ctypes.c_int, ctypes.POINTER(ctypes.c_int)]
-    entry.restype = ctypes.c_int
+    api = _api(model)
+    if api is None:
+        entry = requireEntry(dll, "Pomade_ImportSweptMesh")
+        entry.argtypes = [ctypes.c_void_p, ctypes.c_int,
+                          ctypes.POINTER(ctypes.c_float), ctypes.c_int,
+                          ctypes.c_int, ctypes.POINTER(ctypes.c_int)]
+        entry.restype = ctypes.c_int
     if len(rings) < 2:
         raise ValueError("pomadeBridge: want at least 2 rings, got %d"
                          % len(rings))
@@ -580,6 +647,12 @@ def importSweptMesh(dll, model, parentId, rings):
         if len(ring) != ringVerts:
             raise ValueError("pomadeBridge: ragged swept rings (%d vs %d)"
                              % (len(ring), ringVerts))
+    if api is not None:
+        return int(_call(
+            "Pomade_ImportSweptMesh", api.ImportSweptMesh, int(parentId),
+            array.array("f", [float(v) for ring in rings for p in ring
+                              for v in p]),
+            len(rings), ringVerts))
     flat = (ctypes.c_float * (len(rings) * ringVerts * 3))(
         *[float(v) for ring in rings for p in ring for v in p])
     outId = ctypes.c_int(-1)

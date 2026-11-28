@@ -540,7 +540,9 @@ def partD():
     # endGestureIfChanged(False) must route through Pomade_CancelGesture:
     # End would keep the step Begin pushed, and Ctrl+Z would then spend a
     # keypress on a gesture that changed nothing.
-    original = dll.Pomade_CancelGesture
+    # The session calls the binding, so the binding's method is wrapped.
+    modelApi = pomadeLib.app().PomadeApi
+    original = vars(modelApi)["CancelGesture"]
     cancelled = []
 
     def recordCancel(*args):
@@ -548,12 +550,12 @@ def partD():
         return original(*args)
 
     depth = session.undoDepth()
-    dll.Pomade_CancelGesture = recordCancel
+    modelApi.CancelGesture = recordCancel
     try:
         session.beginGesture("No-op click")
         kept = session.endGestureIfChanged(False)
     finally:
-        dll.Pomade_CancelGesture = original
+        modelApi.CancelGesture = original
     check(len(cancelled) == 1 and kept is False,
           "undo: endGestureIfChanged(False) calls Pomade_CancelGesture")
     check(session.undoDepth() == depth and not session.gestureActive and
@@ -795,11 +797,12 @@ def _partE(folder):
     check(fresh.modelVersion > fresh.committedVersion,
           "timeout: the edit leaves a version to commit (%d > %d)"
           % (fresh.modelVersion, fresh.committedVersion))
-    original = dll.Pomade_CommitterSwap
+    committerApi = pomadeLib.app().PomadeCommitterApi
+    original = vars(committerApi)["CommitterSwap"]
     ticks = []
     stuck = os.path.join(mapsDir, "stuck.usdc")
     del heard[:]
-    dll.Pomade_CommitterSwap = \
+    committerApi.CommitterSwap = \
         lambda *args: pomadeLib.POMADE_COMMITTER_NOTHING_PENDING
     try:
         started = time.monotonic()
@@ -807,7 +810,7 @@ def _partE(folder):
                                 tick=lambda: ticks.append(1))
         elapsed = time.monotonic() - started
     finally:
-        dll.Pomade_CommitterSwap = original
+        committerApi.CommitterSwap = original
     check(saved is False and not os.path.isfile(stuck),
           "timeout: a committer that never swaps fails the save")
     check(elapsed < 0.5, "timeout: and gives up in %.3f s (< 0.5 s)"
@@ -1045,23 +1048,26 @@ def partF():
         skip("guard: this library has no Output settings")
 
     # -- a failed hierarchy bake prints the buffer it wrote --------------
-    # Pomade_BakeEnqueueLevels is a pomadeApiStage.h entry: its reason sits
-    # in Pomade_StageGetLastError, while Pomade_GetLastError holds whatever
-    # the model half failed on last. Seed both with different text, then
-    # fail the enqueue without touching either.
-    real = getattr(dll, "Pomade_BakeEnqueueLevels", None)
+    # The enqueue's failure carries its own reason, while
+    # Pomade_GetLastError holds whatever the model half failed on last.
+    # Seed that with different text, then fail the enqueue.
+    bakeApi = pomadeLib.app().PomadeBakeApi
+    real = vars(bakeApi).get("BakeEnqueueLevels")
     if real is None:
-        skip("bake: this library has no Pomade_BakeEnqueueLevels")
+        skip("bake: this library has no BakeEnqueueLevels")
     else:
-        real(None)
         dll.Pomade_Create(None)
         modelError = session.lastError()
-        dll.Pomade_BakeEnqueueLevels = lambda bake: pomadeLib.POMADE_ERROR
+
+        def refuse(*_args):
+            raise RuntimeError("Pomade_BakeEnqueueLevels: null bake context")
+
+        bakeApi.BakeEnqueueLevels = refuse
         del heard[:]
         try:
             ok = session.rebake()
         finally:
-            dll.Pomade_BakeEnqueueLevels = real
+            bakeApi.BakeEnqueueLevels = real
         check(ok is False and len(heard) == 1 and
               "Pomade_BakeEnqueueLevels: null bake context" in heard[0][0] and
               modelError not in heard[0][0] and heard[0][1] == "error",
@@ -1120,21 +1126,26 @@ def partG():
         return list(stage.GetSessionLayer().subLayerPaths)
 
     # -- a bake worker that will not start tears the whole start down ----
-    realBake = dll.Pomade_BakeCreate
-    realDestroy = dll.Pomade_CommitterDestroy
+    # The session drives the bindings: the bake class's factory refuses,
+    # and the session's one release point records the committer it drops.
+    app = pomadeLib.app()
+    realBake = vars(app.PomadeBakeApi)["BakeCreate"]
     destroyed = []
 
-    def recordDestroy(committer):
-        destroyed.append(committer)
-        return realDestroy(committer)
+    def refuseBake(*_args):
+        raise RuntimeError("Pomade_BakeCreate: refused by the test")
 
-    dll.Pomade_BakeCreate = lambda *args: pomadeLib.POMADE_ERROR
-    dll.Pomade_CommitterDestroy = recordDestroy
+    def recordRelease(worker):
+        if isinstance(worker, app.PomadeCommitterApi):
+            destroyed.append(worker.CtypesHandle())
+
+    app.PomadeBakeApi.BakeCreate = refuseBake
+    session._releaseWorker = recordRelease
     try:
         ok = session.activate("/Scalp", stage=stage)
     finally:
-        dll.Pomade_BakeCreate = realBake
-        dll.Pomade_CommitterDestroy = realDestroy
+        app.PomadeBakeApi.BakeCreate = realBake
+        del session._releaseWorker
     check(ok is False and session.model is None and
           session.committer is None and session.bake is None,
           "lifecycle: a failed Pomade_BakeCreate leaves no model, committer "
@@ -1151,12 +1162,16 @@ def partG():
           "lifecycle: the failure is an error line (%r)" % heard)
 
     # -- Pomade_Activate failing after the workers started ---------------
-    realActivate = dll.Pomade_Activate
-    dll.Pomade_Activate = lambda model: pomadeLib.POMADE_ERROR
+    realActivate = vars(app.PomadeApi)["Activate"]
+
+    def refuseActivate(*_args):
+        raise RuntimeError("Pomade_Activate: refused by the test")
+
+    app.PomadeApi.Activate = refuseActivate
     try:
         ok = session.activate("/Scalp", stage=stage)
     finally:
-        dll.Pomade_Activate = realActivate
+        app.PomadeApi.Activate = realActivate
     check(ok is False and session.model is None and
           session.committer is None and liveSublayers() == [],
           "lifecycle: a failed Pomade_Activate tears the workers down too")

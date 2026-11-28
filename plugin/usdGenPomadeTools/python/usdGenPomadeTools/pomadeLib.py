@@ -1,13 +1,18 @@
-# usdGenPomadeTools.pomadeLib -- Qt-free ctypes binding of pomadeApi (P0).
+# usdGenPomadeTools.pomadeLib -- Qt-free access to the Pomade model (P0).
 #
-# Follows the usdGenLib.py rules from plan/08-tools.md section 1.4: BLAS
-# threads are pinned before the package's first "import numpy", and the DLL
-# resolves from $USDGENPOMADE_DLL, else the install layout, else the repo
-# build tree.
+# The model, committer and bake objects are usdGenApp._usdGenApp's
+# PomadeApi, PomadeCommitterApi and PomadeBakeApi (nanobind over the C++
+# facades). The ctypes library below (Library.dll) is the 13.4 migration
+# surface for callers that still call Pomade_* entry points by hand: it is
+# loaded on first use, never by the session itself, and goes at 13.7.
+#
+# BLAS threads are pinned before the package's first "import numpy"
+# (plan/08-tools.md section 1.4).
 from __future__ import annotations
 
 import ctypes
 import os
+import sys
 
 for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")     # S39: must precede the first "import numpy"
@@ -77,6 +82,87 @@ POMADE_COMMITTER_DETACHED = 5
 POMADE_COMMITTER_ERROR = -1
 
 
+_app = None
+
+
+def app():
+    """usdGenApp._usdGenApp, imported on first use; OSError when missing."""
+    global _app
+    if _app is None:
+        try:
+            from usdGenApp import _usdGenApp as module
+        except ImportError:
+            module = _importBeside()
+            if isinstance(module, Exception):
+                raise OSError("usdGenApp._usdGenApp is not importable (%s)"
+                              % module) from None
+        # 13.4 migration: a binding object passes as its C handle to the
+        # ctypes entry points unmigrated callers still use. Gone at 13.7.
+        for cls in (module.PomadeApi, module.PomadeCommitterApi,
+                    module.PomadeBakeApi):
+            if not hasattr(cls, "_as_parameter_"):
+                cls._as_parameter_ = property(
+                    lambda self: ctypes.c_void_p(self.CtypesHandle()))
+        _app = module
+    return _app
+
+
+def _importBeside():
+    """usdGenApp from beside this package (staged or installed), else from
+    the build that holds $USDGENPOMADE_DLL (a run from the sources). The
+    module, or the ImportError."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    dirs = [os.path.normpath(os.path.join(here, ".."))]
+    override = os.environ.get("USDGENPOMADE_DLL", "")
+    if override:
+        dirs.append(os.path.join(os.path.dirname(os.path.abspath(override)),
+                                 "python"))
+    error = ImportError("no usdGenApp package")
+    for directory in dirs:
+        if not os.path.isdir(os.path.join(directory, "usdGenApp")):
+            continue
+        if directory not in sys.path:
+            sys.path.append(directory)
+        try:
+            from usdGenApp import _usdGenApp as module
+            return module
+        except ImportError as exc:
+            error = exc
+    return error
+
+
+def _asBinding(obj, cls):
+    """`obj` as a `cls` binding object: itself, or a borrow of a ctypes
+    handle (13.4 interop). None for anything else, test doubles included."""
+    if obj is None:
+        return None
+    if not isinstance(obj, ctypes.c_void_p):
+        # A binding object exists only once the module is imported.
+        module = _app or sys.modules.get("usdGenApp._usdGenApp")
+        if module is None or not isinstance(obj, getattr(module, cls)):
+            return None
+        app()
+        return obj
+    if not obj.value:
+        return None
+    return getattr(app(), cls).FromCtypesHandle(obj.value)
+
+
+def asModel(model):
+    """The PomadeApi behind `model` (a PomadeApi or a ctypes handle), or None."""
+    return _asBinding(model, "PomadeApi")
+
+
+def asCommitter(committer):
+    """The PomadeCommitterApi behind `committer`, or None."""
+    return _asBinding(committer, "PomadeCommitterApi")
+
+
+def asBake(bake):
+    """The PomadeBakeApi behind `bake`, or None."""
+    return _asBinding(bake, "PomadeBakeApi")
+
+
 def PomadeLibraryPath():
     """Resolve the usdGenPomade shared library, or "" when none exists."""
     override = os.environ.get("USDGENPOMADE_DLL", "")
@@ -98,93 +184,49 @@ def PomadeLibraryPath():
     return ""
 
 
-def _dllSearchDirs(path):
-    """Extra Windows DLL search dirs for usdGenPomade's dependencies."""
-    dirs = []
-    own = os.path.dirname(os.path.abspath(path))
-    if os.path.isdir(own):
-        dirs.append(own)
-    # The CUDA runtime (cudart64_*.dll): the installer records it here.
-    for var in ("CUDA_PATH",) + tuple(
-            "CUDA_PATH_V%s" % v.replace(".", "_")
-            for v in ("12_0", "12_1", "12_2", "12_3", "12_4", "12_5",
-                      "12_6", "12_7", "12_8", "12_9")):
-        root = os.environ.get(var, "")
-        bindir = os.path.join(root, "bin") if root else ""
-        if bindir and os.path.isdir(bindir) and bindir not in dirs:
-            dirs.append(bindir)
-    # The usd_*.dll core + its third-party bin: ctypes ignores PATH
-    # (proven by bisect: even winmode=0 misses), so any PATH entry that
-    # carries the core becomes an explicit cookie. Under CTest the
-    # global runtime sweep prepends exactly those entries.
-    for entry in os.environ.get("PATH", "").split(os.pathsep):
-        entry = entry.strip().strip('"')
-        # Houdini vendors the same core as libpxr_tf.dll; a stock prefix
-        # has no libpxr_* files, so probing both is safe.
-        if (entry and os.path.isdir(entry)
-                and (os.path.isfile(os.path.join(entry, "usd_tf.dll"))
-                     or os.path.isfile(os.path.join(entry, "libpxr_tf.dll")))):
-            for candidate in (entry,
-                              os.path.join(os.path.dirname(entry), "bin")):
-                if (os.path.isdir(candidate) and candidate not in dirs):
-                    dirs.append(candidate)
-    # The same pair next to pxr when it resolves to a USD install (its
-    # <prefix>/lib/python/pxr anchor walks back up to <prefix>).
-    try:
-        import pxr  # noqa: F401 -- only its location is used
-    except ImportError:
-        pxr = None
-    if pxr is not None:
-        anchor = os.path.dirname(os.path.abspath(pxr.__file__))
-        libdir = os.path.dirname(os.path.dirname(anchor))
-        for candidate in (libdir,
-                          os.path.join(os.path.dirname(libdir), "bin")):
-            if os.path.isdir(candidate) and candidate not in dirs:
-                dirs.append(candidate)
-    return dirs
-
-
-def _load(path):
-    """CDLL(path), with its dependencies searchable on Windows.
-
-    usdGenPomade imports usdGen from beside it plus the CUDA runtime, and
-    since Python 3.8 a Windows CDLL searches neither the loaded
-    library's own directory nor PATH for those (the same rule behind
-    usdGenTools' exprApi._load). The plain load covers the C++ hosts
-    (testusdview preloads everything); the retry opens the build dir,
-    the CUDA bin and the USD lib/bin as explicit cookies, which is what
-    plain python runs (the P5 T1) need. The retry keeps ctypes'
-    default flags: winmode=0 was bisected to MISS here even with the
-    cookies open.
-    """
-    try:
-        return ctypes.CDLL(path)
-    except OSError:
-        if os.name != "nt" or not hasattr(os, "add_dll_directory"):
-            raise
-    cookies = []
-    try:
-        for directory in _dllSearchDirs(path):
-            cookies.append(os.add_dll_directory(directory))
-        return ctypes.CDLL(path)
-    finally:
-        for cookie in cookies:
-            cookie.close()
+# -- 13.4 migration: the ctypes surface (deleted at 13.7) ----------------
 
 
 class Library:
-    """ctypes handle over pomadeApi.h. Raises OSError when unloadable."""
+    """The Pomade binding module, plus the ctypes library unmigrated
+    callers use. Raises OSError when usdGenApp or the library is missing."""
 
     def __init__(self, path=""):
-        path = path or PomadeLibraryPath()
-        if not path:
+        self.app = app()
+        self._path = path or PomadeLibraryPath()
+        if not self._path:
             raise OSError("usdGenPomade library not found "
                           "(set USDGENPOMADE_DLL to its path)")
-        self._dll = _load(path)
-        self._bind()
+        self._dll = None
+        self._binders = []
 
-    def _bind(self):
-        dll = self._dll
+    @property
+    def dll(self):
+        """The ctypes library, loaded and bound on first use. usdGenApp has
+        already loaded usdGenPomade and its dependencies, so this is the
+        same module the bindings drive."""
+        if self._dll is None:
+            dll = ctypes.CDLL(self._path)
+            self._bind(dll)
+            for binder in self._binders:
+                binder(dll)
+            self._dll = dll
+        return self._dll
+
+    def addBinder(self, binder):
+        """Run binder(dll) on the ctypes library once it loads (now if it has)."""
+        self._binders.append(binder)
+        if self._dll is not None:
+            binder(self._dll)
+
+    def lastError(self):
+        """Pomade_GetLastError, for callers of the ctypes entry points."""
+        if self._dll is None:
+            return ""
+        text = self._dll.Pomade_GetLastError()
+        return text.decode("utf-8") if text else ""
+
+    def _bind(self, dll):
         dll.Pomade_Create.argtypes = [ctypes.POINTER(ctypes.c_void_p)]
         dll.Pomade_Create.restype = ctypes.c_int
         dll.Pomade_Destroy.argtypes = [ctypes.c_void_p]
@@ -696,15 +738,6 @@ class Library:
             dll.Pomade_StageGetLastError.argtypes = []
             dll.Pomade_StageGetLastError.restype = ctypes.c_char_p
 
-    @property
-    def dll(self):
-        return self._dll
-
-    def lastError(self):
-        text = self._dll.Pomade_GetLastError()
-        return text.decode("utf-8") if text else ""
-
-
 def readRefillDrops(dll, ctx):
     """[(tubeId, reason)] for every tube the last refill skipped.
 
@@ -713,6 +746,15 @@ def readRefillDrops(dll, ctx):
     this is the one place that loss is visible. Empty when every tube
     filled, when nothing is bound, or with a DLL predating the entry.
     """
+    model = asModel(ctx)
+    if model is not None:
+        try:
+            ids = model.ReadRefillDrops()
+            return [(int(t), model.GetRefillDropReason(i))
+                    for i, t in enumerate(ids)]
+        except RuntimeError:
+            return []
+    # 13.4 migration: test doubles that stand in for the ctypes library.
     if dll is None or ctx is None or \
             not hasattr(dll, "Pomade_ReadRefillDrops"):
         return []
