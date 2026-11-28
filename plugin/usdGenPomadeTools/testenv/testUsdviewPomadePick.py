@@ -19,7 +19,6 @@
 #   * no K11 hit is ever in front of GL's hit surface (2 cm view-space
 #     tolerance for chord sagitta + float noise);
 #   * 10 far-background pixels miss on both sides.
-import ctypes
 import math
 import os
 import random
@@ -58,34 +57,38 @@ def run(stage, view):
         print("FAIL: cannot import usdGenPomadeTools: %s" % exc)
         return 1
     try:
-        lib = pomadeLib.Library()
+        app = pomadeLib.app()
     except OSError as exc:
         print("FAIL: %s" % exc)
         return 1
-    dll = lib.dll
+    import numpy
     from pxr import Gf, Sdf, UsdGeom, Vt
 
     rng = random.Random(11)
 
     # -- model: one straight tube --------------------------------------
-    ctx = ctypes.c_void_p(None)
-    if dll.Pomade_Create(ctypes.byref(ctx)) != 0:
+    try:
+        ctx = app.PomadeApi.Create()
+    except (RuntimeError, MemoryError):
         print("FAIL: model creates")
         return 1
-    if dll.Pomade_BuildTestTube(ctx, 17, 16, 0.5, 4.0) != 0:
+    try:
+        ctx.BuildTestTube(17, 16, 0.5, 4.0)
+    except RuntimeError:
         print("FAIL: test tube builds")
         return 1
-    nv = dll.Pomade_GetVertexCount(ctx)
-    nq = dll.Pomade_GetQuadCount(ctx)
+    nv = ctx.GetVertexCount()
+    nq = ctx.GetQuadCount()
     if nv <= 0 or nv % 16 != 0 or nq != (nv // 16 - 1) * 16:
         print("FAIL: ring-major census (verts=%d quads=%d)" % (nv, nq))
         return 1
     rings = nv // 16
-    buf = (ctypes.c_float * (3 * nv))()
-    if dll.Pomade_ReadTubePoints(ctx, buf, len(buf)) != 0:
+    try:
+        buf = ctx.ReadTubePoints()
+    except RuntimeError:
         print("FAIL: tube points read")
         return 1
-    verts = [(buf[3 * i], buf[3 * i + 1], buf[3 * i + 2])
+    verts = [(float(buf[i][0]), float(buf[i][1]), float(buf[i][2]))
              for i in range(nv)]
     print("info: tube-0 mesh is %d verts, %d quads" % (nv, nq))
 
@@ -151,8 +154,8 @@ def run(stage, view):
     # operator overloading) so the convention is auditable; check (a)
     # pins it against Hydra anyway (a wrong viewProj fails loudly).
     m = viewMat * projMat
-    vp = (ctypes.c_float * 16)(*[m.GetRow(i)[j] for i in range(4)
-                                 for j in range(4)])
+    vp = numpy.array([m.GetRow(i)[j] for i in range(4)
+                      for j in range(4)], dtype=numpy.float32)
     _vx, _vy, vw, vh = view.computeWindowViewport()
     w, h = int(vw), int(vh)
     check(w >= 200 and h >= 200,
@@ -234,12 +237,6 @@ def run(stage, view):
           "%d GL-hit pixels collected (want %d)" % (len(wanted), PIXELS))
     if len(wanted) < PIXELS:
         return 1
-    hit = ctypes.c_int(0)
-    kind = ctypes.c_uint(0)
-    index = ctypes.c_int(0)
-    sub = ctypes.c_int(0)
-    dist = ctypes.c_float(0)
-    depth = ctypes.c_float(0)
     agree = 0
     occluded = 0
     maxDistErr = 0.0
@@ -257,23 +254,23 @@ def run(stage, view):
             check(False, "pixel %d hits the tube (got %s)"
                   % (slot, hits[0].hitPrimPath))
             return 1
-        rc = dll.Pomade_Pick(ctx, vp, w, h, ctypes.c_float(px),
-                            ctypes.c_float(py), ctypes.c_float(RADIUS_PX),
-                            1, ctypes.byref(hit), ctypes.byref(kind),
-                            ctypes.byref(index), ctypes.byref(sub),
-                            ctypes.byref(dist), ctypes.byref(depth))
-        if rc != 0 or not hit.value:
+        try:
+            picked = ctx.Pick(vp, w, h, px, py, RADIUS_PX, 1)
+        except RuntimeError:
+            picked = None
+        if picked is None:
             check(False, "K11 hits vertex-anchored pixel %d" % slot)
             return 1
-        ex, ey, _z = screen[index.value]
-        distErr = abs(math.hypot(ex - px, ey - py) - dist.value)
+        _kind, index, _sub, dist, _depth = picked
+        ex, ey, _z = screen[index]
+        distErr = abs(math.hypot(ex - px, ey - py) - dist)
         maxDistErr = max(maxDistErr, distErr)
         if distErr > DIST_EPS_PX:
             check(False, "K11 distPx matches Gf (pixel %d err %.4f)"
                   % (slot, distErr))
             return 1
         hp = hits[0].hitPoint
-        front = viewZ(verts[index.value]) - viewZ((hp[0], hp[1], hp[2]))
+        front = viewZ(verts[index]) - viewZ((hp[0], hp[1], hp[2]))
         maxFront = max(maxFront, front)
         if front > FRONT_EPS_VIEW:
             check(False, "pixel %d: K11 %.3f in front of GL"
@@ -301,16 +298,15 @@ def run(stage, view):
         inBounds, pickFrustum = view.computePickFrustum(px, py)
         if not inBounds or view.pick(pickFrustum):
             continue
-        rc = dll.Pomade_Pick(ctx, vp, w, h, ctypes.c_float(px),
-                            ctypes.c_float(py), ctypes.c_float(RADIUS_PX),
-                            1, ctypes.byref(hit), ctypes.byref(kind),
-                            ctypes.byref(index), ctypes.byref(sub),
-                            ctypes.byref(dist), ctypes.byref(depth))
-        if rc == 0 and not hit.value:
+        try:
+            missed = ctx.Pick(vp, w, h, px, py, RADIUS_PX, 1) is None
+        except RuntimeError:
+            missed = False
+        if missed:
             bgOK += 1
     check(bgOK >= BACKGROUND, "%d background pixels miss both" % bgOK)
 
-    dll.Pomade_Destroy(ctx)
+    ctx.Destroy()
     print("testUsdviewPomadePick: %d failure(s)" % failures)
     return 1 if failures else 0
 

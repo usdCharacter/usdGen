@@ -21,7 +21,6 @@
 #     FAST_BIND_S, and a usdview that bound a scalp through the plugin
 #     exits within QUIT_BUDGET_S of its script ending with its per-process
 #     bake directory removed (a child testusdview run of this same file).
-import ctypes
 import os
 import sys
 import time
@@ -63,6 +62,15 @@ def skip(what):
     print("SKIP: %s" % what)
 
 
+def succeeds(call, *args):
+    """True when the bound call returns without raising."""
+    try:
+        call(*args)
+    except RuntimeError:
+        return False
+    return True
+
+
 def locate(x, z):
     """(face, u, v) for a scalp position (x, z)."""
     import math
@@ -71,8 +79,9 @@ def locate(x, z):
     return (ix * 4 + iz, float(z - iz), float(x - ix))
 
 
-def strokeRect(dll, model, corners, snap):
+def strokeRect(model, corners, snap):
     """Stroke a closed rectangle; returns (rc, chain, closed)."""
+    import numpy
     samples = []
     per = 5
     for k in range(len(corners)):
@@ -82,24 +91,19 @@ def strokeRect(dll, model, corners, snap):
             t = float(i) / float(per)
             samples.append((x0 + (x1 - x0) * t, z0 + (z1 - z0) * t))
     samples.append(corners[0])
-    faces = (ctypes.c_int * len(samples))()
-    uvs = (ctypes.c_float * (2 * len(samples)))()
+    faces = numpy.zeros(len(samples), dtype=numpy.int32)
+    uvs = numpy.zeros(2 * len(samples), dtype=numpy.float32)
     for i, (x, z) in enumerate(samples):
         face, u, v = locate(x, z)
         faces[i] = face
         uvs[2 * i] = u
         uvs[2 * i + 1] = v
-    out = (ctypes.c_int * 4096)()
-    count = ctypes.c_int(0)
-    closed = ctypes.c_int(0)
-    weldStart = ctypes.c_int(0)
-    weldEnd = ctypes.c_int(0)
-    rc = dll.Pomade_GraphStroke(model, faces, uvs, len(samples),
-                               ctypes.c_float(snap), ctypes.c_float(0.05),
-                               out, 4096, ctypes.byref(count),
-                               ctypes.byref(closed), ctypes.byref(weldStart),
-                               ctypes.byref(weldEnd))
-    return (rc, [out[i] for i in range(count.value)], bool(closed.value))
+    try:
+        nodes, closed, _weldStart, _weldEnd = model.GraphStroke(
+            faces, uvs, snap, 0.05)
+    except RuntimeError:
+        return (1, [], False)
+    return (0, [int(n) for n in nodes], bool(closed))
 
 
 def run(stage):
@@ -117,11 +121,11 @@ def run(stage):
         print("FAIL: cannot import usdGenPomadeTools: %s" % exc)
         return 1
     try:
-        lib = pomadeLib.Library()
+        app = pomadeLib.app()
     except OSError as exc:
         print("FAIL: %s" % exc)
         return 1
-    dll = lib.dll
+    import numpy
 
     scalp = stage.GetPrimAtPath("/Scalp")
     check(scalp, "the stage carries /Scalp")
@@ -131,25 +135,22 @@ def run(stage):
     counts = scalp.GetAttribute("faceVertexCounts").Get()
     indices = scalp.GetAttribute("faceVertexIndices").Get()
     flat = [float(c) for p in points for c in (p[0], p[1], p[2])]
-    pts = (ctypes.c_float * len(flat))(*flat)
-    cnt = (ctypes.c_int * len(counts))(*[int(c) for c in counts])
-    idx = (ctypes.c_int * len(indices))(*[int(i) for i in indices])
+    pts = numpy.array(flat, dtype=numpy.float32)
+    cnt = numpy.array([int(c) for c in counts], dtype=numpy.int32)
+    idx = numpy.array([int(i) for i in indices], dtype=numpy.int32)
 
-    model = ctypes.c_void_p(None)
-    check(dll.Pomade_Create(ctypes.byref(model)) == 0, "model creates")
-    check(dll.Pomade_BindScalp(model, pts, len(flat), cnt, len(counts),
-                              idx, len(indices)) == 0, "scalp binds")
+    model = app.PomadeApi.Create()
+    check(model.alive, "model creates")
+    check(succeeds(model.BindScalp, pts, cnt, idx), "scalp binds")
     rc, _, closed = strokeRect(
-        dll, model, [(0.0, 1.0), (4.0, 1.0), (4.0, 3.0), (0.0, 3.0)], 0.1)
+        model, [(0.0, 1.0), (4.0, 1.0), (4.0, 3.0), (0.0, 3.0)], 0.1)
     check(rc == 0 and closed, "the region stroke closes")
-    check(dll.Pomade_Rasterise(model) == 0, "K3 rasterises")
-    check(dll.Pomade_BuildTubeFromRegion(model, 0, 5, 8, ctypes.c_float(2.0))
-          == 0, "the tube builds")
-    check(dll.Pomade_SetFillParams(model, ctypes.c_float(50.0), 8, 11,
-                                  ctypes.c_float(0.0), None, 0) == 0,
+    check(succeeds(model.Rasterise), "K3 rasterises")
+    check(succeeds(model.BuildTubeFromRegion, 0, 5, 8, 2.0),
+          "the tube builds")
+    check(succeeds(model.SetFillParams, 50.0, 8, 11, 0.0, None),
           "fill params set")
-    check(dll.Pomade_RefillGuides(model, ctypes.c_float(1.0)) == 0,
-          "the refill runs")
+    check(succeeds(model.RefillGuides, 1.0), "the refill runs")
 
     # -- TN-1 probe: one Tube-mode move -----------------------------------
     # A move is a center edit plus the version poll the shelf does after
@@ -157,47 +158,31 @@ def run(stage):
     moves = 200
     t0 = time.perf_counter()
     for i in range(moves):
-        dll.Pomade_MoveCenterCV(model, 2, ctypes.c_float(0.01),
-                               ctypes.c_float(0.0), ctypes.c_float(0.0))
-        dll.Pomade_GetVersion(model)
+        model.MoveCenterCV(2, 0.01, 0.0, 0.0)
+        model.GetVersion()
     perMove = (time.perf_counter() - t0) / moves * 1000.0
     print("info: TN-1 probe (fixture): %.4f ms/move, budget %.1f ms "
           "(gate runs on the S7 reference scene)" % (perMove, TN1_MOVE_MS))
     check(perMove < TN1_MOVE_MS, "TN-1 probe under budget on the fixture")
 
     # -- TN-2 probe: one K11 pick ------------------------------------------
-    guides = ctypes.c_int(0)
-    cv = ctypes.c_int(0)
-    dll.Pomade_GetGuideCounts(model, ctypes.byref(guides), ctypes.byref(cv))
-    if guides.value > 0:
-        xyz = (ctypes.c_float * (3 * guides.value * cv.value))()
-        gcounts = (ctypes.c_int * guides.value)()
-        got = ctypes.c_int(0)
-        dll.Pomade_ReadGuidePreview(model, xyz, len(xyz), gcounts,
-                                   len(gcounts), ctypes.byref(got))
-        viewProj = (ctypes.c_float * 16)(1, 0, 0, 0, 0, 1, 0, 0,
-                                         0, 0, 1, 0, 0, 0, 0, 1)
-        px = (xyz[0] * 0.5 + 0.5) * 400.0
-        py = (1.0 - (xyz[1] * 0.5 + 0.5)) * 400.0
-        hit = ctypes.c_int(0)
-        kind = ctypes.c_uint(0)
-        index = ctypes.c_int(0)
-        sub = ctypes.c_int(0)
-        dist = ctypes.c_float(0)
-        depth = ctypes.c_float(0)
+    guides, _cv = model.GetGuideCounts()
+    if guides > 0:
+        xyz, _gcounts = model.ReadGuidePreview()
+        viewProj = numpy.array([1, 0, 0, 0, 0, 1, 0, 0,
+                                0, 0, 1, 0, 0, 0, 0, 1], dtype=numpy.float32)
+        px = (float(xyz[0][0]) * 0.5 + 0.5) * 400.0
+        py = (1.0 - (float(xyz[0][1]) * 0.5 + 0.5)) * 400.0
+        picked = None
         picks = 500
         t0 = time.perf_counter()
         for _ in range(picks):
-            dll.Pomade_Pick(model, viewProj, 400, 400, ctypes.c_float(px),
-                           ctypes.c_float(py), ctypes.c_float(5.0), PICK_GUIDE,
-                           ctypes.byref(hit), ctypes.byref(kind),
-                           ctypes.byref(index), ctypes.byref(sub),
-                           ctypes.byref(dist), ctypes.byref(depth))
+            picked = model.Pick(viewProj, 400, 400, px, py, 5.0, PICK_GUIDE)
         perPick = (time.perf_counter() - t0) / picks * 1000.0
         print("info: TN-2 probe (fixture): %.4f ms/pick, budget %.1f ms "
               "(gate runs at 770 K tube verts)" % (perPick, TN2_PICK_MS))
         check(perPick < TN2_PICK_MS, "TN-2 probe under budget on the fixture")
-        check(hit.value == 1, "the probe pick hits")
+        check(picked is not None, "the probe pick hits")
     else:
         skip("TN-2 probe: the refill yielded no guides")
 
@@ -214,7 +199,7 @@ def run(stage):
     # the bake worker under the reference scalp.
     skip("TN-7 bake isolation: needs the reference bake in flight")
 
-    dll.Pomade_Destroy(model)
+    model.Destroy()
     fastBind()
     print("testUsdviewPomadePerf: %d failure(s), %d skip(s)"
           % (failures, skips))
@@ -299,8 +284,7 @@ def quitChild(appController, resultPath):
             # A real region map in the directory when the bake obliges;
             # a marker file otherwise, so "the directory is gone" is never
             # vacuously true.
-            dll = session.dll
-            strokeRect(dll, session.model,
+            strokeRect(session.model,
                        [(1.0, 1.0), (3.0, 1.0), (3.0, 3.0), (1.0, 3.0)],
                        0.1)
             session.rasterise()
