@@ -14,10 +14,10 @@
 #    C++ map (a no-op on bilinear corner data, see LiveStroke).
 #
 # 2. LiveStroke, the one-call stroke driver brushLoop uses. When the
-#    usdGenApp brush C ABI loads (brushApi.py) the whole move -- the dab
+#    usdGenApp brush module loads (brushApi.py) the whole move -- the dab
 #    and its interpolated trail, the footprint spill onto neighbouring faces,
 #    the cross-face corner smooth, touched-face tracking, corner extraction
-#    and preview colours -- runs in C++ (usdGenApp/brush/usdGenBrushApi.h). The
+#    and preview colours -- runs in C++ (usdGenApp/brush/brushFacade.h). The
 #    pure-Python path below does exactly the same work, slower, so the
 #    Qt-free T1 suite and a DLL-less interpreter behave identically.
 #
@@ -43,7 +43,6 @@
 #
 # Qt-free and pxr-free, so the T1 suite drives it in a plain interpreter.
 
-import ctypes
 import math
 
 try:
@@ -1138,15 +1137,15 @@ class LiveStroke(object):
                 cornerBufferOf(base), dtype=np.float32)
         except Exception as exc:
             return (False, "the base grid failed to sample (%s)" % exc)
-        handle = lib.UsdGenBrush_StrokeCreate(
-            mesh.handle if mesh is not None else None, self._numFaces,
-            self._resolution, self._channels, brushApi.floatPtr(corners),
-            self._default)
-        if not handle:
+        try:
+            stroke = lib.BrushStroke.StrokeCreate(
+                mesh.mesh if mesh is not None else None, self._numFaces,
+                self._resolution, self._channels, corners, self._default)
+        except (RuntimeError, ValueError, TypeError):
             return (False, "the native stroke did not build")
         self.native = True
         self._lib = lib
-        self._handle = handle
+        self._handle = stroke
         self._mesh = mesh
         return (True, "")
 
@@ -1164,8 +1163,6 @@ class LiveStroke(object):
     # -- lifetime ------------------------------------------------------------
 
     def close(self):
-        if self._handle and self._lib is not None:
-            self._lib.UsdGenBrush_StrokeDestroy(self._handle)
         self._handle = None
 
     def __del__(self):
@@ -1194,16 +1191,14 @@ class LiveStroke(object):
             if not self._handle:
                 return (-1, "the stroke is closed")
             try:
-                got = self._lib.UsdGenBrush_StrokeDab(
-                    self._handle, int(face), float(u), float(v),
+                got = self._handle.StrokeDab(
+                    int(face), float(u), float(v),
                     float(radiusUV), float(hardness), float(strength),
                     float(value), int(channel),
                     brushApi.MODE_CODES[mode], brushApi.FALLOFF_CODES[falloff],
-                    1 if isMove else 0, float(spacing))
-            except (TypeError, ValueError, ctypes.ArgumentError) as exc:
+                    bool(isMove), float(spacing))
+            except (TypeError, ValueError, RuntimeError) as exc:
                 return (-1, "brush dab rejected (%s)" % exc)
-            if got < 0:
-                return (-1, "brush dab rejected (code %d)" % got)
             self._record(face, u, v, radiusUV, hardness, strength, value,
                          channel, mode, falloff)
             return (got, "")
@@ -1275,21 +1270,13 @@ class LiveStroke(object):
 
     def dabCount(self):
         if self.native:
-            return max(0, self._lib.UsdGenBrush_StrokeDabCount(self._handle))
+            return max(0, self._handle.StrokeDabCount())
         return self._stroke.dabCount()
 
     def takeTouched(self):
         """Faces changed since the last take, ascending."""
         if self.native:
-            np = _numpy()
-            total = self._lib.UsdGenBrush_StrokeTakeTouched(
-                self._handle, None, 0)
-            if total <= 0:
-                return []
-            out = np.empty(total, dtype=np.int32)
-            self._lib.UsdGenBrush_StrokeTakeTouched(
-                self._handle, brushApi.intPtr(out), total)
-            return [int(f) for f in out]
+            return [int(f) for f in self._handle.StrokeTakeTouched()]
         touched = sorted(self._touched)
         self._touched = set()
         return touched
@@ -1300,9 +1287,9 @@ class LiveStroke(object):
             np = _numpy()
             out = np.empty((self._numFaces, 4, self._channels),
                            dtype=np.float32)
-            got = self._lib.UsdGenBrush_StrokeWorkingCorners(
-                self._handle, brushApi.floatPtr(out))
-            if got != out.size:
+            try:
+                self._handle.StrokeWorkingCorners(out)
+            except RuntimeError:
                 return None
             return out.astype(np.float64)
         return cornerBufferOf(self._working)
@@ -1322,9 +1309,9 @@ class LiveStroke(object):
             np = _numpy()
             out = np.empty((self._numFaces, 4, self._channels),
                            dtype=np.float32)
-            got = self._lib.UsdGenBrush_StrokeCommitCorners(
-                self._handle, brushApi.floatPtr(out))
-            if got != out.size:
+            try:
+                self._handle.StrokeCommitCorners(out)
+            except RuntimeError:
                 return None  # release reports it and keeps the stroke live
             return CornerGrid(out.astype(np.float64), self._resolution,
                               self._default)
@@ -1339,12 +1326,13 @@ class LiveStroke(object):
         np = _numpy()
         if self.native:
             out = np.empty((self._numFaces * 4, 3), dtype=np.float32)
-            got = self._lib.UsdGenBrush_StrokePreviewColors(
-                self._handle, int(channel),
-                brushApi.COLORMAP_CODES.get(colorMap, 0), float(lo),
-                float(hi), brushApi.floatPtr(out))
-            if got >= 0:
+            try:
+                self._handle.StrokePreviewColors(
+                    int(channel), brushApi.COLORMAP_CODES.get(colorMap, 0),
+                    float(lo), float(hi), out)
                 return out
+            except RuntimeError:
+                pass
         corners = self.workingCorners()
         if corners is None:
             return None
@@ -1355,7 +1343,7 @@ class LiveStroke(object):
         """Forget every dab; the working grid returns to the base."""
         del self.calls[:]
         if self.native:
-            self._lib.UsdGenBrush_StrokeAbort(self._handle)
+            self._handle.StrokeAbort()
             return
         self._stroke.abort()
         self._working = self._base.clone()

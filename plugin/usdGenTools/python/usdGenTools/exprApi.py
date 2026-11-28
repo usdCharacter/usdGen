@@ -1,16 +1,15 @@
-# The editor's link to the engine: a ctypes binding to the usdGenApp C ABI
-# (libs/app/usdGenApp/usdGenApp/tools/usdGenToolsApi.h), plus the pure-text
+# The editor's link to the engine: the usdGenApp nanobind module's ExprTools
+# facade (libs/app/usdGenApp/usdGenApp/tools/exprTools.h), plus the pure-text
 # helpers the editor needs for literal controls and error marking.
 #
 # No Qt is imported here on purpose: everything in this module is testable in a
 # plain python process, and the dock keeps its Qt dependencies to itself.
 #
 # Nothing about the expression language is hard-coded here. The function list,
-# the variable table and the compiler all come from the shared library, so the
-# editor tracks whatever the engine actually accepts. When the library cannot
-# be loaded the editor still works as a plain text editor and says why.
+# the variable table and the compiler all come from the engine module, so the
+# editor tracks whatever the engine actually accepts. When the module cannot
+# be imported the editor still works as a plain text editor and says why.
 
-import ctypes
 import os
 import re
 import sys
@@ -29,11 +28,6 @@ DOMAIN_CODES = {"groom": DOMAIN_GROOM,
 # The C ABI record layouts this module knows how to parse.
 EXPECTED_API_VERSION = 2
 
-# Large enough for every diagnostic the frontend produces; the ABI truncates
-# rather than failing, so this only bounds how much of a pathological error
-# message survives.
-_ERROR_BUFFER_BYTES = 4096
-
 Diagnostic = namedtuple("Diagnostic", "line column message")
 Variable = namedtuple("Variable", "name scalarType components domains valid doc")
 Function = namedtuple("Function", "name signature doc insert category")
@@ -48,108 +42,69 @@ Control = namedtuple(
     "data")
 
 
-def _libraryNames():
-    if sys.platform == "win32":
-        return ["usdGenApp.dll"]
-    if sys.platform == "darwin":
-        return ["libusdGenApp.dylib"]
-    return ["libusdGenApp.so"]
-
-
 def _searchDirectories():
-    """Where usdGenApp may sit, most specific first.
+    """Where a usdGenApp package may sit beside this one, most specific first.
 
-    The package is staged into <build>/python/usdGenTools by CMake and the
-    shared library is written to <build> itself, so walking up from this file
-    finds the library of the very build that staged this plugin -- which is
-    what the launchers put on PATH anyway, but this way an interpreter that
-    merely has the package importable also works."""
-    dirs = []
+    The package is staged into <build>/python/usdGenTools by CMake and
+    usdGenApp is staged next to it, so the parent of this folder finds the
+    module of the very build that staged this plugin (an installed tree has
+    the same sibling layout). USDGEN_APP_LIBRARY names a library or its
+    folder in a build; its python/ folder is tried too."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    dirs = [os.path.dirname(here)]
     explicit = os.environ.get("USDGEN_APP_LIBRARY")
     if explicit:
-        dirs.append(explicit if os.path.isdir(explicit)
-                    else os.path.dirname(explicit))
-    here = os.path.dirname(os.path.abspath(__file__))
-    build = os.path.dirname(os.path.dirname(here))  # <build>/python/usdGenTools
-    for candidate in (build, os.path.join(build, "lib"),
-                      os.path.join(build, "bin")):
-        dirs.append(candidate)
-    return [d for d in dirs if d and os.path.isdir(d)]
+        folder = explicit if os.path.isdir(explicit) \
+            else os.path.dirname(explicit)
+        dirs.append(os.path.join(folder, "python"))
+    return [d for d in dirs if d and os.path.isdir(os.path.join(d, "usdGenApp"))]
 
 
-def _load(path, directory):
-    """CDLL(path), with `directory` searchable for its dependencies.
-
-    usdGenApp imports usdGenImaging and usdGen from beside it, and since
-    Python 3.8 a Windows CDLL no longer searches the loaded library's own
-    directory for those."""
-    if os.name == "nt" and hasattr(os, "add_dll_directory"):
-        with os.add_dll_directory(directory):
-            return ctypes.CDLL(path, winmode=0)
-    return ctypes.CDLL(path)
-
-
-def _loadLibrary():
-    """(handle, describingText). handle is None when nothing could be loaded."""
+def _loadModule():
+    """(module, describingText). module is None when usdGenApp._usdGenApp
+    cannot be imported; the text says why."""
     attempts = []
+    try:
+        from usdGenApp import _usdGenApp
+        return _usdGenApp, getattr(_usdGenApp, "__file__", "usdGenApp._usdGenApp")
+    except ImportError as exc:
+        attempts.append("usdGenApp._usdGenApp: %s" % exc)
     for directory in _searchDirectories():
-        for name in _libraryNames():
-            path = os.path.join(directory, name)
-            if not os.path.exists(path):
-                continue
-            try:
-                return _load(path, directory), path
-            except OSError as exc:
-                attempts.append("%s: %s" % (path, exc))
-    # Last resort: whatever the platform loader finds on PATH / LD_LIBRARY_PATH.
-    for name in _libraryNames():
+        if directory not in sys.path:
+            sys.path.append(directory)
         try:
-            return ctypes.CDLL(name), name
-        except OSError as exc:
-            attempts.append("%s: %s" % (name, exc))
+            from usdGenApp import _usdGenApp
+            return _usdGenApp, getattr(_usdGenApp, "__file__", directory)
+        except ImportError as exc:
+            attempts.append("%s: %s" % (directory, exc))
     return None, "; ".join(attempts) or "usdGenApp was not found"
 
 
 class ExpressionApi(object):
-    """The three entry points the editor needs, or a clear reason it has none."""
+    """The entry points the editor needs, or a clear reason it has none."""
 
     def __init__(self):
-        self._lib = None
+        self._tools = None
         self._reason = ""
-        handle, description = _loadLibrary()
-        if handle is None:
+        module, description = _loadModule()
+        if module is None:
             self._reason = "usdGenApp could not be loaded (%s)" % description
             return
-        try:
-            self._bind(handle)
-        except AttributeError as exc:
-            self._reason = ("%s does not export the usdGenTools ABI (%s)"
-                            % (description, exc))
+        tools = getattr(module, "ExprTools", None)
+        if tools is None:
+            self._reason = "%s does not export ExprTools" % description
             return
-        version = handle.UsdGenTools_ApiVersion()
+        version = tools.ApiVersion()
         if version != EXPECTED_API_VERSION:
             self._reason = ("%s speaks usdGenTools ABI %d, this plugin speaks %d"
                             % (description, version, EXPECTED_API_VERSION))
             return
-        self._lib = handle
+        self._tools = tools
         self._path = description
-
-    def _bind(self, lib):
-        lib.UsdGenTools_ApiVersion.restype = ctypes.c_int
-        lib.UsdGenTools_ApiVersion.argtypes = []
-        lib.UsdGenTools_CompileExpression.restype = ctypes.c_int
-        lib.UsdGenTools_CompileExpression.argtypes = [
-            ctypes.c_char_p, ctypes.c_int, ctypes.c_int, ctypes.c_char_p,
-            ctypes.c_int]
-        lib.UsdGenTools_ListVariables.restype = ctypes.c_int
-        lib.UsdGenTools_ListVariables.argtypes = [
-            ctypes.c_int, ctypes.c_char_p, ctypes.c_int]
-        lib.UsdGenTools_ListFunctions.restype = ctypes.c_int
-        lib.UsdGenTools_ListFunctions.argtypes = [ctypes.c_char_p, ctypes.c_int]
 
     @property
     def available(self):
-        return self._lib is not None
+        return self._tools is not None
 
     @property
     def unavailableReason(self):
@@ -159,17 +114,6 @@ class ExpressionApi(object):
     def libraryPath(self):
         return getattr(self, "_path", "")
 
-    def _readList(self, call):
-        """Run the ABI's size-then-read protocol for a delimited-text list."""
-        needed = call(None, 0)
-        if needed <= 1:
-            return ""
-        buffer = ctypes.create_string_buffer(needed)
-        written = call(buffer, needed)
-        if written <= 0 or written > needed:
-            return ""
-        return buffer.value.decode("utf-8", "replace")
-
     def compile(self, source, domain, components=1):
         """[] when the expression compiles, else the Diagnostics that stopped it.
 
@@ -177,22 +121,22 @@ class ExpressionApi(object):
         whether that is fatal (it is not, for the editor)."""
         if not self.available:
             raise RuntimeError(self._reason)
-        buffer = ctypes.create_string_buffer(_ERROR_BUFFER_BYTES)
-        status = self._lib.UsdGenTools_CompileExpression(
-            source.encode("utf-8"), int(domain), int(components), buffer,
-            _ERROR_BUFFER_BYTES)
+        status, text = self._tools.CompileExpression(
+            source, int(domain), int(components))
         if status == 0:
             return []
         if status == 2:
             return [Diagnostic(0, 0, "the editor asked for an evaluation domain "
                                      "or output width the engine does not accept")]
-        return ParseDiagnostics(buffer.value.decode("utf-8", "replace"))
+        return ParseDiagnostics(text)
 
     def variables(self, domain=0):
         if not self.available:
             return []
-        text = self._readList(
-            lambda buf, n: self._lib.UsdGenTools_ListVariables(int(domain), buf, n))
+        try:
+            text = self._tools.ListVariables(int(domain))
+        except RuntimeError:
+            return []
         found = []
         for line in text.splitlines():
             fields = line.split("\t")
@@ -207,8 +151,10 @@ class ExpressionApi(object):
     def functions(self):
         if not self.available:
             return []
-        text = self._readList(
-            lambda buf, n: self._lib.UsdGenTools_ListFunctions(buf, n))
+        try:
+            text = self._tools.ListFunctions()
+        except RuntimeError:
+            return []
         found = []
         for line in text.splitlines():
             fields = line.split("\t")

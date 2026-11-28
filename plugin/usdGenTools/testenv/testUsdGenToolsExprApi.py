@@ -1,5 +1,5 @@
-﻿# T1 â€” the parts of the usdview expression editor that need no Qt: the ctypes
-# binding to the usdGenApp C ABI, the text helpers behind the literal
+﻿# T1 â€” the parts of the usdview expression editor that need no Qt: the nanobind
+# binding to the usdGenApp ExprTools facade, the text helpers behind the literal
 # controls and the error markers, and the connection authoring.
 #
 # Run as:  python testUsdGenToolsExprApi.py <path to expression-width-plane.usda>
@@ -111,14 +111,12 @@ def testApi():
 def testMissingLibrary():
     """Without usdGenApp the editor must degrade to a plain text editor
     that says why, not raise out of the dock's constructor."""
-    names, directories = exprApi._libraryNames, exprApi._searchDirectories
-    exprApi._libraryNames = lambda: ["usdGenNoSuchLibrary"]
-    exprApi._searchDirectories = lambda: []
+    loader = exprApi._loadModule
+    exprApi._loadModule = lambda: (None, "usdGenNoSuchLibrary was not found")
     try:
         api = exprApi.ExpressionApi()
     finally:
-        exprApi._libraryNames = names
-        exprApi._searchDirectories = directories
+        exprApi._loadModule = loader
 
     check(not api.available, "a missing library is reported, not raised")
     check("usdGenNoSuchLibrary" in api.unavailableReason,
