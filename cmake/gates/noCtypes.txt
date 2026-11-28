@@ -53,11 +53,5 @@ plugin/usdGenPomadeTools/testenv/testUsdviewPomadeSelection.py 21
 plugin/usdGenPomadeTools/testenv/testUsdviewPomadeTube.py 29
 plugin/usdGenPomadeTools/testenv/testUsdviewPomadeTubeProfile.py 3
 plugin/usdGenPomadeTools/testenv/testUsdviewPomadeWorkflow.py 21
-plugin/usdGenTools/python/usdGenTools/brushApi.py 66
-plugin/usdGenTools/python/usdGenTools/brushMap.py 2
-plugin/usdGenTools/python/usdGenTools/exprApi.py 16
-plugin/usdGenTools/python/usdGenTools/frameStatusApi.py 5
-plugin/usdGenTools/testenv/testUsdGenFrameStatusApi.py 2
-plugin/usdGenTools/testenv/testUsdviewPlaybackPlayblast.py 6
 bin/record_pomade.py 13
 libs/hosts/usdGenHydra/primitives/curves/shaders/test/validate_fur.py 3
