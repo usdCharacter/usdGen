@@ -7,10 +7,13 @@
 // return values; a failed UsdGenStatus raises RuntimeError with its text.
 // The GIL is released around calls that hydrate, cook, bake or commit.
 //
+// The stage methods land on pomade.cpp's PomadeApi class (PomadeApiRef).
 // Committer and bake objects made here are held through a keep-alive
 // payload, not nanobind ownership: the payload deletes them with the GIL
 // released (their destructors join worker threads) through the facade's
 // own operator delete, and holds the model's Python object until then.
+
+#include "pomade.h"
 
 #include "usdGenPomade/pomadeApi.h"
 #include "usdGenPomade/pomadeApiStage.h"
@@ -143,34 +146,13 @@ _Def(nb::handle cls, char const *name, F &&f, Extra const &...extra)
                          nb::is_method(), extra...);
 }
 
-// pomade.cpp (B1) registers PomadeApi before this runs. Without it the
-// stage methods still need a class to land on and a way to make one.
-nb::handle
-_PomadeApiClass(nb::module_ &m)
-{
-    nb::handle cls = nb::type<PomadeApi>();
-    if (cls.is_valid()) {
-        return cls;
-    }
-    nb::class_<PomadeApi>(m, "PomadeApi")
-        .def_static("Create", []() {
-            std::unique_ptr<PomadeApi> api = PomadeApi::Create();
-            if (!api) {
-                throw std::runtime_error("Pomade_Create failed");
-            }
-            return _Own(std::move(api), nb::handle());
-        })
-        .def("CtypesHandle", &PomadeApi::CtypesHandle)
-        .def_static("FromCtypesHandle", &_FromHandle<PomadeApi>, nb::arg("handle"));
-    return nb::type<PomadeApi>();
-}
-
 void
 _BindStageMethods(nb::handle cls)
 {
     using H = std::tuple<int, int, int>;
     _Def(cls, "Hydrate",
-         [](PomadeApi &self, std::string const &layerOrStage, std::string const &groomPath) {
+         [](PomadeApiRef &selfRef, std::string const &layerOrStage, std::string const &groomPath) {
+             PomadeApi &self = selfRef.Get();
              int tubes = 0, guides = 0, imported = 0;
              UsdGenStatus const s = _Released([&] {
                  return self.Hydrate(layerOrStage.c_str(), groomPath.c_str(), &tubes, &guides,
@@ -181,7 +163,8 @@ _BindStageMethods(nb::handle cls)
          },
          nb::arg("layerOrStage"), nb::arg("groomPath"));
     _Def(cls, "HydrateFromLayers",
-         [](PomadeApi &self, std::vector<std::string> const &layers, std::string const &groomPath) {
+         [](PomadeApiRef &selfRef, std::vector<std::string> const &layers, std::string const &groomPath) {
+             PomadeApi &self = selfRef.Get();
              std::vector<char const *> ids;
              ids.reserve(layers.size());
              for (std::string const &l : layers) {
@@ -198,54 +181,68 @@ _BindStageMethods(nb::handle cls)
          nb::arg("layerIdentifiers"), nb::arg("groomPath"));
 
     // Per-tube center and section edits: status only.
-    _Def(cls, "InsertTubeCenterCV", [](PomadeApi &self, int tubeId, int atIndex) {
+    _Def(cls, "InsertTubeCenterCV", [](PomadeApiRef &selfRef, int tubeId, int atIndex) {
+        PomadeApi &self = selfRef.Get();
         _Check(self.InsertTubeCenterCV(tubeId, atIndex), "InsertTubeCenterCV");
     }, nb::arg("tubeId"), nb::arg("atIndex"));
-    _Def(cls, "DeleteTubeCenterCV", [](PomadeApi &self, int tubeId, int index) {
+    _Def(cls, "DeleteTubeCenterCV", [](PomadeApiRef &selfRef, int tubeId, int index) {
+        PomadeApi &self = selfRef.Get();
         _Check(self.DeleteTubeCenterCV(tubeId, index), "DeleteTubeCenterCV");
     }, nb::arg("tubeId"), nb::arg("index"));
-    _Def(cls, "SetTubeLengthFor", [](PomadeApi &self, int tubeId, float length) {
+    _Def(cls, "SetTubeLengthFor", [](PomadeApiRef &selfRef, int tubeId, float length) {
+        PomadeApi &self = selfRef.Get();
         _Check(self.SetTubeLengthFor(tubeId, length), "SetTubeLengthFor");
     }, nb::arg("tubeId"), nb::arg("length"));
-    _Def(cls, "MatchTubeSurface", [](PomadeApi &self, int tubeId) {
+    _Def(cls, "MatchTubeSurface", [](PomadeApiRef &selfRef, int tubeId) {
+        PomadeApi &self = selfRef.Get();
         _Check(_Released([&] { return self.MatchTubeSurface(tubeId); }), "MatchTubeSurface");
     }, nb::arg("tubeId"));
-    _Def(cls, "SnapTubeRootToScalp", [](PomadeApi &self, int tubeId) {
+    _Def(cls, "SnapTubeRootToScalp", [](PomadeApiRef &selfRef, int tubeId) {
+        PomadeApi &self = selfRef.Get();
         _Check(_Released([&] { return self.SnapTubeRootToScalp(tubeId); }),
                "SnapTubeRootToScalp");
     }, nb::arg("tubeId"));
-    _Def(cls, "RelaxTubeCenter", [](PomadeApi &self, int tubeId, float strength, int iterations) {
+    _Def(cls, "RelaxTubeCenter", [](PomadeApiRef &selfRef, int tubeId, float strength, int iterations) {
+        PomadeApi &self = selfRef.Get();
         _Check(_Released([&] { return self.RelaxTubeCenter(tubeId, strength, iterations); }),
                "RelaxTubeCenter");
     }, nb::arg("tubeId"), nb::arg("strength"), nb::arg("iterations"));
-    _Def(cls, "MoveTubeSectionRing", [](PomadeApi &self, int tubeId, int ring, float du, float dv) {
+    _Def(cls, "MoveTubeSectionRing", [](PomadeApiRef &selfRef, int tubeId, int ring, float du, float dv) {
+        PomadeApi &self = selfRef.Get();
         _Check(self.MoveTubeSectionRing(tubeId, ring, du, dv), "MoveTubeSectionRing");
     }, nb::arg("tubeId"), nb::arg("ring"), nb::arg("du"), nb::arg("dv"));
-    _Def(cls, "ScaleTubeSectionRing", [](PomadeApi &self, int tubeId, int ring, float scale) {
+    _Def(cls, "ScaleTubeSectionRing", [](PomadeApiRef &selfRef, int tubeId, int ring, float scale) {
+        PomadeApi &self = selfRef.Get();
         _Check(self.ScaleTubeSectionRing(tubeId, ring, scale), "ScaleTubeSectionRing");
     }, nb::arg("tubeId"), nb::arg("ring"), nb::arg("scale"));
-    _Def(cls, "TwistTubeSectionRing", [](PomadeApi &self, int tubeId, int ring, float radians) {
+    _Def(cls, "TwistTubeSectionRing", [](PomadeApiRef &selfRef, int tubeId, int ring, float radians) {
+        PomadeApi &self = selfRef.Get();
         _Check(self.TwistTubeSectionRing(tubeId, ring, radians), "TwistTubeSectionRing");
     }, nb::arg("tubeId"), nb::arg("ring"), nb::arg("radians"));
     _Def(cls, "MoveTubeSectionCV",
-         [](PomadeApi &self, int tubeId, int ring, int slot, float du, float dv) {
+         [](PomadeApiRef &selfRef, int tubeId, int ring, int slot, float du, float dv) {
+             PomadeApi &self = selfRef.Get();
              _Check(self.MoveTubeSectionCV(tubeId, ring, slot, du, dv), "MoveTubeSectionCV");
          },
          nb::arg("tubeId"), nb::arg("ring"), nb::arg("slot"), nb::arg("du"), nb::arg("dv"));
-    _Def(cls, "AddTubeSectionRing", [](PomadeApi &self, int tubeId, float t) {
+    _Def(cls, "AddTubeSectionRing", [](PomadeApiRef &selfRef, int tubeId, float t) {
+        PomadeApi &self = selfRef.Get();
         _Check(self.AddTubeSectionRing(tubeId, t), "AddTubeSectionRing");
     }, nb::arg("tubeId"), nb::arg("t"));
-    _Def(cls, "RemoveTubeSectionRing", [](PomadeApi &self, int tubeId, int ring) {
+    _Def(cls, "RemoveTubeSectionRing", [](PomadeApiRef &selfRef, int tubeId, int ring) {
+        PomadeApi &self = selfRef.Get();
         _Check(self.RemoveTubeSectionRing(tubeId, ring), "RemoveTubeSectionRing");
     }, nb::arg("tubeId"), nb::arg("ring"));
-    _Def(cls, "CopyTubeSectionRing", [](PomadeApi &self, int tubeId, int src, int dst) {
+    _Def(cls, "CopyTubeSectionRing", [](PomadeApiRef &selfRef, int tubeId, int src, int dst) {
+        PomadeApi &self = selfRef.Get();
         _Check(self.CopyTubeSectionRing(tubeId, src, dst), "CopyTubeSectionRing");
     }, nb::arg("tubeId"), nb::arg("src"), nb::arg("dst"));
 
     // Fill.
     _Def(cls, "SetTubeFillParams",
-         [](PomadeApi &self, int tubeId, float density, int cvCount, int seed, float edgeBias,
+         [](PomadeApiRef &selfRef, int tubeId, float density, int cvCount, int seed, float edgeBias,
             std::optional<FloatsIn> const &profile) {
+             PomadeApi &self = selfRef.Get();
              float const *data = profile ? profile->data() : nullptr;
              int const count = profile ? int(profile->shape(0)) : 0;
              _Check(self.SetTubeFillParams(tubeId, density, cvCount, seed, edgeBias, data, count),
@@ -253,14 +250,16 @@ _BindStageMethods(nb::handle cls)
          },
          nb::arg("tubeId"), nb::arg("density"), nb::arg("cvCount"), nb::arg("seed"),
          nb::arg("edgeBias"), nb::arg("profile") = nb::none());
-    _Def(cls, "GetTubeFillParams", [](PomadeApi &self, int tubeId) {
+    _Def(cls, "GetTubeFillParams", [](PomadeApiRef &selfRef, int tubeId) {
+        PomadeApi &self = selfRef.Get();
         float density = 0.f, edgeBias = 0.f;
         int cvCount = 0, seed = 0, profileCount = 0;
         _Check(self.GetTubeFillParams(tubeId, &density, &cvCount, &seed, &edgeBias, &profileCount),
                "GetTubeFillParams");
         return std::make_tuple(density, cvCount, seed, edgeBias, profileCount);
     }, nb::arg("tubeId"));
-    _Def(cls, "IsTubeFillSuspended", [](PomadeApi const &self, int tubeId) {
+    _Def(cls, "IsTubeFillSuspended", [](PomadeApiRef &selfRef, int tubeId) {
+        PomadeApi const &self = selfRef.Get();
         int const r = self.IsTubeFillSuspended(tubeId);
         if (r < 0) {
             _Raise(Pomade_StageGetLastError(), "IsTubeFillSuspended");
@@ -269,26 +268,30 @@ _BindStageMethods(nb::handle cls)
     }, nb::arg("tubeId"));
 
     // Hierarchy.
-    _Def(cls, "GetTubeParent", [](PomadeApi const &self, int tubeId) {
+    _Def(cls, "GetTubeParent", [](PomadeApiRef &selfRef, int tubeId) {
+        PomadeApi const &self = selfRef.Get();
         int parent = 0, childIndex = 0;
         _Check(self.GetTubeParent(tubeId, &parent, &childIndex), "GetTubeParent");
         return std::make_tuple(parent, childIndex);
     }, nb::arg("tubeId"));
-    _Def(cls, "IsTubePersistent", [](PomadeApi const &self, int tubeId) {
+    _Def(cls, "IsTubePersistent", [](PomadeApiRef &selfRef, int tubeId) {
+        PomadeApi const &self = selfRef.Get();
         int const r = self.IsTubePersistent(tubeId);
         if (r < 0) {
             _Raise(Pomade_StageGetLastError(), "IsTubePersistent");
         }
         return r;
     }, nb::arg("tubeId"));
-    _Def(cls, "RemoveTubes", [](PomadeApi &self, IntsIn const &ids) {
+    _Def(cls, "RemoveTubes", [](PomadeApiRef &selfRef, IntsIn const &ids) {
+        PomadeApi &self = selfRef.Get();
         int const n = int(ids.shape(0));
         int const *data = ids.data();
         _Check(_Released([&] { return self.RemoveTubes(data, n); }), "RemoveTubes");
     }, nb::arg("ids"));
 
     // Where a section ring sits: (origin[3], frame[3][3] rows u v w, scale, twist).
-    _Def(cls, "GetTubeSectionFrame", [](PomadeApi &self, int tubeId, int ring) {
+    _Def(cls, "GetTubeSectionFrame", [](PomadeApiRef &selfRef, int tubeId, int ring) {
+        PomadeApi &self = selfRef.Get();
         float origin[3] = {0.f, 0.f, 0.f};
         float frame[9] = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
         float scale = 1.f, twist = 0.f;
@@ -299,9 +302,10 @@ _BindStageMethods(nb::handle cls)
 
     // Shaped sculpt stroke: returns the CVs moved.
     _Def(cls, "SculptStrokeShaped",
-         [](PomadeApi &self, int tubeId, std::string const &brush, Mat4 const &viewProj, int w,
+         [](PomadeApiRef &selfRef, int tubeId, std::string const &brush, Mat4 const &viewProj, int w,
             int h, float x, float y, float radiusPx, Vec3 const &deltaWorld, float amount,
             float tCenter, float tRadius, int preserveLength, int mirrorX) {
+             PomadeApi &self = selfRef.Get();
              int touched = 0;
              UsdGenStatus const s = _Released([&] {
                  return self.SculptStrokeShaped(tubeId, brush.c_str(), viewProj.data(), w, h, x,
@@ -318,7 +322,8 @@ _BindStageMethods(nb::handle cls)
 
     // Drawn-edge subdivide: the child ids (int32 numpy copy).
     _Def(cls, "SubdivideTubeEdge",
-         [](PomadeApi &self, int tubeId, Vec3 const &worldA, Vec3 const &worldB, int seed) {
+         [](PomadeApiRef &selfRef, int tubeId, Vec3 const &worldA, Vec3 const &worldB, int seed) {
+             PomadeApi &self = selfRef.Get();
              int ids[64];
              int count = 0;
              UsdGenStatus const s = _Released([&] {
@@ -332,11 +337,13 @@ _BindStageMethods(nb::handle cls)
 
     // Per-level draw mode.
     _Def(cls, "SetLevelDrawMode",
-         [](PomadeApi &self, int level, int visible, int xray, int centersOnly) {
+         [](PomadeApiRef &selfRef, int level, int visible, int xray, int centersOnly) {
+             PomadeApi &self = selfRef.Get();
              _Check(self.SetLevelDrawMode(level, visible, xray, centersOnly), "SetLevelDrawMode");
          },
          nb::arg("level"), nb::arg("visible"), nb::arg("xray"), nb::arg("centersOnly"));
-    _Def(cls, "GetLevelDrawMode", [](PomadeApi const &self, int level) {
+    _Def(cls, "GetLevelDrawMode", [](PomadeApiRef &selfRef, int level) {
+        PomadeApi const &self = selfRef.Get();
         int visible = 0, xray = 0, centersOnly = 0;
         _Check(self.GetLevelDrawMode(level, &visible, &xray, &centersOnly), "GetLevelDrawMode");
         return std::make_tuple(visible, xray, centersOnly);
@@ -358,7 +365,7 @@ _BindCommitter(nb::module_ &m)
     cls.def_static("CommitterCreate",
         [](nb::handle model, std::string const &groomPath,
            std::optional<std::string> const &descPath) {
-            PomadeApi &api = nb::cast<PomadeApi &>(model);
+            PomadeApi &api = nb::cast<PomadeApiRef &>(model).Get();
             std::unique_ptr<PomadeCommitterApi> cc;
             _Check(PomadeCommitterApi::CommitterCreate(api, groomPath.c_str(), _Opt(descPath), &cc),
                    "CommitterCreate");
@@ -439,7 +446,7 @@ _BindBake(nb::module_ &m)
     cls.def_static("BakeCreate",
         [](nb::handle model, std::string const &outDir,
            std::optional<std::string> const &baseName) {
-            PomadeApi &api = nb::cast<PomadeApi &>(model);
+            PomadeApi &api = nb::cast<PomadeApiRef &>(model).Get();
             std::unique_ptr<PomadeBakeApi> bake;
             _Check(PomadeBakeApi::BakeCreate(api, outDir.c_str(), _Opt(baseName), &bake),
                    "BakeCreate");
@@ -487,7 +494,7 @@ _BindBake(nb::module_ &m)
 void
 BindPomadeStage(nb::module_ &m)
 {
-    _BindStageMethods(_PomadeApiClass(m));
+    _BindStageMethods(PomadeApiClass());
     _BindCommitter(m);
     _BindBake(m);
 }

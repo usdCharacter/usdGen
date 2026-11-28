@@ -72,8 +72,11 @@ def testSurface(m):
 
 def testModel(m, groomFile):
     api = m.PomadeApi.Create()
-    check(m.PomadeApi.FromCtypesHandle(api.CtypesHandle()) is api,
-          "PomadeApi.FromCtypesHandle returns the same object")
+    # PomadeApi's FromCtypesHandle borrows (testUsdGenAppPomade): a second
+    # object over the same model.
+    check(m.PomadeApi.FromCtypesHandle(api.CtypesHandle()).CtypesHandle()
+          == api.CtypesHandle(),
+          "PomadeApi.FromCtypesHandle addresses the same model")
     try:
         m.PomadeApi.FromCtypesHandle(0)
         check(False, "FromCtypesHandle(0) raises")
