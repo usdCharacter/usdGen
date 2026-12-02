@@ -651,7 +651,7 @@ Left over (step 14):
 
 Steps 2-14 are done. Nothing in the plan is blocking, but these are open, in rough order of weight:
 
-1. **No Linux CI run since step 11.** Steps 11-14 were checked on Windows and by the ELF cross-compile and cross-link only. The next push must show: the linux-gcc goldens (they lack the step-14 rows, so `t0-t1` is red until the actuals are committed, see 14), GCC math parity, `--no-undefined` on real ld, the hidden install-check, and the app tests on python3.12.
+1. **Linux CI is at main's state (e434d376).** Build, Vulkan (lavapipe with validation), the hidden install-check, configure-offline and the step-14 done-check pass. `t0-t1` fails only on `testUsdGenScenePublication` and the `testUsdGenPomadeIndex` G6 timing check, as on main. Both golden tests and GCC math parity pass.
 2. **8.10:** `UsdGenWorkerPool` is still a second pool beside `UsdGenTaskScheduler` (bench first).
 3. **API ownership (12/13):** `api/session.h` still hands out `std::shared_ptr` snapshots and takes `std::function` callbacks; `UsdGenDiagnostics` holds `std::vector<std::string>`. Gates `testUsdGenHostsNoExtIncludes` (8) and `testUsdGenNoInternalIncludes` (1) are not empty; `usdGenCookStats` needs the internals.
 4. **Allocation work outside the gate:** GPU-path cooks (852 per warm CUDA cook when last measured, M8b), re-capture allocations of Clump and GuideInterpolate, non-`Recyclable` captures, `hydra.pull` 481.
