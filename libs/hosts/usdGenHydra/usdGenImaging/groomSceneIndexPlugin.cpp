@@ -1,6 +1,7 @@
 // Caller-boundary Hydra capture -> per-scene owner -> independent session work.
 // One immutable scene snapshot and ordered notices; no application mutex.
 #include "usdGenImaging/groomSceneIndexPlugin.h"
+#include "usdGenImaging/publish/instances.h"
 #include "usdGenUsd/convert/token.h"
 #include "usdGenImaging/usdGenDirtyRouter.h"
 #include "usdGenHydraCurves/usdGenTilePublisher.h"
@@ -100,6 +101,23 @@ using Added = HdSceneIndexObserver::AddedPrimEntries;
 using Removed = HdSceneIndexObserver::RemovedPrimEntries;
 using Dirtied = HdSceneIndexObserver::DirtiedPrimEntries;
 using TileMap = std::map<SdfPath, HdContainerDataSourceHandle>;
+// A published Instances terminal (scales): its instancer prim and the
+// prototype mirrors under it (mirrors[i] shows sources[i]).
+struct InstancesShown {
+    SdfPath instancer;
+    HdContainerDataSourceHandle instancerSource;
+    SdfPathVector mirrors, sources;
+    uint64_t digest = 0;
+};
+// The usdGen:prototypes targets the instancer mirrors: the terminal's, else
+// the first operator's that authors some.
+SdfPathVector PrototypesOf(usdGen::UsdGenGraphDesc const& desc) {
+    for (auto const& node : desc.nodes)
+        if (node.path == desc.terminal && !node.prototypes.empty()) return node.prototypes;
+    for (auto const& node : desc.nodes)
+        if (!node.prototypes.empty()) return node.prototypes;
+    return {};
+}
 std::atomic<uint64_t> s_testCommandCapacity{4096};
 std::atomic<uint64_t> s_testSequenceCapacity{4096};
 // The path of a prim a cook published: through the cooked spec's table, or
@@ -833,6 +851,8 @@ struct UsdGenGroomSceneIndex::_State : std::enable_shared_from_this<_State> {
         // of every description over the same surface into the one it shows.
         std::shared_ptr<const usdGen::UsdGenScalpShadowPublication> scalpShadow;
         uint64_t scalpDigest = 0;
+        // The instancer of an Instances terminal; null for curves.
+        std::shared_ptr<const InstancesShown> instances;
         // sessionGeneration is reset when an isolated CUDA session replaces a
         // shared CPU session.  Keeping it separate retains last-good ordinary
         // BasisCurves tiles while unimplemented device publication is rejected.
@@ -887,6 +907,7 @@ struct UsdGenGroomSceneIndex::_State : std::enable_shared_from_this<_State> {
         // Shown-cap handles; null until ShowScalpShadows sums the caps.
         HdContainerDataSourceHandle scalpShadow, scalpMask;
         std::shared_ptr<const ::usdGenImaging::RbfAnimation> animation;
+        std::shared_ptr<const InstancesShown> instances;
     };
     struct Snapshot {
         std::vector<View> members;
@@ -1121,6 +1142,7 @@ struct UsdGenGroomSceneIndex::_State : std::enable_shared_from_this<_State> {
                                      g.activeCooks, g.deferredCook, g.structuralPending,
                                      g.progressActive, g.playbackFailed});
             next->members.back().animation = g.animation;
+            next->members.back().instances = g.instances;
         }
         ShowScalpShadows(next->members);
         auto result = std::shared_ptr<const Snapshot>(std::move(next));
@@ -1406,6 +1428,25 @@ struct UsdGenGroomSceneIndex::_State : std::enable_shared_from_this<_State> {
                 published.scalpShadow);
             freshScalpDigest = published.scalpShadow.digest;
         }
+        // An Instances terminal (scales): one instancer and its prototype
+        // mirrors beside the tiles.
+        std::shared_ptr<const InstancesShown> freshInstances;
+        if (auto const* instances =
+                ::usdGenImaging::UsdGenInstancesPublicationOf(generation.publication.Get())) {
+            auto shown = std::make_shared<InstancesShown>();
+            shown->instancer = ::usdGenImaging::UsdGenInstancerPath(g->description);
+            if (g->desc) shown->sources = PrototypesOf(*g->desc);
+            for (size_t i = 0; i < shown->sources.size(); ++i)
+                shown->mirrors.push_back(
+                    ::usdGenImaging::UsdGenInstancePrototypePath(shown->instancer, i));
+            shown->instancerSource = ::usdGenImaging::UsdGenBuildInstancerDataSource(
+                *instances, shown->mirrors, g->description);
+            uint64_t digest = instances->digest;
+            for (SdfPath const& source : shown->sources)
+                digest = (digest ^ SdfPath::Hash()(source)) * 0x100000001b3ull;
+            shown->digest = digest;
+            freshInstances = std::move(shown);
+        }
         Added added;
         Removed removed;
         Dirtied dirtied;
@@ -1451,6 +1492,7 @@ struct UsdGenGroomSceneIndex::_State : std::enable_shared_from_this<_State> {
         g->progressWasHidden = false;
         g->scalpShadow = std::move(freshScalp);
         g->scalpDigest = freshScalpDigest;
+        g->instances = std::move(freshInstances);
         ProcessPublishes().fetch_add(1, std::memory_order_acq_rel);
         Notify(added, removed, dirtied);
     }
@@ -2154,8 +2196,9 @@ UsdGenGroomSceneIndex::UsdGenGroomSceneIndex(HdSceneIndexBaseRefPtr const& input
       _renderInstanceId(static_cast<uint32_t>(id)),
       _publishScalpShadow(publishScalpShadow),
       _stormMaterialPolicy(stormMaterialPolicy) {
-    // The curve publisher registers before this index's first compile.
+    // The curve and Instances publishers register before this index's first compile.
     (void)usdGenHydra::UsdGenHydraCurvesEnsureRegistered();
+    (void)::usdGenImaging::UsdGenInstancesEnsureRegistered();
     static std::atomic<uint64_t> next{uint64_t(1) << 32};
     if (id == 0) _renderInstanceId = next.fetch_add(1);
     auto& service = SceneService();
@@ -2279,6 +2322,11 @@ void UsdGenGroomSceneIndex::_DrainPublications(bool waitForIngress, bool explici
                     std::shared_ptr<const ::usdGenImaging::RbfAnimation> animation;
                     HdContainerDataSourceHandle computation;
                     bool coefficients = false;
+                    // 1: an instancer (scalpDigest is its digest); 2: a
+                    // prototype mirror of upstream `mirrorOf` at its stamp.
+                    int instances = 0;
+                    SdfPath mirrorOf;
+                    uint64_t mirrorStamp = 0;
                 };
                 std::map<SdfPath, TfToken> beforeNames, targetNames;
                 std::map<SdfPath, Synthetic> beforeSynthetic, targetSynthetic;
@@ -2352,6 +2400,28 @@ void UsdGenGroomSceneIndex::_DrainPublications(bool waitForIngress, bool explici
                                 g.hidden});
                             synthetic[tile.first].animation = g.animation;
                         }
+                        if (g.instances) {
+                            InstancesShown const& in = *g.instances;
+                            if (!names.count(in.instancer)) {
+                                names.emplace(in.instancer, HdPrimTypeTokens->instancer);
+                                Synthetic value{HdPrimTypeTokens->instancer, g.id, g.generation, g.tiles,
+                                                descStamp, 0, in.digest, nullptr, g.hidden};
+                                value.instances = 1;
+                                synthetic.emplace(in.instancer, std::move(value));
+                            }
+                            for (size_t i = 0; i < in.mirrors.size(); ++i) {
+                                auto const upstream = snapshot->source->find(in.sources[i]);
+                                if (upstream == snapshot->source->end() || upstream->second.type.IsEmpty() ||
+                                    names.count(in.mirrors[i])) continue;
+                                names.emplace(in.mirrors[i], upstream->second.type);
+                                Synthetic value{upstream->second.type, g.id, g.generation, g.tiles,
+                                                descStamp, 0, 0, nullptr, g.hidden};
+                                value.instances = 2;
+                                value.mirrorOf = in.sources[i];
+                                value.mirrorStamp = upstream->second.stamp;
+                                synthetic.emplace(in.mirrors[i], std::move(value));
+                            }
+                        }
                         if (g.animation) for (auto const& computation : g.animation->computations) {
                             if (names.count(computation.first)) continue;
                             names.emplace(computation.first, TfToken("extComputation"));
@@ -2424,6 +2494,21 @@ void UsdGenGroomSceneIndex::_DrainPublications(bool waitForIngress, bool explici
                         auto const& a = beforeSynthetic[now.first];
                         auto const& b = targetSynthetic[now.first];
                         bool const sameRoot = a.rootId == b.rootId;
+                        if (b.instances != 0) {
+                            // The instancer and its mirrors are rebuilt whole:
+                            // a new digest (or upstream prototype) re-syncs them.
+                            if (!sameRoot || a.instances != b.instances || a.scalpDigest != b.scalpDigest ||
+                                a.mirrorOf != b.mirrorOf || a.mirrorStamp != b.mirrorStamp) {
+                                dirtied.emplace_back(now.first, HdDataSourceLocatorSet::UniversalSet());
+                                if (b.instances == 1)
+                                    dirtied.emplace_back(now.first, HdDataSourceLocatorSet{
+                                        HdPrimvarsSchema::GetDefaultLocator()});
+                            } else if (a.hidden != b.hidden) {
+                                dirtied.emplace_back(now.first, HdDataSourceLocatorSet{
+                                    HdVisibilitySchema::GetDefaultLocator()});
+                            }
+                            continue;
+                        }
                         if (b.type == TfToken("extComputation")) {
                             if (a.computation != b.computation)
                                 dirtied.emplace_back(now.first, HdDataSourceLocatorSet{
@@ -3105,6 +3190,24 @@ HdSceneIndexPrim UsdGenGroomSceneIndex::GetPrim(SdfPath const& path) const {
                 return {TfToken("material"),
                         Publisher::BuildScalpShadowMaterialDataSource(g.look, levels, true)};
         }
+        if (g.instances) {
+            InstancesShown const& in = *g.instances;
+            if (path == in.instancer)
+                return {HdPrimTypeTokens->instancer, g.hidden
+                    ? HdOverlayContainerDataSource::New(HiddenOverlay(), in.instancerSource)
+                    : in.instancerSource};
+            for (size_t i = 0; i < in.mirrors.size(); ++i) {
+                if (path != in.mirrors[i]) continue;
+                // The prototype as upstream serves it, instanced by the
+                // instancer and visible (its original may sit hidden).
+                HdSceneIndexPrim const source = input ? input->GetPrim(in.sources[i]) : HdSceneIndexPrim();
+                if (!source.dataSource) return {};
+                return {source.primType, HdOverlayContainerDataSource::New({
+                    g.hidden ? HiddenOverlay() : nullptr,
+                    ::usdGenImaging::UsdGenBuildPrototypeOverlay(in.instancer, path),
+                    source.dataSource})};
+            }
+        }
         auto tile = g.tiles->find(path);
         if (tile == g.tiles->end()) continue;
         // The synthetic tiles are not in the input scene, so the filters that
@@ -3163,7 +3266,10 @@ SdfPathVector UsdGenGroomSceneIndex::GetChildPrimPaths(SdfPath const& path) cons
                     append(ScalpShadowMaskMaterialPath(g.description));
                 }
             }
+            if (g.instances) append(g.instances->instancer);
         }
+        if (g.instances && path == g.instances->instancer)
+            for (SdfPath const& mirror : g.instances->mirrors) append(mirror);
         if (g.animation) for (auto const& computation : g.animation->computations)
             if (computation.first.GetParentPath() == path) append(computation.first);
     }

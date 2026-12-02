@@ -311,18 +311,19 @@ void Diff(std::string const &expected, std::string const &actual)
         return out;
     };
     std::vector<std::string> const a = rows(expected), b = rows(actual);
-    size_t shown = 0, diffs = 0;
+    size_t shown = 0, removed = 0, added = 0;
     for (std::string const &line : a)
         if (std::find(b.begin(), b.end(), line) == b.end()) {
-            ++diffs;
+            ++removed;
             if (shown++ < 40) std::printf("  - %s\n", line.c_str());
         }
     for (std::string const &line : b)
         if (std::find(a.begin(), a.end(), line) == a.end()) {
-            ++diffs;
+            ++added;
             if (shown++ < 80) std::printf("  + %s\n", line.c_str());
         }
-    std::printf("%zu contract rows differ (- golden, + now)\n", diffs);
+    std::printf("%zu contract rows differ (- golden, + now): %zu removed or changed, %zu new%s\n",
+                removed + added, removed, added, removed == 0 ? " (additions only)" : "");
 }
 
 }  // namespace

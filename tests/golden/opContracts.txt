@@ -619,6 +619,38 @@ UsdGenScale expr scale:interpolation bool=--- int=--- float=--- float2=--- vecto
 UsdGenScale expr scaleRandom bool=--- int=--- float=--- float2=GP- vector3f=---
 UsdGenScale expr mask bool=--- int=--- float=GPT float2=--- vector3f=---
 UsdGenScale expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleGrow static topoFx=CurveCount role=Curves arity=1 ordered=0 generator=1 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
+UsdGenScaleGrow referenceInputs -
+UsdGenScaleGrow inputPlanes -
+UsdGenScaleGrow routedType UsdGenScaleGrow
+UsdGenScaleGrow topologyParameters input,seed,enabled,tilt,prototypeCount
+UsdGenScaleGrow valueParameters size,sizeRandom
+UsdGenScaleGrow routing input=0x80,seed=0x2,enabled=0x6,size=0x1,sizeRandom=0x1,tilt=0x2,prototypeCount=0x2
+UsdGenScaleGrow digest -
+UsdGenScaleGrow configure[fallbacks] - planes=0x3
+UsdGenScaleGrow expr input bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleGrow expr seed bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleGrow expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleGrow expr tilt bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleGrow expr prototypeCount bool=--- int=G-- float=--- float2=--- vector3f=---
+UsdGenScaleGrow expr size bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenScaleGrow expr sizeRandom bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleGrow expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleJitter static topoFx=None role=Curves arity=1 ordered=0 generator=0 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
+UsdGenScaleJitter referenceInputs -
+UsdGenScaleJitter inputPlanes -
+UsdGenScaleJitter routedType UsdGenScaleJitter
+UsdGenScaleJitter topologyParameters input,seed,rotateJitter
+UsdGenScaleJitter valueParameters enabled,sizeJitter
+UsdGenScaleJitter routing input=0x80,seed=0x2,enabled=0x1,rotateJitter=0x2,sizeJitter=0x1
+UsdGenScaleJitter digest -
+UsdGenScaleJitter configure[fallbacks] - planes=0x3
+UsdGenScaleJitter expr input bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleJitter expr seed bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleJitter expr rotateJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleJitter expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleJitter expr sizeJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleJitter expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
 UsdGenScatter static topoFx=CurveCount role=Curves arity=0 ordered=0 generator=1 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
 UsdGenScatter referenceInputs guides
 UsdGenScatter inputPlanes -

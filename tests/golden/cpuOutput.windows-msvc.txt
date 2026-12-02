@@ -1726,6 +1726,36 @@ chain/guided tiles n=1 curves=64 cvs=512
 chain/guided tiles.counts 777c84d639ef77f5
 chain/guided tiles.points 9da9e2e5f4bbe9f1
 chain/guided tiles.widths 4830cd7d2e44e40f
+chain/scales/grow status ok
+chain/scales/grow counts elements=151
+chain/scales/grow channel:__px bytes=604 d5994e6cc8b8d049
+chain/scales/grow channel:__py bytes=604 4b6c4e2b16f90dd8
+chain/scales/grow channel:__pz bytes=604 b0c196f5912b5d88
+chain/scales/grow channel:__scaleId bytes=1208 b8ff90fd198ba54d
+chain/scales/grow channel:__orientation bytes=2416 a685c938a985a0d3
+chain/scales/grow channel:__scale bytes=1812 4c594dddf312e825
+chain/scales/grow channel:__protoIndex bytes=604 757d701c5515d095
+chain/scales/grow channel:__rootUV bytes=1208 059c7e6ead54d4e0
+chain/scales/grow channel:__rootPrim bytes=604 61aa08ea235eefbe
+chain/scales/grow tiles n=0 curves=0 cvs=0
+chain/scales/grow tiles.counts cbf29ce484222325
+chain/scales/grow tiles.points cbf29ce484222325
+chain/scales/grow tiles.widths cbf29ce484222325
+chain/scales/jitter status ok
+chain/scales/jitter counts elements=151
+chain/scales/jitter channel:__px bytes=604 d5994e6cc8b8d049
+chain/scales/jitter channel:__py bytes=604 4b6c4e2b16f90dd8
+chain/scales/jitter channel:__pz bytes=604 b0c196f5912b5d88
+chain/scales/jitter channel:__scaleId bytes=1208 b8ff90fd198ba54d
+chain/scales/jitter channel:__orientation bytes=2416 008bfc170a95070b
+chain/scales/jitter channel:__scale bytes=1812 25a7bb78e4feb6cb
+chain/scales/jitter channel:__protoIndex bytes=604 fb6e53bb57539525
+chain/scales/jitter channel:__rootUV bytes=1208 059c7e6ead54d4e0
+chain/scales/jitter channel:__rootPrim bytes=604 61aa08ea235eefbe
+chain/scales/jitter tiles n=0 curves=0 cvs=0
+chain/scales/jitter tiles.counts cbf29ce484222325
+chain/scales/jitter tiles.points cbf29ce484222325
+chain/scales/jitter tiles.widths cbf29ce484222325
 probe/UsdGenBend/node.enabled=false status ok
 probe/UsdGenBend/node.enabled=false all curves=64 cvs=512 5429762d74653236
 probe/UsdGenBend/node.seed=8 status ok
@@ -3699,6 +3729,21 @@ example/rbf-guides-plane.usda:/World/Groom/Hair tiles n=24 curves=12000 cvs=1200
 example/rbf-guides-plane.usda:/World/Groom/Hair tiles.counts 471bacc21367b965
 example/rbf-guides-plane.usda:/World/Groom/Hair tiles.points 1ee91a6224d4badf
 example/rbf-guides-plane.usda:/World/Groom/Hair tiles.widths 066d9a852b786d71
+example/scales-plane.usda:/World/Groom/Scales status ok
+example/scales-plane.usda:/World/Groom/Scales counts elements=400
+example/scales-plane.usda:/World/Groom/Scales channel:__px bytes=1600 7dca311293dca4cc
+example/scales-plane.usda:/World/Groom/Scales channel:__py bytes=1600 a947e50590de8025
+example/scales-plane.usda:/World/Groom/Scales channel:__pz bytes=1600 944031b99c03f9f4
+example/scales-plane.usda:/World/Groom/Scales channel:__scaleId bytes=3200 ceaff3ad64ed6af4
+example/scales-plane.usda:/World/Groom/Scales channel:__orientation bytes=6400 81aacf5618495025
+example/scales-plane.usda:/World/Groom/Scales channel:__scale bytes=4800 040f51656297cc6f
+example/scales-plane.usda:/World/Groom/Scales channel:__protoIndex bytes=1600 5f1c172b634b5c74
+example/scales-plane.usda:/World/Groom/Scales channel:__rootUV bytes=3200 6b3bc6c6892f30d1
+example/scales-plane.usda:/World/Groom/Scales channel:__rootPrim bytes=1600 a947e50590de8025
+example/scales-plane.usda:/World/Groom/Scales tiles n=0 curves=0 cvs=0
+example/scales-plane.usda:/World/Groom/Scales tiles.counts cbf29ce484222325
+example/scales-plane.usda:/World/Groom/Scales tiles.points cbf29ce484222325
+example/scales-plane.usda:/World/Groom/Scales tiles.widths cbf29ce484222325
 example/scatter-grow-plane.usda:/World/Groom/Fur status ok
 example/scatter-grow-plane.usda:/World/Groom/Fur counts curves=600 cvs=3000
 example/scatter-grow-plane.usda:/World/Groom/Fur px n=3000 4635fb976a39340f

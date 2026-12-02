@@ -38,6 +38,7 @@
 #include "usdGen/exec/scheduler.h"
 #include "usdGen/api/session.h"
 #include "usdGen/api/ext/op.h"
+#include "usdGen/api/ext/typeRegistry.h"
 #include "usdGenHydraCurves/publication.h"
 #include "usdGenCurves/types/curveBuffer.h"
 #include "usdGenUsd/walk/usdGenGraphDescBuilderStage.h"
@@ -71,6 +72,7 @@
 #include <fstream>
 #include <functional>
 #include <map>
+#include <set>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -351,6 +353,24 @@ void AddTerminal(Rows *out, std::string const &step, UsdGenCurveBuffer const &b)
     out->Add(p + "extraCurve", "n=" + std::to_string(b.extraCurve.size()) + " " + curve.Hex());
 }
 
+/// A terminal that is not the default primitive (scales): its element count
+/// and every channel's bytes, in slot order. False for a curve set.
+bool AddOtherTerminal(Rows *out, std::string const &step, UsdGenElementSet const &set)
+{
+    UsdGenChannelTable const &table = set.Channels();
+    if (table.Layout().primitive == UsdGenTypeRegistry::Get().DefaultPrimitive()) return false;
+    std::string const p = step + " terminal.";
+    out->Add(p + "counts", "elements=" + std::to_string(set.Count(1)));
+    for (UsdGenSlot s = 0; s < table.Size(); ++s) {
+        UsdGenSpan<const unsigned char> const bytes = set.Column<unsigned char>(s);
+        Fnv128 h;
+        h.U64(bytes.size());
+        if (!bytes.empty()) h.Bytes(bytes.data(), bytes.size());
+        out->Add(p + table[s].name.GetString(), "bytes=" + std::to_string(bytes.size()) + " " + h.Hex());
+    }
+    return true;
+}
+
 void PrintDiagnostics(std::string const &label, std::vector<std::string> const &errors)
 {
     if (!g_verbose) return;
@@ -539,7 +559,7 @@ void CookTerminal(UsdGenGraphDesc const &desc, std::string const &step, std::str
         return;
     }
     rows->Add(step + " terminal", "ok");
-    AddTerminal(rows, step, OutputBuffer(graph));
+    if (!AddOtherTerminal(rows, step, graph.Output())) AddTerminal(rows, step, OutputBuffer(graph));
 }
 
 /// One step of a subject's session: set the descriptor, commit, digest.
@@ -740,24 +760,59 @@ std::string ReadFile(std::string const &path)
     return text;
 }
 
-/// Prints the first differing lines and a count.
+/// Rows keyed "<subject> | <step> <field>" (a repeated key gets "#n").
+std::map<std::string, std::string> Keyed(std::string const &text, std::vector<std::string> *order)
+{
+    std::map<std::string, std::string> rows;
+    std::map<std::string, int> seen;
+    std::istringstream is(text);
+    std::string line, subject;
+    while (std::getline(is, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line[0] == '#') continue;
+        if (line.rfind("== ", 0) == 0) {
+            subject = line.substr(3);
+            continue;
+        }
+        size_t const a = line.find(' ');
+        size_t const b = a == std::string::npos ? a : line.find(' ', a + 1);
+        std::string key = subject + " | " + line.substr(0, b);
+        if (int const n = seen[key]++) key += "#" + std::to_string(n);
+        order->push_back(key);
+        rows[key] = b == std::string::npos ? std::string() : line.substr(b + 1);
+    }
+    return rows;
+}
+
+/// Changed, missing and new rows, reported apart: a new subject or field
+/// (rows only in the actual file) is an addition, never a change.
 void Compare(std::string const &expected, std::string const &actual)
 {
-    std::istringstream a(expected), b(actual);
-    std::string la, lb, subject;
-    size_t line = 0, diffs = 0;
-    while (true) {
-        bool const moreA = bool(std::getline(a, la));
-        bool const moreB = bool(std::getline(b, lb));
-        if (!moreA && !moreB) break;
-        ++line;
-        if (moreA && la.rfind("== ", 0) == 0) subject = la.substr(3);
-        if (moreA && moreB && la == lb) continue;
-        if (++diffs <= 24)
-            std::printf("  line %zu (%s)\n    expected %s\n    actual   %s\n", line, subject.c_str(),
-                        moreA ? la.c_str() : "<eof>", moreB ? lb.c_str() : "<eof>");
+    std::vector<std::string> expectedOrder, actualOrder;
+    auto const e = Keyed(expected, &expectedOrder);
+    auto const a = Keyed(actual, &actualOrder);
+    size_t changed = 0, missing = 0, added = 0, shown = 0;
+    for (std::string const &key : expectedOrder) {
+        auto const it = a.find(key);
+        if (it == a.end()) {
+            ++missing;
+            if (++shown <= 24) std::printf("  missing %s\n", key.c_str());
+        } else if (it->second != e.at(key)) {
+            ++changed;
+            if (++shown <= 24)
+                std::printf("  changed %s\n    expected %s\n    actual   %s\n", key.c_str(),
+                            e.at(key).c_str(), it->second.c_str());
+        }
     }
-    std::printf("%zu lines differ\n", diffs);
+    std::set<std::string> newSubjects;
+    for (std::string const &key : actualOrder)
+        if (!e.count(key)) {
+            ++added;
+            newSubjects.insert(key.substr(0, key.find(" | ")));
+        }
+    for (std::string const &s : newSubjects) std::printf("  new rows in %s\n", s.c_str());
+    std::printf("%zu rows changed, %zu missing, %zu new%s\n", changed, missing, added,
+                changed + missing == 0 ? " (additions only)" : "");
 }
 
 }  // namespace

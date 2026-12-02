@@ -123,7 +123,7 @@ foreach(_t IN LISTS _usdgen_dir_targets)
         endif()
     endforeach()
 endforeach()
-foreach(_t usdGen usdGenMath usdGenSurface usdGenExpr usdGenCurves usdGenCuda usdGenCurvesCuda)
+foreach(_t usdGen usdGenMath usdGenSurface usdGenExpr usdGenCurves usdGenScales usdGenCuda usdGenCurvesCuda)
     if(NOT _t IN_LIST _usdgen_below_link_targets)
         message(FATAL_ERROR "Gates.cmake: ${_t} is missing from the below-hosts link gate")
     endif()
@@ -250,6 +250,16 @@ add_test(NAME testUsdGenNoPrimitiveInEngine
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/RatchetScan.cmake)
 set_tests_properties(testUsdGenNoPrimitiveInEngine PROPERTIES LABELS "T0;build;gate;gate:engine-generic")
 
+# Step 14 Done check (D22, CheckStep14Done.cmake): libs/core/usdGen unchanged
+# since step14Base.txt and at most one new usdGenHydra/primitives folder, each
+# naming a primitive. Skips without git or the base commit; CI runs it STRICT.
+add_test(NAME testUsdGenStep14Done
+    COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/CheckStep14Done.cmake)
+set_tests_properties(testUsdGenStep14Done PROPERTIES
+    LABELS "T0;build;gate;gate:engine-generic;gate:step14-done"
+    SKIP_REGULAR_EXPRESSION "SKIP: step14-done")
+
 # Step 8.0 backend gates (design-step8-10 section 7). Today's counts.
 #   testUsdGenNoBackendInEngine  the engine names no backend (comments count);
 #                                empty at 8.4
@@ -365,14 +375,15 @@ add_test(NAME testUsdGenNoInternalIncludes
         -DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/noInternalIncludes.txt
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/RatchetScan.cmake)
 # Hosts and the app use the host API, never the extension SDK. The Hydra
-# adapters (usdGenHydra/primitives) register publishers: they are extensions.
+# adapters (usdGenHydra/primitives) and the generic publishers
+# (usdGenImaging/publish) register publishers: they are extensions.
 set(USDGEN_EXT_INCLUDE_PATTERN "#[ ]*include[ ]*[<\"]usdGen/api/ext/")
 add_test(NAME testUsdGenHostsNoExtIncludes
     COMMAND ${CMAKE_COMMAND}
         -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
         -DNAME=hosts-no-ext-includes
         -DDIRS=libs/hosts,libs/app
-        "-DEXCLUDE_PATHS=^libs/hosts/usdGenHydra/primitives/"
+        "-DEXCLUDE_PATHS=^libs/hosts/usdGenHydra/(primitives|usdGenImaging/publish)/"
         "-DPATTERN=${USDGEN_EXT_INCLUDE_PATTERN}"
         -DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/hostsNoExtIncludes.txt
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/RatchetScan.cmake)

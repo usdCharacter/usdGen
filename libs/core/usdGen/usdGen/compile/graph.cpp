@@ -474,9 +474,16 @@ static UsdGenElementSet const &_EffSet(UsdGenGraph const &g,
     return _EffSet(g, n.input, depth + 1);
 }
 
-bool UsdGenGraph::Repartition(uint32_t elements, uint32_t fallbackStride)
+UsdGenElementLayout const &UsdGenGraph::PartitionLayout() const
 {
-    UsdGenElementLayout const &layout = EmptyOutput().Channels().Layout();
+    return _partitionLayout ? *_partitionLayout : EmptyOutput().Channels().Layout();
+}
+
+bool UsdGenGraph::Repartition(uint32_t elements, uint32_t fallbackStride,
+                              UsdGenElementLayout const *partitioned)
+{
+    if (partitioned && partitioned->partition && partitioned->groups) _partitionLayout = partitioned;
+    UsdGenElementLayout const &layout = PartitionLayout();
     if (!layout.partition || !layout.groups) return false;
     UsdGenPartitionParams params;
     params.chunkSize = static_cast<uint32_t>(std::max(1, _chunkSize));

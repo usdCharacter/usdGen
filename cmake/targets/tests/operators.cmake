@@ -109,6 +109,42 @@ set_tests_properties(testUsdGenEngineBare PROPERTIES
     LABELS "T0;registries"
     ENVIRONMENT_MODIFICATION "USDGEN_EXTENSIONS=unset:")
 
+# Step 14.0: a test-registered one-level primitive as a graph's terminal type
+# (compile, cook, publish, recompile, topology edits, cache, retirement).
+add_executable(testUsdGenNonDefaultTerminal tests/internal/usdGen/testUsdGenNonDefaultTerminal.cpp)
+target_link_libraries(testUsdGenNonDefaultTerminal PRIVATE usdGen)
+add_dependencies(testUsdGenNonDefaultTerminal usdGenSurface usdGenExpr usdGenCurves)
+file(GENERATE OUTPUT "$<TARGET_FILE_DIR:usdGen>/testUsdGenNonDefaultTerminal.extensions.txt"
+    CONTENT "$<TARGET_FILE_NAME:usdGenSurface>\n$<TARGET_FILE_NAME:usdGenExpr>\n$<TARGET_FILE_NAME:usdGenCurves>\n")
+target_compile_definitions(testUsdGenNonDefaultTerminal PRIVATE
+    "USDGEN_TEST_MANIFEST=\"$<TARGET_FILE_DIR:usdGen>/testUsdGenNonDefaultTerminal.extensions.txt\"")
+add_test(NAME testUsdGenNonDefaultTerminal COMMAND testUsdGenNonDefaultTerminal)
+set_tests_properties(testUsdGenNonDefaultTerminal PROPERTIES
+    LABELS "T0;registries"
+    ENVIRONMENT_MODIFICATION "USDGEN_EXTENSIONS=unset:")
+
+# Step 14.1: the scales primitive (usdGenScales) through a Session: a
+# hand-built RootSet -> ScaleGrow -> ScaleJitter, golden numbers for 64
+# roots, seed stability. Loads usdGenScales from its own manifest.
+add_executable(testUsdGenScaleOps tests/internal/usdGenScales/testUsdGenScaleOps.cpp)
+target_link_libraries(testUsdGenScaleOps PRIVATE usdGen usdGenSurface usdGenScales)
+add_dependencies(testUsdGenScaleOps usdGenSurface usdGenExpr usdGenCurves usdGenScales)
+file(GENERATE OUTPUT "$<TARGET_FILE_DIR:usdGen>/testUsdGenScaleOps.extensions.txt"
+    CONTENT "$<TARGET_FILE_NAME:usdGenSurface>\n$<TARGET_FILE_NAME:usdGenExpr>\n$<TARGET_FILE_NAME:usdGenCurves>\n$<TARGET_FILE_NAME:usdGenScales>\n")
+target_compile_definitions(testUsdGenScaleOps PRIVATE
+    "USDGEN_TEST_MANIFEST=\"$<TARGET_FILE_DIR:usdGen>/testUsdGenScaleOps.extensions.txt\"")
+add_test(NAME testUsdGenScaleOps COMMAND testUsdGenScaleOps)
+set_tests_properties(testUsdGenScaleOps PROPERTIES
+    LABELS "T0;registries;scales"
+    ENVIRONMENT_MODIFICATION "USDGEN_EXTENSIONS=unset:")
+
+# Step 14.3: one dirty chunk on a scales graph re-evaluates alone; the
+# clean chunks keep their written planes. Default manifest (scales in it).
+add_executable(testUsdGenScaleSparse tests/internal/usdGenScales/testUsdGenScaleSparse.cpp)
+target_link_libraries(testUsdGenScaleSparse PRIVATE usdGenTestUtils usdGenScales)
+add_test(NAME testUsdGenScaleSparse COMMAND testUsdGenScaleSparse)
+set_tests_properties(testUsdGenScaleSparse PROPERTIES LABELS "T0;scales" TIMEOUT 60)
+
 # Step 4 gate 4: an exec-phase intern fails the cook (warns with checks off).
 add_executable(testUsdGenTokenChecks tests/internal/usdGen/testUsdGenTokenChecks.cpp)
 target_link_libraries(testUsdGenTokenChecks PRIVATE usdGenTestUtils)

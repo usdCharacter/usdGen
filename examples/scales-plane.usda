@@ -1,0 +1,134 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    doc = "Scales on a plane: Scatter roots, ScaleGrow orients and sizes one scale per root, ScaleJitter turns and resizes them; published as a Hydra instancer of two prototypes."
+)
+
+# Scatter -> ScaleGrow -> ScaleJitter on a flat plane (step 14).
+#
+# The Ops scope runs bottom sibling first and publishes its FIRST child, as in
+# scatter-grow-plane.usda. The terminal is a ScaleSet, not curves: the Hydra
+# host publishes it as one instancer prim,
+# /World/Groom/Scales/__usdGenRender/instances, whose prototypes mirror the
+# targets of the ScaleGrow's usdGen:prototypes relationship (proto_0,
+# proto_1). Each prototype is a unit shape in local XZ: x runs along the
+# root tangent, y along the surface normal. The originals sit under an
+# invisible Scope so that only the instances draw.
+#
+# View it:   .\bin\launch_usdview.ps1 examples\scales-plane.usda
+
+def Xform "World"
+{
+    def Camera "Cam"
+    {
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+        matrix4d xformOp:transform = ( (0.752577, 0, -0.658505, 0), (-0.319565, 0.874354, -0.365217, 0), (0.575766, 0.485289, 0.658018, 0), (1.9, 1.3, 2.1, 1) )
+        float2 clippingRange = (0.05, 50)
+        float focalLength = 35
+        float horizontalAperture = 24
+        float verticalAperture = 18
+    }
+
+    def DistantLight "Key"
+    {
+        float inputs:intensity = 10
+        bool inputs:normalize = 1
+        color3f inputs:color = (1, 0.98, 0.94)
+        float3 xformOp:rotateXYZ = (-10, 40, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    # A unit quad in the XZ plane facing +Y (counter-clockwise from +Y).
+    def Mesh "Plane" (
+        prepend apiSchemas = ["UsdGenRestAPI"]
+    )
+    {
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        point3f[] points = [(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        point3f[] primvars:rest = [(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.25, 0.25, 0.28)]
+    }
+
+    # The prototypes. Invisible here; the instancer's mirrors draw them.
+    def Scope "ScalePrototypes" (
+        doc = "Prototype shapes for the scales; hidden so only the instances draw."
+    )
+    {
+        token visibility = "invisible"
+
+        # A rounded scale: a pentagon pointing along +X, raised at the tip.
+        def Mesh "Round"
+        {
+            uniform token subdivisionScheme = "none"
+            int[] faceVertexCounts = [5]
+            int[] faceVertexIndices = [0, 1, 2, 3, 4]
+            point3f[] points = [(-0.3, 0, -0.45), (0.3, 0.05, -0.4), (0.7, 0.12, 0), (0.3, 0.05, 0.4), (-0.3, 0, 0.45)]
+            float3[] extent = [(-0.3, 0, -0.45), (0.7, 0.12, 0.45)]
+            color3f[] primvars:displayColor = [(0.36, 0.48, 0.3)]
+        }
+
+        # A pointed scale: a kite pointing along +X.
+        def Mesh "Pointed"
+        {
+            uniform token subdivisionScheme = "none"
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            point3f[] points = [(-0.3, 0, 0), (0.1, 0.04, -0.3), (0.9, 0.15, 0), (0.1, 0.04, 0.3)]
+            float3[] extent = [(-0.3, 0, -0.3), (0.9, 0.15, 0.3)]
+            color3f[] primvars:displayColor = [(0.48, 0.42, 0.22)]
+        }
+    }
+
+    def Xform "Groom"
+    {
+        def UsdGenDescription "Scales"
+        {
+            rel usdGen:surface = </World/Plane>
+
+            def Scope "Ops"
+            {
+                # Terminal (first child): turn each scale up to 20 degrees
+                # about its normal and vary its size by up to 25%.
+                def UsdGenScaleJitter "jitter"
+                {
+                    int usdGen:seed = 7
+                    float usdGen:rotateJitter = 20
+                    float usdGen:sizeJitter = 0.25
+                }
+
+                # One scale per root, tipped 15 degrees off the surface, 0.06
+                # across, choosing between the two prototypes.
+                def UsdGenScaleGrow "grow"
+                {
+                    int usdGen:seed = 19
+                    float usdGen:size = 0.06
+                    float usdGen:sizeRandom = 0.3
+                    float usdGen:tilt = 15
+                    int usdGen:prototypeCount = 2
+                    rel usdGen:prototypes = [
+                        </World/ScalePrototypes/Round>,
+                        </World/ScalePrototypes/Pointed>,
+                    ]
+                }
+
+                # Runs first: evenly spread roots over the plane.
+                def UsdGenScatter "scatter"
+                {
+                    int usdGen:seed = 41
+                    float usdGen:density = 400
+                    uniform token usdGen:distribution = "even"
+                    uniform token usdGen:countMode = "surface"
+                }
+            }
+        }
+    }
+}

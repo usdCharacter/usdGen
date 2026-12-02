@@ -59,12 +59,16 @@ target_sources(usdGenCurves PRIVATE ${_usdgen_curves_hosted})
 target_link_libraries(usdGenCurves
     PUBLIC usdGen usdGenSurface usdGenExpr $<BUILD_INTERFACE:usdGenMath>
     PRIVATE usdGen_seexpr ${CMAKE_DL_LIBS})
+# Scales (step 14): one-level instances rooted on usdGenSurface's RootSet.
+# CPU only. Links usdGen and usdGenSurface only.
+_usdgen_add_primitive(usdGenScales usdGenScales)
+target_link_libraries(usdGenScales PUBLIC usdGen usdGenSurface)
 # usdGen loads them at UsdGenEngine::Create, from its own directory, in this
 # order; the backend files follow (cuda.cmake and vulkan.cmake append,
 # vulkan.cmake writes the manifest usdGenExtensions.txt).
-set(USDGEN_EXTENSION_TARGETS usdGenSurface usdGenExpr usdGenCurves)
+set(USDGEN_EXTENSION_TARGETS usdGenSurface usdGenExpr usdGenCurves usdGenScales)
 # What hosts and tests link instead of usdGen (step 6.4).
 add_library(usdGenWithPrimitives INTERFACE)
-target_link_libraries(usdGenWithPrimitives INTERFACE usdGen usdGenSurface usdGenExpr usdGenCurves)
-add_dependencies(usdGenWithPrimitives usdGenSurface usdGenExpr usdGenCurves)
+target_link_libraries(usdGenWithPrimitives INTERFACE usdGen usdGenSurface usdGenExpr usdGenCurves usdGenScales)
+add_dependencies(usdGenWithPrimitives usdGenSurface usdGenExpr usdGenCurves usdGenScales)
 add_library(usdGen::usdGenWithPrimitives ALIAS usdGenWithPrimitives)

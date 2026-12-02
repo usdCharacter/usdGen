@@ -396,6 +396,27 @@ UsdGenGraphDesc MakeOp(std::string const &type, bool tuned)
         desc.terminal = op.path;
         return desc;
     }
+    if (type == "UsdGenScaleGrow" || type == "UsdGenScaleJitter") {
+        // Scales: Scatter's roots -> ScaleGrow (-> ScaleJitter as the op).
+        bool const jitter = type == "UsdGenScaleJitter";
+        UsdGenGraphDesc desc = Base();
+        desc.surfaces.push_back(Skin("skin", kSkinFaces, 1.0f, false));
+        UsdGenNodeDesc scatter = Node("scatter", "UsdGenScatter", 42);
+        scatter.surfaces = {P("skin")};
+        scatter.params = {Param("density", V(150.0f))};
+        UsdGenNodeDesc grow = jitter ? Node("grow", "UsdGenScaleGrow", 43) : op;
+        grow.inputs = {P("scatter")};
+        Tune(&grow, tuned || jitter, {Param("size", V(0.03f)), Param("sizeRandom", V(0.4f)),
+                                      Param("tilt", V(25.0f)), Param("prototypeCount", V(3))});
+        desc.nodes = {scatter, grow};
+        if (jitter) {
+            op.inputs = {P("grow")};
+            Tune(&op, tuned, {Param("rotateJitter", V(30.0f)), Param("sizeJitter", V(0.3f))});
+            desc.nodes.push_back(op);
+        }
+        desc.terminal = OpPath();
+        return desc;
+    }
     if (type == "UsdGenGrow") {
         UsdGenGraphDesc desc = OnGrown(nullptr, false);
         desc.nodes[1].path = OpPath();
@@ -725,6 +746,9 @@ std::vector<GoldenGraph> MakeGoldenGraphs()
         desc.terminal = input;
         graphs.push_back({"chain/guided", desc});
     }
+    // Scales (step 14): Scatter -> ScaleGrow, then -> ScaleJitter.
+    graphs.push_back({"chain/scales/grow", MakeOp("UsdGenScaleGrow", true)});
+    graphs.push_back({"chain/scales/jitter", MakeOp("UsdGenScaleJitter", true)});
     return graphs;
 }
 

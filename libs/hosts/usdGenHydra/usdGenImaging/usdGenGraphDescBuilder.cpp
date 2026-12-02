@@ -643,6 +643,8 @@ _HPullUsdGen(HdContainerDataSourceHandle const &usdGen, _HdTime t,
                     // node.curves, not node.references: operator sources only
                     // resolve through curveRefs (guides rule).
                     bucket = &node->curves;
+                } else if (full == "usdGen:prototypes") {
+                    bucket = &node->prototypes;   // published, not an edge
                 } else {
                     continue;  // not a graph edge (base-name match only)
                 }
