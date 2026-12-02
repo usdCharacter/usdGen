@@ -365,14 +365,15 @@ add_test(NAME testUsdGenNoInternalIncludes
         -DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/noInternalIncludes.txt
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/RatchetScan.cmake)
 # Hosts and the app use the host API, never the extension SDK. The Hydra
-# adapters (usdGenHydra/primitives) register publishers: they are extensions.
+# adapters (usdGenHydra/primitives) and the generic publishers
+# (usdGenImaging/publish) register publishers: they are extensions.
 set(USDGEN_EXT_INCLUDE_PATTERN "#[ ]*include[ ]*[<\"]usdGen/api/ext/")
 add_test(NAME testUsdGenHostsNoExtIncludes
     COMMAND ${CMAKE_COMMAND}
         -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
         -DNAME=hosts-no-ext-includes
         -DDIRS=libs/hosts,libs/app,libs/usdGenPomade
-        "-DEXCLUDE_PATHS=^libs/hosts/usdGenHydra/primitives/"
+        "-DEXCLUDE_PATHS=^libs/hosts/usdGenHydra/(primitives|usdGenImaging/publish)/"
         "-DPATTERN=${USDGEN_EXT_INCLUDE_PATTERN}"
         -DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/hostsNoExtIncludes.txt
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/gates/RatchetScan.cmake)

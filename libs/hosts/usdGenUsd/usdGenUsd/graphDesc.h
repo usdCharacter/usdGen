@@ -79,6 +79,7 @@ struct UsdGenNodeDesc
     SdfPathVector                curves;       // usdGen:guides / usdGen:curves / usdGen:frozen:curves
                                                //   -> indices into UsdGenGraphDesc::curveSets
     SdfPathVector                surfaces;     // the Description's usdGen:surface targets (ADR R15)
+    SdfPathVector                prototypes;   // usdGen:prototypes: the Hydra host instances them; never lowered
     // Legacy untyped map paths. Keep this populated by builders and accept
     // it from old direct clients; mapBindings is the canonical typed form.
     SdfPathVector                maps;

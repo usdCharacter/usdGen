@@ -1208,6 +1208,9 @@ BuildGraphDescFromStage(
                     node.mapBindings.push_back({target, TfToken(fullName)});
                 }
                 continue;
+            } else if (fullName == "usdGen:prototypes") {
+                rel.GetTargets(&node.prototypes);   // published, not an edge
+                continue;
             } else if (isExtraReference) {
                 SdfPathVector targets;
                 rel.GetTargets(&targets);

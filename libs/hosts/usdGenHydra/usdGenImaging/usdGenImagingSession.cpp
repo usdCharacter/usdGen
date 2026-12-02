@@ -9,6 +9,7 @@
 #include "usdGen/api/sharedCell.h"
 #include "usdGenImaging/cleanupQueue.h"
 #include "usdGenHydraCurves/register.h"
+#include "usdGenImaging/publish/instances.h"
 #include "usdGenUsd/resolve/imageMapCache.h"
 
 #include "usdGen/api/epoch.h"
@@ -360,6 +361,7 @@ UsdGenImagingSession::UsdGenImagingSession(UsdGenSessionKey const& key,
     (void)RetirementQueue();
     // Publishers register before the engine's first compile freezes them.
     (void)usdGenHydra::UsdGenHydraCurvesEnsureRegistered();
+    (void)UsdGenInstancesEnsureRegistered();
 }
 UsdGenImagingSession::~UsdGenImagingSession() {
     State* state = _state.release();
