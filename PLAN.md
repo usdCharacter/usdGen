@@ -560,10 +560,36 @@ Left over (step 12):
 - **Goal:** the app layer moves to nanobind over the C++ API. Delete `usdGenImaging/cApi.h`, `usdGenToolsApi.h` and the ctypes layer. Pomade moves onto `Cow<>` state over usdGenCurves.
 - **Note:** Pomade's lock rows (step 3) are easiest to do here.
 
-### 14. Second primitive
+### 14. Second primitive. Done
 
 - **Goal:** add feathers or scales.
 - **Done:** no file in usdGen changes, and at most one adapter folder appears under `usdGenHydra/primitives/`. That is the test that the split worked.
+
+M14 (14.0-14.3). Done:
+
+- **14.0:** `testUsdGenNonDefaultTerminal`: a test-registered one-level primitive as the terminal (compile, cook, publish, value and topology edits, a disabled generator, cache hit, retirement) while curves stay the default.
+- **14.1:** `libs/core/primitives/usdGenScales`: the one-level `UsdGenScaleSet` (nine static channels, partition and groups by `ComputeNumChunks`/`ComputeNumTiles`, an Instances `PublishDesc`), `UsdGenScaleGrow` (RootSet -> ScaleSet) and `UsdGenScaleJitter`; CPU only, links usdGen and usdGenSurface; empty link baseline; `testUsdGenScaleOps` (64 hand-built roots, golden numbers, seed stability, typed ports).
+- **14.2:** schema classes `UsdGenScaleGrow`/`UsdGenScaleJitter` (resources regenerated); a generic Instances publisher in `usdGenImaging/publish/instances.{h,cpp}` (channels by role, one instancer per description at `<description>/__usdGenRender/instances`, `usdGen:prototypes` mirrored); usdGenScales in the default manifest; `examples/scales-plane.usda` and `testUsdGenScalesInstancer`; golden graphs `chain/scales/{grow,jitter}` (additions only).
+- **14.3:** `testUsdGenScaleSparse` (one dirty chunk on Scatter -> ScaleGrow -> ScaleJitter: that chunk alone sweeps, every chunk keeps its values); the Done check `cmake/gates/CheckStep14Done.cmake`: `testUsdGenStep14Done` (skips without git or the base) and the `step14-done` CI job (full history, STRICT). Base `cmake/gates/step14Base.txt` = f03f6150.
+
+Engine fixes the second primitive needed (the measure of the split), each its own commit before the base, curve goldens byte-identical:
+1. `UsdGenGraph::Repartition` ran the default primitive's partition and groups hooks for every graph (6e68ef85).
+2. A disabled generator emptied to the graph's empty set, the default primitive's, so the terminal switched to the curve layout and publisher (0740b957).
+3. A node whose input emptied kept publishing its last output: no chunk, so no prepare (688678c9).
+4. Plane sizing, reported by the 14.0 spike and hit by scales (f03f6150): `PrepareNodeForEval` sized written Position/Width/Parameter planes as level-2 items (elements x the partition stride). Under a one-level partition that is zero, so a sparse sweep zeroed the clean chunks of ScaleGrow/ScaleJitter, and every re-sweep of Scatter zeroed its RootSet planes (its sweep does not re-write them), so ScaleGrow re-captured roots at the origin. Planes are now sized by their own level times arity; a one-level partition sizes level-2 items by the topology's count.
+
+No file under libs/core/usdGen changed in 14.1-14.3 except fix 4; no adapter folder was added (`usdGenHydra/primitives/` holds `curves` only): the Instances publisher is generic host code.
+
+Deviations: `UsdGenScaleJitter` inherits `UsdGenOperator`, not `UsdGenStyler` (the op declares no `usdGen:mask`). The publisher lives in `usdGenImaging/publish/`, which the ext-include gate admits like the adapters. The Done check also fails on a working-tree edit (`git diff <base>`, as D22 states), so it is red locally while libs/core/usdGen has uncommitted edits.
+
+Left over (step 14):
+
+| What | Where it goes |
+|---|---|
+| `cookDigests.linux-gcc.txt`/`cpuOutput.linux-gcc.txt` lack the `chain/scales` rows (no Linux build) | next CI run (golden actuals artifact) |
+| The run after a generator repartitions re-sweeps every node: `Repartition` re-dirties all chunks, including nodes already swept in that run, and the re-sweep moves Scatter's value version, so ScaleGrow and ScaleJitter re-capture | engine, a later step (it is an engine change; the Done check's base moves with it) |
+| ScaleJitter re-captures (and sweeps every chunk) whenever its input's values move, so a sparse edit upstream of it is not sparse below it | usdGenScales, if sparse scale edits matter |
+| The Done check pins a commit hash: a squash or rebase of the step-14 commits drops the base (CI then fails, ctest skips) | retire the gate or re-pin the base when step 14 merges |
 
 ## Order and parallelism
 
