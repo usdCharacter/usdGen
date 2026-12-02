@@ -1479,7 +1479,7 @@ class ViewportController:
         # never create this controller keep the native default (disabled).
         if (mode.id not in pomadeLoops.PANEL_ONLY_MODES and
                 self._session is not None and self._session.model is not None and
-                pomadeHierarchy.supportsActiveCut(self._session.dll)):
+                pomadeHierarchy.supportsActiveCut(self._session.model)):
             self._enableActiveCutForWorkspace()
         # A mode with no loop is a panel mode (pomadeLoops.PANEL_ONLY_MODES):
         # the shelf switches, the dock shows that mode's parameters and the
@@ -1508,12 +1508,11 @@ class ViewportController:
         """Enable the active cut once and retire only hidden selections."""
         session = self._session
         try:
-            wasEnabled = pomadeHierarchy.getActiveCutEnabled(session.dll,
-                                                             session.model)
+            wasEnabled = pomadeHierarchy.getActiveCutEnabled(session.model)
             if wasEnabled:
                 self._state.activeCutEnabled = True
                 return False
-            pomadeHierarchy.setActiveCutEnabled(session.dll, session.model,
+            pomadeHierarchy.setActiveCutEnabled(session.model,
                                                 True)
         except RuntimeError as exc:
             self._status("Pomade active cut: %s" % exc)
@@ -1536,8 +1535,7 @@ class ViewportController:
             visible = []
             for record in records:
                 try:
-                    if pomadeHierarchy.isTubeVisible(session.dll,
-                                                     session.model,
+                    if pomadeHierarchy.isTubeVisible(session.model,
                                                      int(record[0])):
                         visible.append(record)
                 except RuntimeError:
@@ -1558,7 +1556,7 @@ class ViewportController:
         session = self._session
         if (session is None or session.model is None or
                 not bool(getattr(self._state, "activeCutEnabled", False)) or
-                not pomadeHierarchy.supportsActiveCut(session.dll)):
+                not pomadeHierarchy.supportsActiveCut(session.model)):
             return False
         owner = None
         # The active Tube component mode says which selection is current;
@@ -1585,19 +1583,16 @@ class ViewportController:
             return False
         try:
             previousLevel = int(self._state.activeLevel)
-            level = pomadeHierarchy.tubeLevel(session.dll, session.model,
+            level = pomadeHierarchy.tubeLevel(session.model,
                                               owner)
-            parent = pomadeHierarchy.tubeParent(session.dll, session.model,
+            parent = pomadeHierarchy.tubeParent(session.model,
                                                 owner)
-            if (parent is not None and pomadeHierarchy.getTubeExpanded(
-                    session.dll, session.model, parent)):
+            if (parent is not None and pomadeHierarchy.getTubeExpanded(session.model, parent)):
                 focusParent = int(parent)
-                path = pomadeHierarchy.tubeAncestorPath(
-                    session.dll, session.model, focusParent)
+                path = pomadeHierarchy.tubeAncestorPath(session.model, focusParent)
             else:
                 focusParent = -1
-                path = pomadeHierarchy.tubeAncestorPath(
-                    session.dll, session.model, owner)
+                path = pomadeHierarchy.tubeAncestorPath(session.model, owner)
             pomadeHierarchy.setActiveCutFocus(
                 self._state, focusParent, path,
                 names=tuple("T%d" % tubeId for tubeId in path),
@@ -1919,7 +1914,7 @@ class ViewportController:
                     self._loop is not None):
                 tubes = pomadeBridge.readTubeIds(dll, model)
             for tubeId in tubes:
-                points.extend(pomadeHierarchy.tubeCenterHandles(dll, model,
+                points.extend(pomadeHierarchy.tubeCenterHandles(model,
                                                                tubeId))
         except (AttributeError, RuntimeError, NotImplementedError) as exc:
             self._status("Pomade frame: %s" % exc)
@@ -3354,8 +3349,7 @@ class ViewportController:
         failures = []
         for tubeId in tubes:
             try:
-                made += len(pomadeHierarchy.subdivide(
-                    session.dll, session.model, tubeId, count,
+                made += len(pomadeHierarchy.subdivide(session.model, tubeId, count,
                     self._state.splitMode, 0))
                 done += 1
             except (RuntimeError, NotImplementedError) as exc:
@@ -3416,14 +3410,13 @@ class ViewportController:
             # Pomade_MergeChildren on a leaf succeeds doing nothing, so a
             # success only counts when the tube had children to merge.
             try:
-                hadChildren = bool(pomadeHierarchy.tubeChildren(
-                    session.dll, session.model, tubeId))
+                hadChildren = bool(pomadeHierarchy.tubeChildren(session.model, tubeId))
             except (RuntimeError, NotImplementedError):
                 hadChildren = True      # cannot tell: let the merge decide
             if not hadChildren:
                 continue
             try:
-                pomadeHierarchy.mergeChildren(session.dll, session.model,
+                pomadeHierarchy.mergeChildren(session.model,
                                              tubeId)
                 done += 1
             except (RuntimeError, NotImplementedError) as exc:

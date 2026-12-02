@@ -83,15 +83,15 @@ def main():
 
     ctx = mustOk("create", lib.app.PomadeApi.Create)
     mustOk("build", ctx.BuildTestTube, 17, 16, 0.5, 4.0)
-    l1 = hier.subdivide(dll, ctx, 0, 5, "kmeans", 7)
+    l1 = hier.subdivide(ctx, 0, 5, "kmeans", 7)
     for i, kid in enumerate(l1):
         for seed in (11 + i, 101 + i, 201 + i):
             try:
-                hier.subdivide(dll, ctx, kid, 6, "kmeans", seed)
+                hier.subdivide(ctx, kid, 6, "kmeans", seed)
                 break
             except RuntimeError:
                 continue
-    assert hier.tubeCount(dll, ctx) == 36, "reference fanout"
+    assert hier.tubeCount(ctx) == 36, "reference fanout"
     mustOk("set fill", ctx.SetFillParams, 150.0, 16, 11, 0.0)
     mustOk("refill", ctx.RefillGuides, 0.25)
 
@@ -130,10 +130,10 @@ def main():
         # measures chart luck, not engine fidelity.
         kid = rng.choice(l1)
         i = l1.index(kid)
-        hier.mergeChildren(dll, ctx, kid)
+        hier.mergeChildren(ctx, kid)
         for seed in (11 + i, 101 + i, 201 + i):
             try:
-                hier.subdivide(dll, ctx, kid, 6, "kmeans", seed)
+                hier.subdivide(ctx, kid, 6, "kmeans", seed)
                 return
             except RuntimeError:
                 continue
@@ -142,21 +142,21 @@ def main():
     def liveLeaves():
         # Undo can rewind past a topology op (children gone); topology
         # cycles restore them. Always pick from live state.
-        return [c for kid in l1 for c in hier.tubeChildren(dll, ctx, kid)]
+        return [c for kid in l1 for c in hier.tubeChildren(ctx, kid)]
 
     def moveLeaf():
         found = liveLeaves()
         if not found:
-            hier.moveTubeCenterCV(dll, ctx, 0, 8, jiggle("l1"), 0.0, 0.0)
+            hier.moveTubeCenterCV(ctx, 0, 8, jiggle("l1"), 0.0, 0.0)
         else:
             leaf = rng.choice(found)
-            hier.moveTubeCenterCV(dll, ctx, leaf, 2,
+            hier.moveTubeCenterCV(ctx, leaf, 2,
                                   jiggle("m%d" % leaf), 0.0, 0.0)
 
     def sculptStroke():
         found = liveLeaves()
         if not found:
-            hier.moveTubeCenterCV(dll, ctx, 0, 8, jiggle("l1"), 0.0, 0.0)
+            hier.moveTubeCenterCV(ctx, 0, 8, jiggle("l1"), 0.0, 0.0)
             return
         leaf = rng.choice(found)
         j = jiggle("s%d" % leaf)
@@ -183,7 +183,7 @@ def main():
     def refillProblem(fraction):
         """None, or why the refill that just returned 0 was unhealthy."""
         drops = pomadeLib.readRefillDrops(dll, ctx)
-        if hier.tubeCount(dll, ctx) != 36:
+        if hier.tubeCount(ctx) != 36:
             if drops:
                 offFanoutDrops.append(drops[0])
             return None
@@ -207,8 +207,7 @@ def main():
         assert problem is None, problem
 
     ops = {
-        "move-l1": lambda: hier.moveTubeCenterCV(
-            dll, ctx, 0, 8, jiggle("l1"), 0.0, 0.0),
+        "move-l1": lambda: hier.moveTubeCenterCV(ctx, 0, 8, jiggle("l1"), 0.0, 0.0),
         "move-leaf": moveLeaf,
         "sculpt": sculptStroke,
         "pick": pick,
@@ -233,16 +232,16 @@ def main():
     # any childless L1 so the loop starts at full fanout, then PROVE it:
     # a soak that starts degraded proves nothing, so fail fast instead.
     for i, kid in enumerate(l1):
-        if not hier.tubeChildren(dll, ctx, kid):
+        if not hier.tubeChildren(ctx, kid):
             for seed in (11 + i, 101 + i, 201 + i):
                 try:
-                    hier.subdivide(dll, ctx, kid, 6, "kmeans", seed)
+                    hier.subdivide(ctx, kid, 6, "kmeans", seed)
                     break
                 except RuntimeError:
                     continue
-    assert hier.tubeCount(dll, ctx) == 36, "warmup must end at full fanout"
+    assert hier.tubeCount(ctx) == 36, "warmup must end at full fanout"
     for kid in l1:
-        assert len(hier.tubeChildren(dll, ctx, kid)) == 6, \
+        assert len(hier.tubeChildren(ctx, kid)) == 6, \
             "warmup must restore every L1"
     # The guide-count floors, at full fanout (release first so the loop
     # starts from a preview set like the warmup left it).
@@ -292,7 +291,7 @@ def main():
             worst[name] = wallMs
             reason = ctx.GetDeviceFallbackReason()
             worstCtx[name] = (wallMs, time.time(), it, extra,
-                              hier.tubeCount(dll, ctx),
+                              hier.tubeCount(ctx),
                               ctx.GetUndoDepth(), reason)
     mem0 = _deviceMemUsed()
     start = time.perf_counter()
@@ -347,10 +346,10 @@ def main():
     elapsed = time.perf_counter() - start
     if replayUntil:
         print("replay: stopped at it=%d tubes=%d undoDepth=%d" % (
-            it, hier.tubeCount(dll, ctx), ctx.GetUndoDepth()))
+            it, hier.tubeCount(ctx), ctx.GetUndoDepth()))
         for kid in l1:
             print("replay:   l1 %d children: %s"
-                  % (kid, hier.tubeChildren(dll, ctx, kid)))
+                  % (kid, hier.tubeChildren(ctx, kid)))
         # Time one more op per edit kind against the replayed state; a
         # shape-driven worst case reproduces, a transient does not.
         for probe in ("move-l1", "move-leaf", "sculpt", "topology"):

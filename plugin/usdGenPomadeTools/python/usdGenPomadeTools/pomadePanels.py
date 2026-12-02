@@ -1569,7 +1569,7 @@ def _subdivideHandler(container):
     state = container.pomadeState
     seed = _subdivideSeedGet(state, session)
     for tubeId in selectedTubeIds(session):
-        pomadeHierarchy.subdivide(dll, ctx, tubeId, state.subdivideCount,
+        pomadeHierarchy.subdivide(ctx, tubeId, state.subdivideCount,
                                  state.splitMode, seed)
     _publish(session)
 
@@ -1584,7 +1584,7 @@ def _mergeChildrenHandler(container):
     if dll is None or ctx is None:
         return
     for tubeId in selectedTubeIds(session):
-        pomadeHierarchy.mergeChildren(dll, ctx, tubeId)
+        pomadeHierarchy.mergeChildren(ctx, tubeId)
     _publish(session)
 
 
@@ -1599,7 +1599,7 @@ def _mergeSelectedHandler(container):
         return
     ids = selectedTubeIds(session)
     if ids:
-        pomadeHierarchy.mergeSelected(dll, ctx, ids)
+        pomadeHierarchy.mergeSelected(ctx, ids)
     _publish(session)
 
 
@@ -1626,7 +1626,7 @@ def _groupHandler(container):
         return
     ids = selectedTubeIds(session)
     if ids:
-        pomadeHierarchy.groupTubes(dll, ctx, ids, transient=True)
+        pomadeHierarchy.groupTubes(ctx, ids, transient=True)
     _publish(session)
 
 
@@ -1640,7 +1640,7 @@ def _makePersistentHandler(container):
     if dll is None or ctx is None:
         return
     for tubeId in selectedTubeIds(session):
-        pomadeHierarchy.makePersistent(dll, ctx, tubeId)
+        pomadeHierarchy.makePersistent(ctx, tubeId)
     _publish(session)
 
 

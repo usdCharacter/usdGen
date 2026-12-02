@@ -8,7 +8,6 @@
 
 #include "usdGenApp/playback/playbackStatus.h"
 #include "usdGenApp/tools/exprTools.h"
-#include "usdGenApp/tools/usdGenToolsApi.h"
 
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/string.h>
@@ -25,7 +24,7 @@ namespace nb = nanobind;
 namespace usdGenApp {
 namespace {
 
-// exprApi.py's buffer; the facade truncates past it (usdGenToolsApi.h).
+// exprApi.py's buffer; the facade truncates past it (exprTools.h).
 constexpr int kErrorBufferBytes = 4096;
 
 // The list entry points' size-then-read protocol. Retries when the text
@@ -104,7 +103,7 @@ void BindExprTools(nb::module_ &m)
     using Release = nb::call_guard<nb::gil_scoped_release>;
 
     nb::class_<ExprTools> tools(m, "ExprTools",
-        "Expression-editor facade (usdGenToolsApi.h): compile, variables, functions.");
+        "Expression-editor facade (exprTools.h): compile, variables, functions.");
     tools.attr("API_VERSION") = USDGEN_TOOLS_API_VERSION;
     tools.attr("OK") = USDGEN_TOOLS_OK;
     tools.attr("DIAGNOSTICS") = USDGEN_TOOLS_DIAGNOSTICS;

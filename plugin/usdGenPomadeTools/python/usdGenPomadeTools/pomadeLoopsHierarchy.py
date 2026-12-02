@@ -91,8 +91,7 @@ class HierarchyLoop(ToolLoop):
                 for tubeId, _subId, _subSubId in self.session.readSelection(
                         kind):
                     try:
-                        if pomadeHierarchy.isTubeVisible(
-                                self.session.dll, self.session.model,
+                        if pomadeHierarchy.isTubeVisible(self.session.model,
                                 tubeId):
                             owners.append(int(tubeId))
                     except RuntimeError:
@@ -540,7 +539,7 @@ class HierarchyLoop(ToolLoop):
         if dll is None or model is None:
             return []
         try:
-            return pomadeHierarchy.tubeChildren(dll, model, int(tubeId))
+            return pomadeHierarchy.tubeChildren(model, int(tubeId))
         except (RuntimeError, NotImplementedError):
             return []
 
@@ -549,16 +548,15 @@ class HierarchyLoop(ToolLoop):
     def _activeCutAvailable(self):
         return (bool(getattr(self.state, "activeCutEnabled", False)) and
                 self.session.model is not None and
-                pomadeHierarchy.supportsActiveCut(self.session.dll))
+                pomadeHierarchy.supportsActiveCut(self.session.model))
 
     def _enableActiveCut(self):
         """Enable the native frontier once, returning whether it is live."""
         if (self.session.model is None or
-                not pomadeHierarchy.supportsActiveCut(self.session.dll)):
+                not pomadeHierarchy.supportsActiveCut(self.session.model)):
             return False
         try:
-            pomadeHierarchy.setActiveCutEnabled(self.session.dll,
-                                                self.session.model, True)
+            pomadeHierarchy.setActiveCutEnabled(self.session.model, True)
         except RuntimeError as exc:
             self._status("Pomade Hierarchy: %s" % exc)
             return False
@@ -569,8 +567,7 @@ class HierarchyLoop(ToolLoop):
         if not self._enableActiveCut():
             return False
         try:
-            pomadeHierarchy.setTubeExpanded(self.session.dll,
-                                            self.session.model, tubeId,
+            pomadeHierarchy.setTubeExpanded(self.session.model, tubeId,
                                             expanded)
         except RuntimeError as exc:
             self._status("Pomade Hierarchy: %s" % exc)
@@ -581,8 +578,7 @@ class HierarchyLoop(ToolLoop):
         if not self._activeCutAvailable():
             return False
         try:
-            return bool(pomadeHierarchy.getTubeExpanded(
-                self.session.dll, self.session.model, tubeId))
+            return bool(pomadeHierarchy.getTubeExpanded(self.session.model, tubeId))
         except RuntimeError:
             return False
 
@@ -735,8 +731,7 @@ class HierarchyLoop(ToolLoop):
                 if splitMode == "edge":
                     created = self._subdivideAlongEdge(tubeId, seed)
                 else:
-                    created = pomadeHierarchy.subdivide(
-                        session.dll, session.model, tubeId, count, splitMode,
+                    created = pomadeHierarchy.subdivide(session.model, tubeId, count, splitMode,
                         seed)
             except (RuntimeError, NotImplementedError) as exc:
                 failures.append("T%d: %s" % (int(tubeId), exc))
@@ -822,7 +817,7 @@ class HierarchyLoop(ToolLoop):
         failures = []
         for tubeId in targets:
             try:
-                pomadeHierarchy.mergeChildren(session.dll, session.model,
+                pomadeHierarchy.mergeChildren(session.model,
                                              tubeId)
             except (RuntimeError, NotImplementedError) as exc:
                 failures.append("T%d: %s" % (int(tubeId), exc))
@@ -873,7 +868,7 @@ class HierarchyLoop(ToolLoop):
         if not self._beginAction("Merge selected"):
             return False
         try:
-            kept = pomadeHierarchy.mergeSelected(session.dll, session.model,
+            kept = pomadeHierarchy.mergeSelected(session.model,
                                                 tubes)
         except (RuntimeError, NotImplementedError) as exc:
             self._endAction(0)
@@ -929,7 +924,7 @@ class HierarchyLoop(ToolLoop):
         done = 0
         for tubeId in parents:
             try:
-                pomadeHierarchy.mergeChildren(session.dll, session.model,
+                pomadeHierarchy.mergeChildren(session.model,
                                              tubeId)
             except (RuntimeError, NotImplementedError) as exc:
                 # The merge refused before touching the tree: this parent
@@ -937,8 +932,7 @@ class HierarchyLoop(ToolLoop):
                 failures.append("T%d: %s" % (int(tubeId), exc))
                 continue
             try:
-                created = pomadeHierarchy.subdivide(
-                    session.dll, session.model, tubeId, count,
+                created = pomadeHierarchy.subdivide(session.model, tubeId, count,
                     self.state.splitMode, seed)
             except (RuntimeError, NotImplementedError) as exc:
                 # Merged but not re-split: the parent's children (and their
@@ -995,7 +989,7 @@ class HierarchyLoop(ToolLoop):
         if not self._beginAction("Group"):
             return False
         try:
-            parent = pomadeHierarchy.groupTubes(session.dll, session.model,
+            parent = pomadeHierarchy.groupTubes(session.model,
                                                tubes, transient=transient)
         except (RuntimeError, NotImplementedError) as exc:
             self._endAction(0)
@@ -1020,7 +1014,7 @@ class HierarchyLoop(ToolLoop):
         failures = []
         for tubeId in tubes:
             try:
-                pomadeHierarchy.makePersistent(session.dll, session.model,
+                pomadeHierarchy.makePersistent(session.model,
                                               tubeId)
             except (RuntimeError, NotImplementedError) as exc:
                 failures.append("T%d: %s" % (int(tubeId), exc))
@@ -1088,11 +1082,9 @@ class HierarchyLoop(ToolLoop):
             targets = [-1]          # -1 is the model's global default
         for tubeId in targets:
             try:
-                pomadeHierarchy.setLockParentsEntry(
-                    session.dll, session.model, tubeId,
+                pomadeHierarchy.setLockParentsEntry(session.model, tubeId,
                     pomadeHierarchy.effectiveLockParents(self.state, tubeId))
-                pomadeHierarchy.setLockChildrenEntry(
-                    session.dll, session.model, tubeId,
+                pomadeHierarchy.setLockChildrenEntry(session.model, tubeId,
                     pomadeHierarchy.effectiveLockChildren(self.state, tubeId))
             except (RuntimeError, NotImplementedError):
                 return

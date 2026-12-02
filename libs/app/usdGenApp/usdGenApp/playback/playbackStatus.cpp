@@ -26,10 +26,3 @@ PlaybackStatus::CopyPlaybackStatusJson(const char *selectorJson,
 }
 
 }  // namespace usdGenApp
-
-// C linkage from the declaration in playbackStatus.h.
-size_t usdGenImaging_copy_playback_status_json(
-    const char* selectorJson, double requestedFrame, char* buffer, size_t capacity) {
-    return usdGenApp::PlaybackStatus::CopyPlaybackStatusJson(selectorJson, requestedFrame,
-                                                             buffer, capacity);
-}

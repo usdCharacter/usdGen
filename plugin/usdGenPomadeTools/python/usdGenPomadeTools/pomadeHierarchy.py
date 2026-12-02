@@ -6,14 +6,10 @@
 # gizmo UI owns the event filter. Covered by
 # testUsdGenPomadeToolsHierarchy.py from day one.
 #
-# The thin C wrappers at the bottom quote the hierarchy C ABI (K6/K7/K14),
-# which shipped in P4/V0b and is unconditionally bound on `dll` today;
-# requireEntry's NotImplementedError only fires against a DLL built before
-# that landed, so it stays as a defensive quote of the signature rather
-# than the live state of the ABI.
+# The thin wrappers at the bottom drive the hierarchy kernels (K6/K7/K14)
+# through the model binding.
 from __future__ import annotations
 
-import ctypes
 import math
 
 # Subdivide spinner range (plan/17 section 5.4): 2..8, default 4.
@@ -396,7 +392,7 @@ def smoothnessWarning(scores, threshold=SMOOTHNESS_SPIKE_THRESHOLD,
 
     Worded for the artist: the bend in degrees (the score is 1 - cos of
     the bend), the tube it is on and the two tools that fix it.  The
-    scores come from Pomade_ReadSmoothnessScores, which reads tube 0.
+    scores come from ReadSmoothnessScores, which reads tube 0.
     """
     spikes = [(i, float(s)) for i, s in enumerate(scores)
               if float(s) >= float(threshold)]
@@ -430,279 +426,112 @@ def groupParentSpec(childIds, transient=True):
     return {"childIds": ids, "transient": bool(transient)}
 
 
-# The hierarchy C ABI the wrappers below need (name, quoted C signature,
-# kernel). pomadeLib.Library binds these unconditionally today, next to
-# _bindTube; requireEntry's NotImplementedError is a defensive quote for a
-# DLL built before that, not the live state of the ABI.
-REQUIRED_C_API = (
-    ("Pomade_SubdivideTube",
-     "int Pomade_SubdivideTube(void *model, int tubeId, int count, "
-     "const char *splitMode, int seed, int *outChildIds, int outCap, "
-     "int *outCount)",
-     "K14"),
-    ("Pomade_MergeChildren",
-     "int Pomade_MergeChildren(void *model, int tubeId)",
-     "K14 inverse + K7"),
-    ("Pomade_MergeSelected",
-     "int Pomade_MergeSelected(void *model, const int *tubeIds, "
-     "int tubeCount, int *outKept)",
-     "K14 inverse (partial)"),
-    ("Pomade_GetTubeCount",
-     "int Pomade_GetTubeCount(void *model)",
-     "hierarchy"),
-    ("Pomade_GetTubeLevel",
-     "int Pomade_GetTubeLevel(void *model, int tubeId)",
-     "hierarchy"),
-    ("Pomade_GetTubeChildren",
-     "int Pomade_GetTubeChildren(void *model, int tubeId, int *out, "
-     "int outCap, int *outCount)",
-     "hierarchy"),
-    ("Pomade_GetTubeCenterCount",
-     "int Pomade_GetTubeCenterCount(void *model, int tubeId)",
-     "hierarchy"),
-    ("Pomade_GetTubeCenterCV",
-     "int Pomade_GetTubeCenterCV(void *model, int tubeId, int cv, float *out3)",
-     "hierarchy"),
-    ("Pomade_GetTubeCenterHandle",
-     "int Pomade_GetTubeCenterHandle(void *model, int tubeId, int cv, "
-     "float *out3)",
-     "displayed center-CV handle"),
-    ("Pomade_MoveTubeCenterCV",
-     "int Pomade_MoveTubeCenterCV(void *model, int tubeId, int cv, float dx, "
-     "float dy, float dz)",
-     "K6/K7"),
-    ("Pomade_TranslateTube",
-     "int Pomade_TranslateTube(void *model, int tubeId, float dx, float dy, "
-     "float dz)",
-     "atomic whole-tube Move"),
-    ("Pomade_ReadTubeDeltas",
-     "int Pomade_ReadTubeDeltas(void *model, int tubeId, float *out, "
-     "int outCap, int *outCount)",
-     "sculpt"),
-    ("Pomade_SetLockParents",
-     "int Pomade_SetLockParents(void *model, int tubeId, int on)",
-     "K7 gate"),
-    ("Pomade_SetLockChildren",
-     "int Pomade_SetLockChildren(void *model, int tubeId, int on)",
-     "K6 gate"),
-    ("Pomade_GroupTubes",
-     "int Pomade_GroupTubes(void *model, const int *tubeIds, int tubeCount, "
-     "int transientParent, int *outParent)",
-     "K7"),
-    ("Pomade_MakePersistent",
-     "int Pomade_MakePersistent(void *model, int tubeId)",
-     "commit"),
-    ("Pomade_ReadSmoothnessScores",
-     "int Pomade_ReadSmoothnessScores(void *model, float *out, int outCap, "
-     "int *outCount)",
-     "K13"),
-    ("Pomade_CheckRootIntersections",
-     "int Pomade_CheckRootIntersections(void *model)",
-     "K12"),
-    ("Pomade_ReadIntersectedTubes",
-     "int Pomade_ReadIntersectedTubes(void *model, int *out, int outCap, "
-     "int *outCount)",
-     "K12"),
-)
+# The hierarchy wrappers below call the model binding
+# (usdGenApp._usdGenApp.PomadeApi, or a test double with the same methods).
+# A refused call raises RuntimeError with the model's reason.
 
 
-def cApiQuote(name):
-    """The quoted C signature for `name`, or "" when unknown."""
-    for entry, signature, _ in REQUIRED_C_API:
-        if entry == name:
-            return signature
-    return ""
+def _np():
+    import numpy
+    return numpy
 
 
-def requireEntry(dll, name):
-    """The C entry `name` on `dll`, or NotImplementedError quoting it."""
-    try:
-        entry = getattr(dll, name, None)
-    except AttributeError:
-        entry = None
-    if entry is None:
-        raise NotImplementedError(
-            "P4 C ABI: missing %s -- %s" % (name, cApiQuote(name)))
-    return entry
+def _ids(values):
+    return _np().asarray([int(v) for v in values], dtype=_np().int32)
 
 
-def missingEntries(dll):
-    """The REQUIRED_C_API names `dll` does not export yet."""
-    missing = []
-    for name, _, _ in REQUIRED_C_API:
-        try:
-            found = getattr(dll, name, None) is not None
-        except AttributeError:
-            found = False
-        if not found:
-            missing.append(name)
-    return missing
+def supportsActiveCut(model):
+    """Whether `model` exposes the per-branch frontier (active cut) API."""
+    return (model is not None and
+            all(callable(getattr(model, name, None)) for name in (
+                "SetActiveCutEnabled", "SetTubeExpanded",
+                "GetTubeExpanded", "IsTubeVisible")))
 
 
-def supportsActiveCut(dll):
-    """Whether this model DLL exposes the opt-in per-branch frontier API.
-
-    Older external callers still use level-only hierarchy navigation.  Keep
-    that path functional when loaded against an older DLL instead of making
-    hierarchy activation an ABI requirement.
-    """
-    return (dll is not None and
-            all(getattr(dll, name, None) is not None for name in (
-                "Pomade_SetActiveCutEnabled", "Pomade_SetTubeExpanded",
-                "Pomade_GetTubeExpanded", "Pomade_IsTubeVisible")))
-
-
-def _optionalEntry(dll, name, argtypes):
-    entry = getattr(dll, name, None) if dll is not None else None
-    if entry is None:
-        return None
-    entry.argtypes = argtypes
-    entry.restype = ctypes.c_int
-    return entry
-
-
-def setActiveCutEnabled(dll, model, enabled):
+def setActiveCutEnabled(model, enabled):
     """Enable/disable model-owned per-branch visibility; False if absent."""
-    entry = _optionalEntry(dll, "Pomade_SetActiveCutEnabled",
-                           [ctypes.c_void_p, ctypes.c_int])
-    if entry is None:
+    if not supportsActiveCut(model):
         return False
-    _check(entry(model, 1 if enabled else 0), "Pomade_SetActiveCutEnabled")
+    model.SetActiveCutEnabled(1 if enabled else 0)
     return True
 
 
-def getActiveCutEnabled(dll, model):
-    entry = _optionalEntry(dll, "Pomade_GetActiveCutEnabled",
-                           [ctypes.c_void_p])
+def getActiveCutEnabled(model):
+    entry = getattr(model, "GetActiveCutEnabled", None)
     if entry is None:
         return None
-    return bool(entry(model))
+    return bool(entry())
 
 
-def setTubeExpanded(dll, model, tubeId, expanded):
-    """Change one branch in the active cut; False if the ABI is absent."""
-    entry = _optionalEntry(dll, "Pomade_SetTubeExpanded",
-                           [ctypes.c_void_p, ctypes.c_int, ctypes.c_int])
-    if entry is None:
+def setTubeExpanded(model, tubeId, expanded):
+    """Change one branch in the active cut; False if the model lacks it."""
+    if getattr(model, "SetTubeExpanded", None) is None:
         return False
-    _check(entry(model, int(tubeId), 1 if expanded else 0),
-           "Pomade_SetTubeExpanded")
+    model.SetTubeExpanded(int(tubeId), 1 if expanded else 0)
     return True
 
 
-def getTubeExpanded(dll, model, tubeId):
-    entry = _optionalEntry(dll, "Pomade_GetTubeExpanded",
-                           [ctypes.c_void_p, ctypes.c_int])
+def getTubeExpanded(model, tubeId):
+    entry = getattr(model, "GetTubeExpanded", None)
     if entry is None:
         return None
-    return bool(entry(model, int(tubeId)))
+    return bool(entry(int(tubeId)))
 
 
-def isTubeVisible(dll, model, tubeId):
-    entry = _optionalEntry(dll, "Pomade_IsTubeVisible",
-                           [ctypes.c_void_p, ctypes.c_int])
+def isTubeVisible(model, tubeId):
+    entry = getattr(model, "IsTubeVisible", None)
     if entry is None:
         return None
-    return bool(entry(model, int(tubeId)))
+    return bool(entry(int(tubeId)))
 
 
-def _check(rc, name):
-    if int(rc) != 0:
-        raise RuntimeError("%s failed with code %d" % (name, int(rc)))
-    return int(rc)
-
-
-def subdivide(dll, model, tubeId, count, splitMode="kmeans", seed=0):
+def subdivide(model, tubeId, count, splitMode="kmeans", seed=0):
     """Subdivide `tubeId` into `count` children (K14); returns [childIds]."""
-    entry = requireEntry(dll, "Pomade_SubdivideTube")
     count = validateSubdivideCount(count)
     splitMode = validateSplitMode(splitMode)
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
-                      ctypes.c_char_p, ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_int), ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_int)]
-    entry.restype = ctypes.c_int
-    out = (ctypes.c_int * count)()
-    got = ctypes.c_int(0)
-    _check(entry(model, int(tubeId), count, splitMode.encode("ascii"),
-                 int(seed), out, count, ctypes.byref(got)),
-           "Pomade_SubdivideTube")
-    return [out[i] for i in range(got.value)]
+    return [int(v) for v in model.SubdivideTube(int(tubeId), count,
+                                                splitMode, int(seed))]
 
 
-def mergeChildren(dll, model, tubeId):
+def mergeChildren(model, tubeId):
     """Merge `tubeId`'s children back into it (K7 last pass + removal)."""
-    entry = requireEntry(dll, "Pomade_MergeChildren")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int]
-    entry.restype = ctypes.c_int
-    _check(entry(model, int(tubeId)), "Pomade_MergeChildren")
+    model.MergeChildren(int(tubeId))
 
 
-def mergeSelected(dll, model, tubeIds):
+def mergeSelected(model, tubeIds):
     """Fold sibling `tubeIds` into one child; returns the kept tube id."""
-    entry = requireEntry(dll, "Pomade_MergeSelected")
     ids = [int(v) for v in tubeIds]
     if not ids:
         raise ValueError("mergeSelected: want at least one tube id")
-    entry.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int),
-                      ctypes.c_int, ctypes.POINTER(ctypes.c_int)]
-    entry.restype = ctypes.c_int
-    arr = (ctypes.c_int * len(ids))(*ids)
-    kept = ctypes.c_int(-1)
-    _check(entry(model, arr, len(ids), ctypes.byref(kept)),
-           "Pomade_MergeSelected")
-    return kept.value
+    return int(model.MergeSelected(_ids(ids)))
 
 
-def tubeCount(dll, model):
+def tubeCount(model):
     """The live tube count."""
-    entry = requireEntry(dll, "Pomade_GetTubeCount")
-    entry.argtypes = [ctypes.c_void_p]
-    entry.restype = ctypes.c_int
-    return int(entry(model))
+    return int(model.GetTubeCount())
 
 
-def tubeLevel(dll, model, tubeId):
+def tubeLevel(model, tubeId):
     """The hierarchy level of `tubeId`."""
-    entry = requireEntry(dll, "Pomade_GetTubeLevel")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int]
-    entry.restype = ctypes.c_int
-    return int(entry(model, int(tubeId)))
+    return int(model.GetTubeLevel(int(tubeId)))
 
 
-def tubeChildren(dll, model, tubeId):
+def tubeChildren(model, tubeId):
     """The child tube ids of `tubeId` (empty when childless)."""
-    entry = requireEntry(dll, "Pomade_GetTubeChildren")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_int), ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_int)]
-    entry.restype = ctypes.c_int
-    cap = max(tubeCount(dll, model), 1)
-    out = (ctypes.c_int * cap)()
-    got = ctypes.c_int(0)
-    _check(entry(model, int(tubeId), out, cap, ctypes.byref(got)),
-           "Pomade_GetTubeChildren")
-    return [out[i] for i in range(got.value)]
+    return [int(v) for v in model.GetTubeChildren(int(tubeId))]
 
 
-def tubeParent(dll, model, tubeId):
-    """The owning parent tube id, or None for a root/old DLL."""
-    entry = getattr(dll, "Pomade_GetTubeParent", None) if dll is not None \
+def tubeParent(model, tubeId):
+    """The owning parent tube id, or None for a root."""
+    entry = getattr(model, "GetTubeParent", None) if model is not None \
         else None
     if entry is None:
         return None
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_int),
-                      ctypes.POINTER(ctypes.c_int)]
-    entry.restype = ctypes.c_int
-    parent = ctypes.c_int(-1)
-    childIndex = ctypes.c_int(-1)
-    _check(entry(model, int(tubeId), ctypes.byref(parent),
-                 ctypes.byref(childIndex)), "Pomade_GetTubeParent")
-    return int(parent.value) if int(childIndex.value) >= 0 else None
+    parent, childIndex = entry(int(tubeId))
+    return int(parent) if int(childIndex) >= 0 else None
 
 
-def tubeAncestorPath(dll, model, tubeId):
+def tubeAncestorPath(model, tubeId):
     """Root-first owner ids, terminating safely if a corrupt cycle exists."""
     path = []
     current = int(tubeId)
@@ -710,7 +539,7 @@ def tubeAncestorPath(dll, model, tubeId):
     while current >= 0 and current not in seen:
         seen.add(current)
         path.append(current)
-        parent = tubeParent(dll, model, current)
+        parent = tubeParent(model, current)
         if parent is None:
             break
         current = int(parent)
@@ -718,169 +547,85 @@ def tubeAncestorPath(dll, model, tubeId):
     return tuple(path)
 
 
-def tubeCenterCount(dll, model, tubeId):
+def tubeCenterCount(model, tubeId):
     """The center-CV count of `tubeId`."""
-    entry = requireEntry(dll, "Pomade_GetTubeCenterCount")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int]
-    entry.restype = ctypes.c_int
-    return int(entry(model, int(tubeId)))
+    return int(model.GetTubeCenterCount(int(tubeId)))
 
 
-def tubeCenterCV(dll, model, tubeId, cv):
+def tubeCenterCV(model, tubeId, cv):
     """The (x, y, z) center CV `cv` of `tubeId`."""
-    entry = requireEntry(dll, "Pomade_GetTubeCenterCV")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_float)]
-    entry.restype = ctypes.c_int
-    out = (ctypes.c_float * 3)()
-    _check(entry(model, int(tubeId), int(cv), out), "Pomade_GetTubeCenterCV")
-    return (float(out[0]), float(out[1]), float(out[2]))
+    p = model.GetTubeCenterCV(int(tubeId), int(cv))
+    return (float(p[0]), float(p[1]), float(p[2]))
 
 
-def tubeCenterHandle(dll, model, tubeId, cv):
+def tubeCenterHandle(model, tubeId, cv):
     """Displayed center-CV handle; raw authored data stays in tubeCenterCV."""
-    entry = requireEntry(dll, "Pomade_GetTubeCenterHandle")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_float)]
-    entry.restype = ctypes.c_int
-    out = (ctypes.c_float * 3)()
-    _check(entry(model, int(tubeId), int(cv), out),
-           "Pomade_GetTubeCenterHandle")
-    return (float(out[0]), float(out[1]), float(out[2]))
+    p = model.GetTubeCenterHandle(int(tubeId), int(cv))
+    return (float(p[0]), float(p[1]), float(p[2]))
 
 
-def tubeCenterHandles(dll, model, tubeId):
+def tubeCenterHandles(model, tubeId):
     """All displayed center-CV handles, root first."""
-    return [tubeCenterHandle(dll, model, tubeId, cv)
-            for cv in range(tubeCenterCount(dll, model, tubeId))]
+    return [tubeCenterHandle(model, tubeId, cv)
+            for cv in range(tubeCenterCount(model, tubeId))]
 
 
-def tubeCenters(dll, model, tubeId):
+def tubeCenters(model, tubeId):
     """All center CVs of `tubeId` as [(x, y, z)]."""
-    return [tubeCenterCV(dll, model, tubeId, cv)
-            for cv in range(tubeCenterCount(dll, model, tubeId))]
+    return [tubeCenterCV(model, tubeId, cv)
+            for cv in range(tubeCenterCount(model, tubeId))]
 
 
-def moveTubeCenterCV(dll, model, tubeId, cv, dx, dy, dz):
+def moveTubeCenterCV(model, tubeId, cv, dx, dy, dz):
     """Move one center CV of `tubeId` (drives K6/K7 unless locked)."""
-    entry = requireEntry(dll, "Pomade_MoveTubeCenterCV")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
-                      ctypes.c_float, ctypes.c_float, ctypes.c_float]
-    entry.restype = ctypes.c_int
-    _check(entry(model, int(tubeId), int(cv), float(dx), float(dy),
-                 float(dz)),
-           "Pomade_MoveTubeCenterCV")
+    model.MoveTubeCenterCV(int(tubeId), int(cv), float(dx), float(dy),
+                           float(dz))
 
 
-def translateTube(dll, model, tubeId, dx, dy, dz):
+def translateTube(model, tubeId, dx, dy, dz):
     """Translate every center CV in a tube through one K6/K7 update."""
-    entry = requireEntry(dll, "Pomade_TranslateTube")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_float,
-                      ctypes.c_float, ctypes.c_float]
-    entry.restype = ctypes.c_int
-    _check(entry(model, int(tubeId), float(dx), float(dy), float(dz)),
-           "Pomade_TranslateTube")
+    model.TranslateTube(int(tubeId), float(dx), float(dy), float(dz))
 
 
-def tubeDeltaNorm(dll, model, tubeId):
+def tubeDeltaNorm(model, tubeId):
     """The L2 norm of `tubeId`'s flattened center deltas (0 when unedited)."""
-    entry = requireEntry(dll, "Pomade_ReadTubeDeltas")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_float), ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_int)]
-    entry.restype = ctypes.c_int
-    got = ctypes.c_int(0)
-    _check(entry(model, int(tubeId), None, 0, ctypes.byref(got)),
-           "Pomade_ReadTubeDeltas")
-    if got.value <= 0:
-        return 0.0
-    out = (ctypes.c_float * got.value)()
-    _check(entry(model, int(tubeId), out, got.value, ctypes.byref(got)),
-           "Pomade_ReadTubeDeltas")
+    out = model.ReadTubeDeltas(int(tubeId))
     return float(sum(float(v) * float(v) for v in out) ** 0.5)
 
 
-def setLockParentsEntry(dll, model, tubeId, on):
+def setLockParentsEntry(model, tubeId, on):
     """Drive the K7 gate for `tubeId` (-1 = global default)."""
-    entry = requireEntry(dll, "Pomade_SetLockParents")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
-    entry.restype = ctypes.c_int
-    _check(entry(model, int(tubeId), 1 if on else 0), "Pomade_SetLockParents")
+    model.SetLockParents(int(tubeId), 1 if on else 0)
 
 
-def setLockChildrenEntry(dll, model, tubeId, on):
+def setLockChildrenEntry(model, tubeId, on):
     """Drive the K6 gate for `tubeId` (-1 = global default)."""
-    entry = requireEntry(dll, "Pomade_SetLockChildren")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
-    entry.restype = ctypes.c_int
-    _check(entry(model, int(tubeId), 1 if on else 0), "Pomade_SetLockChildren")
+    model.SetLockChildren(int(tubeId), 1 if on else 0)
 
 
-def groupTubes(dll, model, tubeIds, transient=True):
+def groupTubes(model, tubeIds, transient=True):
     """Build a K7 on-the-fly parent over `tubeIds`; returns its tube id."""
-    entry = requireEntry(dll, "Pomade_GroupTubes")
     ids = [int(v) for v in tubeIds]
     if not ids:
         raise ValueError("groupTubes: want at least one tube id")
-    entry.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int),
-                      ctypes.c_int, ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_int)]
-    entry.restype = ctypes.c_int
-    arr = (ctypes.c_int * len(ids))(*ids)
-    parent = ctypes.c_int(-1)
-    _check(entry(model, arr, len(ids), 1 if transient else 0,
-                 ctypes.byref(parent)),
-           "Pomade_GroupTubes")
-    return parent.value
+    return int(model.GroupTubes(_ids(ids), 1 if transient else 0))
 
 
-def makePersistent(dll, model, tubeId):
+def makePersistent(model, tubeId):
     """Keep a transient on-the-fly parent (UsdGenTubeHierarchyAPI on commit)."""
-    entry = requireEntry(dll, "Pomade_MakePersistent")
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int]
-    entry.restype = ctypes.c_int
-    _check(entry(model, int(tubeId)), "Pomade_MakePersistent")
+    model.MakePersistent(int(tubeId))
 
 
-def readSmoothnessScores(dll, model):
+def readSmoothnessScores(model):
     """K13 per-CV kink scores of tube 0 ([] when no tube is built)."""
-    entry = requireEntry(dll, "Pomade_ReadSmoothnessScores")
-    entry.argtypes = [ctypes.c_void_p,
-                      ctypes.POINTER(ctypes.c_float), ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_int)]
-    entry.restype = ctypes.c_int
-    got = ctypes.c_int(0)
-    _check(entry(model, None, 0, ctypes.byref(got)),
-           "Pomade_ReadSmoothnessScores")
-    if got.value <= 0:
-        return []
-    out = (ctypes.c_float * got.value)()
-    _check(entry(model, out, got.value, ctypes.byref(got)),
-           "Pomade_ReadSmoothnessScores")
-    return [float(out[i]) for i in range(got.value)]
+    return [float(v) for v in model.ReadSmoothnessScores()]
 
 
-def checkRootIntersections(dll, model):
+def checkRootIntersections(model):
     """Run the K12 root-overlap check (post-gesture; caches the flags)."""
-    entry = requireEntry(dll, "Pomade_CheckRootIntersections")
-    entry.argtypes = [ctypes.c_void_p]
-    entry.restype = ctypes.c_int
-    _check(entry(model), "Pomade_CheckRootIntersections")
+    model.CheckRootIntersections()
 
 
-def readIntersectedTubes(dll, model):
+def readIntersectedTubes(model):
     """Tube ids flagged by the last K12 check, ascending ([] when clear)."""
-    entry = requireEntry(dll, "Pomade_ReadIntersectedTubes")
-    entry.argtypes = [ctypes.c_void_p,
-                      ctypes.POINTER(ctypes.c_int), ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_int)]
-    entry.restype = ctypes.c_int
-    got = ctypes.c_int(0)
-    _check(entry(model, None, 0, ctypes.byref(got)),
-           "Pomade_ReadIntersectedTubes")
-    if got.value <= 0:
-        return []
-    out = (ctypes.c_int * got.value)()
-    _check(entry(model, out, got.value, ctypes.byref(got)),
-           "Pomade_ReadIntersectedTubes")
-    return [int(out[i]) for i in range(got.value)]
+    return [int(v) for v in model.ReadIntersectedTubes()]

@@ -1,4 +1,6 @@
-#include "usdGenApp/tools/usdGenToolsApi.h"
+// Copyright (c) 2026 Nick Burkard
+// SPDX-License-Identifier: MIT
+// The expression-editor facade (exprTools.h).
 #include "usdGenApp/tools/exprTools.h"
 
 #include "usdGenExpr/expressions/context.h"
@@ -475,29 +477,3 @@ ExprTools::ListFunctions(char *buf, int len)
 }
 
 }  // namespace usdGenApp
-
-extern "C" {
-
-int UsdGenTools_ApiVersion(void)
-{
-    return usdGenApp::ExprTools::ApiVersion();
-}
-
-int UsdGenTools_CompileExpression(const char *source, int domain, int components,
-                                  char *errBuf, int errLen)
-{
-    return usdGenApp::ExprTools::CompileExpression(source, domain, components,
-                                                   errBuf, errLen);
-}
-
-int UsdGenTools_ListVariables(int domain, char *buf, int len)
-{
-    return usdGenApp::ExprTools::ListVariables(domain, buf, len);
-}
-
-int UsdGenTools_ListFunctions(char *buf, int len)
-{
-    return usdGenApp::ExprTools::ListFunctions(buf, len);
-}
-
-}  // extern "C"

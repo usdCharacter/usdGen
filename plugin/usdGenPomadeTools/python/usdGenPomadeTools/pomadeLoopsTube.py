@@ -227,7 +227,7 @@ def deleteWholeTubes(session, tubeIds):
     # Group parents mint negative ids and are free to go; every other
     # level-1 tube is a region's root.
     roots = [t for t in ids
-             if t >= 0 and pomadeHierarchy.tubeLevel(dll, model, t) <= 1]
+             if t >= 0 and pomadeHierarchy.tubeLevel(model, t) <= 1]
     doomed = [t for t in ids if t not in roots]
     if not doomed:
         return [], roots, ""
@@ -621,15 +621,13 @@ class TubeLoop(ToolLoop):
 
     def _centers(self, tubeId):
         try:
-            return pomadeHierarchy.tubeCenters(self.session.dll,
-                                              self.session.model, int(tubeId))
+            return pomadeHierarchy.tubeCenters(self.session.model, int(tubeId))
         except (RuntimeError, NotImplementedError):
             return []
 
     def _centerHandles(self, tubeId):
         try:
-            return pomadeHierarchy.tubeCenterHandles(
-                self.session.dll, self.session.model, int(tubeId))
+            return pomadeHierarchy.tubeCenterHandles(self.session.model, int(tubeId))
         except (RuntimeError, NotImplementedError):
             return []
 
@@ -656,8 +654,7 @@ class TubeLoop(ToolLoop):
 
     def _tubeCenterCount(self, tubeId):
         try:
-            return int(pomadeHierarchy.tubeCenterCount(self.session.dll,
-                                                      self.session.model,
+            return int(pomadeHierarchy.tubeCenterCount(self.session.model,
                                                       int(tubeId)))
         except (RuntimeError, NotImplementedError):
             return 0
@@ -1988,8 +1985,7 @@ class TubeLoop(ToolLoop):
                 accepted = False
                 if owner["kind"] == "center":
                     try:
-                        pomadeHierarchy.moveTubeCenterCV(
-                            self.session.dll, self.session.model,
+                        pomadeHierarchy.moveTubeCenterCV(self.session.model,
                             owner["tube"], int(key), *step)
                         accepted = True
                     except (RuntimeError, NotImplementedError) as exc:
@@ -2199,7 +2195,7 @@ class TubeLoop(ToolLoop):
                     # its translation exactly by taking one snapshot and
                     # propagating K6/K7 once; updating its CVs one at a time
                     # derives children from transient bent parent poses.
-                    pomadeHierarchy.translateTube(dll, model, tubeId,
+                    pomadeHierarchy.translateTube(model, tubeId,
                                                  step[0], step[1], step[2])
                     changed = True
                 except (RuntimeError, NotImplementedError) as exc:
@@ -2209,7 +2205,7 @@ class TubeLoop(ToolLoop):
             targets = [anchor] if soft else cvs
             for cv in targets:
                 try:
-                    pomadeHierarchy.moveTubeCenterCV(dll, model, tubeId, cv,
+                    pomadeHierarchy.moveTubeCenterCV(model, tubeId, cv,
                                                     step[0], step[1], step[2])
                     changed = True
                 except (RuntimeError, NotImplementedError) as exc:

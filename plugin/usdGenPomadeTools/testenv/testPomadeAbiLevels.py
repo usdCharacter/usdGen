@@ -233,24 +233,24 @@ def run(stage):
     tube0 = 0
 
     # L1 -> L2: four children, zero deltas, groom identical at the split.
-    l2 = hier.subdivide(dll, model, tube0, 4, "kmeans", seed=11)
+    l2 = hier.subdivide(model, tube0, 4, "kmeans", seed=11)
     check(len(l2) == 4, "subdivide yields 4 L2 children (got %r)" % (l2,))
-    check(all(hier.tubeLevel(dll, model, c) == 2 for c in l2),
+    check(all(hier.tubeLevel(model, c) == 2 for c in l2),
           "the children sit at L2")
-    check(all(hier.tubeDeltaNorm(dll, model, c) == 0.0 for c in l2),
+    check(all(hier.tubeDeltaNorm(model, c) == 0.0 for c in l2),
           "fresh children carry zero deltas")
-    check(hier.tubeChildren(dll, model, tube0) == list(l2),
+    check(hier.tubeChildren(model, tube0) == list(l2),
           "the parent lists its four children")
 
     # Enter L2, edit a child (K7 refreshes the parent bottom-up).
     hier.focusLevel(state, 2)
-    parentBefore = hier.tubeCenters(dll, model, tube0)
+    parentBefore = hier.tubeCenters(model, tube0)
     parentSectionsBefore = _tubeSections(model, tube0)
     siblingSectionsBefore = _tubeSections(model, l2[1])
-    hier.moveTubeCenterCV(dll, model, l2[0], 2, 0.2, 0.0, 0.0)
-    check(hier.tubeDeltaNorm(dll, model, l2[0]) > 0.0,
+    hier.moveTubeCenterCV(model, l2[0], 2, 0.2, 0.0, 0.0)
+    check(hier.tubeDeltaNorm(model, l2[0]) > 0.0,
           "the L2 edit lands (nonzero deltas)")
-    parentAfter = hier.tubeCenters(dll, model, tube0)
+    parentAfter = hier.tubeCenters(model, tube0)
     parentSectionsAfter = _tubeSections(model, tube0)
     check(parentAfter != parentBefore or
           parentSectionsAfter != parentSectionsBefore,
@@ -261,79 +261,79 @@ def run(stage):
           "K7 keeps an unedited sibling's authored geometry exact")
 
     # L2 -> L3 on the edited child; walk L1 -> L3 and back, editing each.
-    l3 = hier.subdivide(dll, model, l2[0], 2, "kmeans", seed=12)
+    l3 = hier.subdivide(model, l2[0], 2, "kmeans", seed=12)
     check(len(l3) == 2
-          and all(hier.tubeLevel(dll, model, c) == 3 for c in l3),
+          and all(hier.tubeLevel(model, c) == 3 for c in l3),
           "one L2 subdivides into two L3 children")
     hier.focusLevel(state, 1)
-    hier.moveTubeCenterCV(dll, model, tube0, 1, -0.1, 0.0, 0.0)
+    hier.moveTubeCenterCV(model, tube0, 1, -0.1, 0.0, 0.0)
     hier.focusLevel(state, 3)
-    hier.moveTubeCenterCV(dll, model, l3[0], 1, 0.0, 0.1, 0.0)
+    hier.moveTubeCenterCV(model, l3[0], 1, 0.0, 0.1, 0.0)
     hier.focusLevel(state, 2)
     check(state.activeLevel == 2
-          and hier.tubeDeltaNorm(dll, model, tube0) >= 0.0
-          and hier.tubeDeltaNorm(dll, model, l3[0]) > 0.0,
+          and hier.tubeDeltaNorm(model, tube0) >= 0.0
+          and hier.tubeDeltaNorm(model, l3[0]) > 0.0,
           "the walk edits L1, L3 and returns to L2")
 
     # K6: a sculpted parent re-derives descendants length-preserving
     # (1e-4 relative) with child sculpt kept.
-    kidLen = _arcLength(hier.tubeCenters(dll, model, l2[1]))
-    kidDeltas = hier.tubeDeltaNorm(dll, model, l2[1])
+    kidLen = _arcLength(hier.tubeCenters(model, l2[1]))
+    kidDeltas = hier.tubeDeltaNorm(model, l2[1])
     sculpt.stroke(dll, model, tube0, "grab", [1, 2],
                   [0.3, 0.0, 0.0, 0.3, 0.0, 0.0],
                   preserveLength=True, mirrorX=False)
-    kidLenAfter = _arcLength(hier.tubeCenters(dll, model, l2[1]))
+    kidLenAfter = _arcLength(hier.tubeCenters(model, l2[1]))
     check(abs(kidLenAfter - kidLen) / kidLen <= 1e-4,
           "the parent stroke preserves child length to 1e-4 (K6)")
-    check(hier.tubeDeltaNorm(dll, model, l2[1]) >= kidDeltas,
+    check(hier.tubeDeltaNorm(model, l2[1]) >= kidDeltas,
           "the child keeps its sculpt through the re-derive")
 
     # The lock switches gate each direction.
-    hier.setLockParentsEntry(dll, model, -1, True)
-    frozen = hier.tubeCenters(dll, model, tube0)
-    hier.moveTubeCenterCV(dll, model, l2[2], 0, 0.0, 0.0, 0.4)
-    check(hier.tubeCenters(dll, model, tube0) == frozen,
+    hier.setLockParentsEntry(model, -1, True)
+    frozen = hier.tubeCenters(model, tube0)
+    hier.moveTubeCenterCV(model, l2[2], 0, 0.0, 0.0, 0.4)
+    check(hier.tubeCenters(model, tube0) == frozen,
           "lock parents freezes the K7 refresh bit-exactly")
-    hier.setLockParentsEntry(dll, model, -1, False)
-    hier.setLockChildrenEntry(dll, model, -1, True)
-    childDeltas = hier.tubeDeltaNorm(dll, model, l2[3])
+    hier.setLockParentsEntry(model, -1, False)
+    hier.setLockChildrenEntry(model, -1, True)
+    childDeltas = hier.tubeDeltaNorm(model, l2[3])
     sculpt.stroke(dll, model, tube0, "grab", [3],
                   [0.0, 0.2, 0.0],
                   preserveLength=True, mirrorX=False)
-    check(hier.tubeDeltaNorm(dll, model, l2[3]) == childDeltas,
+    check(hier.tubeDeltaNorm(model, l2[3]) == childDeltas,
           "lock children freezes child deltas through K6")
-    hier.setLockChildrenEntry(dll, model, -1, False)
+    hier.setLockChildrenEntry(model, -1, False)
 
     # Merge round-trips the parent bit-exactly when children are untouched.
-    fresh = [c for c in l2[1:] if hier.tubeDeltaNorm(dll, model, c) == 0.0]
+    fresh = [c for c in l2[1:] if hier.tubeDeltaNorm(model, c) == 0.0]
     if fresh:
-        grand = hier.subdivide(dll, model, fresh[0], 2, "kmeans", seed=13)
+        grand = hier.subdivide(model, fresh[0], 2, "kmeans", seed=13)
         check(len(grand) == 2, "the untouched child subdivides")
-        shape = hier.tubeCenters(dll, model, fresh[0])
-        hier.mergeChildren(dll, model, fresh[0])
-        check(hier.tubeCenters(dll, model, fresh[0]) == shape
-              and hier.tubeChildren(dll, model, fresh[0]) == [],
+        shape = hier.tubeCenters(model, fresh[0])
+        hier.mergeChildren(model, fresh[0])
+        check(hier.tubeCenters(model, fresh[0]) == shape
+              and hier.tubeChildren(model, fresh[0]) == [],
               "merge children round-trips an untouched parent bit-exactly")
     else:
         skip("merge round-trip: every L2 child was edited above")
 
     # Merge selected folds a subset of siblings into one child.
-    sibs = hier.tubeChildren(dll, model, l2[0])
+    sibs = hier.tubeChildren(model, l2[0])
     if len(sibs) >= 2:
-        before = hier.tubeCount(dll, model)
-        kept = hier.mergeSelected(dll, model, sibs[:2])
-        check(hier.tubeCount(dll, model) == before - 1
-              and hier.tubeLevel(dll, model, kept) == 3,
+        before = hier.tubeCount(model)
+        kept = hier.mergeSelected(model, sibs[:2])
+        check(hier.tubeCount(model) == before - 1
+              and hier.tubeLevel(model, kept) == 3,
               "merge selected folds two L3 siblings into one L3")
     else:
         skip("merge selected: fewer than two L3 siblings remain")
 
     # Group builds a transient parent; make-persistent keeps it.
-    parent = hier.groupTubes(dll, model, l2[:2], transient=True)
-    check(hier.tubeLevel(dll, model, parent) == 1,
+    parent = hier.groupTubes(model, l2[:2], transient=True)
+    check(hier.tubeLevel(model, parent) == 1,
           "group builds a transient L1 parent over two L2 tubes")
-    hier.makePersistent(dll, model, parent)
-    check(hier.tubeLevel(dll, model, parent) == 1,
+    hier.makePersistent(model, parent)
+    check(hier.tubeLevel(model, parent) == 1,
           "make-persistent keeps the on-the-fly parent")
 
     hier.focusLevel(state, 1)

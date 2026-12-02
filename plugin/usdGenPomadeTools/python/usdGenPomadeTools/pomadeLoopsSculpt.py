@@ -201,8 +201,7 @@ class SculptLoop(ToolLoop):
         side-wall press is farther than its radius from the center line.
         """
         try:
-            count = pomadeHierarchy.tubeCenterCount(self.session.dll,
-                                                   self.session.model,
+            count = pomadeHierarchy.tubeCenterCount(self.session.model,
                                                    tubeId)
         except (RuntimeError, NotImplementedError):
             return max(int(preferred), 0), None
@@ -289,7 +288,7 @@ class SculptLoop(ToolLoop):
         """
         session = self.session
         try:
-            return pomadeHierarchy.tubeCenterHandle(session.dll, session.model,
+            return pomadeHierarchy.tubeCenterHandle(session.model,
                                                    tubeId, max(cv, 0))
         except (RuntimeError, NotImplementedError):
             return None
@@ -600,8 +599,7 @@ class SculptLoop(ToolLoop):
 
     def _tOf(self, tubeId, cv):
         try:
-            count = pomadeHierarchy.tubeCenterCount(self.session.dll,
-                                                   self.session.model,
+            count = pomadeHierarchy.tubeCenterCount(self.session.model,
                                                    tubeId)
         except (RuntimeError, NotImplementedError):
             return 0.5

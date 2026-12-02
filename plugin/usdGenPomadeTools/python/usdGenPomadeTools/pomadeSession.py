@@ -2407,5 +2407,5 @@ class PomadeSession:
         if int(level) <= 0:
             return ids
         return [t for t in ids
-                if pomadeHierarchy.tubeLevel(self.dll, self._model, t) ==
+                if pomadeHierarchy.tubeLevel(self._model, t) ==
                 int(level)]

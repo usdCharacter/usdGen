@@ -2642,8 +2642,7 @@ class PomadeWorkspace(QtWidgets.QDockWidget):
         if parentId >= 0 and session is not None and \
                 getattr(session, "model", None) is not None:
             try:
-                childCount = len(pomadeHierarchy.tubeChildren(
-                    session.dll, session.model, parentId))
+                childCount = len(pomadeHierarchy.tubeChildren(session.model, parentId))
             except (RuntimeError, NotImplementedError, AttributeError,
                     TypeError):
                 childCount = None

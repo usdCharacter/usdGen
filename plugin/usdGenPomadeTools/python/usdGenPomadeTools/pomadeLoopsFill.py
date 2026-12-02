@@ -418,7 +418,7 @@ class FillLoop(ToolLoop):
         stage = getattr(self.session, "stageLib", None)
         try:
             count = pomadeBridge.tubeSectionCount(dll, model, int(tubeId))
-            centers = pomadeHierarchy.tubeCenters(dll, model, int(tubeId))
+            centers = pomadeHierarchy.tubeCenters(model, int(tubeId))
         except (RuntimeError, NotImplementedError, AttributeError):
             return None
         best = None
