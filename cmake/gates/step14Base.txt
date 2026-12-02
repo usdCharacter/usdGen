@@ -1,0 +1,4 @@
+# Step 14 Done check (CheckStep14Done.cmake): libs/core/usdGen may not change
+# after this commit, the last engine fix the second primitive needed
+# ("step-6 leftover: size a node's planes by their own level and arity").
+f03f6150fecf46c92a9c3b645c838644cad577e0

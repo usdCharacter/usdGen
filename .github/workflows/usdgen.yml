@@ -23,6 +23,8 @@
 #   t0-t1              ctest -L '^T[01]$' -j8 against the build-release tree.
 #   vulkan             native runtime/shader build, software-device execution
 #                      with synchronization validation, installed shader check.
+#   step14-done        D22: libs/core/usdGen unchanged since the step-14
+#                      base, at most one new Hydra adapter folder (no build).
 #   install-check      cmake --install into a scratch prefix; verify the
 #                      layout and python3-validate both installed
 #                      plugInfo.json files.
@@ -294,6 +296,24 @@ jobs:
           cmake --install build-vulkan --prefix "$RUNNER_TEMP/usdGen-install"
           test -s "$RUNNER_TEMP/usdGen-install/share/usdGen/vulkan/width.spv"
           test -s "$RUNNER_TEMP/usdGen-install/share/usdGen/vulkan/exprVkEvaluate.spv"
+
+  # --------------------------------------------------------------------------
+  # Step 14 Done check (D22): the second primitive changed no file under
+  # libs/core/usdGen since cmake/gates/step14Base.txt and added at most one
+  # usdGenHydra/primitives folder. No build; full history for the base.
+  # --------------------------------------------------------------------------
+  step14-done:
+    name: Step 14 Done check (engine unchanged)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout usdGen (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: libs/core/usdGen unchanged, at most one new adapter folder
+        run: cmake -DSOURCE_DIR="$GITHUB_WORKSPACE" -DSTRICT=ON -P cmake/gates/CheckStep14Done.cmake
 
   configure-offline:
     name: configure-offline (FETCHCONTENT_FULLY_DISCONNECTED)
