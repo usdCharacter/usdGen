@@ -269,7 +269,7 @@ def usdSelection(ctx):
 def tipHandle(session):
     from usdGenPomadeTools import pomadeBridge
     count = int(session.model.GetCenterCVCount())
-    return pomadeBridge.tubeCenterHandle(session.dll, session.model, 0,
+    return pomadeBridge.tubeCenterHandle(session.model, 0,
                                         count - 1)
 
 

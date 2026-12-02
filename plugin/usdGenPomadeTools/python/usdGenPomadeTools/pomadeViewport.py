@@ -17,7 +17,6 @@
 # committed layers and drains finished bakes when nothing is being dragged.
 from __future__ import annotations
 
-import ctypes
 import time
 
 from . import pomadeBridge
@@ -1618,16 +1617,17 @@ class ViewportController:
         session = self._session
         if session is None or session.model is None:
             return
-        entry = getattr(session.dll, "Pomade_SetDisplayPolicy", None)
+        entry = getattr(session.model, "SetDisplayPolicy", None)
         if entry is None:
             return
         mode = self._state.activeMode or ""
         if not mode:
             return
         sub = self._subModeOf(mode)
-        entry(session.model, mode.encode("utf-8"),
-              str(sub or "").encode("utf-8"),
-              int(self._state.activeLevel))
+        try:
+            entry(mode, str(sub or ""), int(self._state.activeLevel))
+        except RuntimeError:
+            pass
         session.publish(pomadeLib.POMADE_DIRTY_DISPLAY)
 
     def _subModeOf(self, modeId):
@@ -1901,18 +1901,19 @@ class ViewportController:
         if session is None or session.model is None:
             return None
         points = []
-        dll, model = session.dll, session.model
-        lo = (ctypes.c_float * 3)()
-        hi = (ctypes.c_float * 3)()
+        model = session.model
         try:
-            if dll.Pomade_GetSelectionBounds(model, lo, hi) == pomadeLib.POMADE_OK:
-                points.append((lo[0], lo[1], lo[2]))
-                points.append((hi[0], hi[1], hi[2]))
+            try:
+                lo, hi = model.GetSelectionBounds()
+                points.append(tuple(lo))
+                points.append(tuple(hi))
+            except RuntimeError:
+                pass        # nothing selected has a position
             tubes = [item[0] for item in
                      session.readSelection(pomadeLib.POMADE_PICK_TUBE_VERT)]
             if (not points and self._state.activeMode == "sculpt" and
                     self._loop is not None):
-                tubes = pomadeBridge.readTubeIds(dll, model)
+                tubes = pomadeBridge.readTubeIds(model)
             for tubeId in tubes:
                 points.extend(pomadeHierarchy.tubeCenterHandles(model,
                                                                tubeId))
@@ -3450,8 +3451,10 @@ class ViewportController:
         session = self._session
         if session is None or session.model is None:
             return
-        session.dll.Pomade_SetFocusLevel(session.model,
-                                        int(self._state.activeLevel))
+        try:
+            session.model.SetFocusLevel(int(self._state.activeLevel))
+        except RuntimeError:
+            pass
         session.publish(pomadeLib.POMADE_DIRTY_DISPLAY)
         # The focus level is one of the display policy's three inputs, so
         # entering or leaving a level re-resolves the whole table: the new

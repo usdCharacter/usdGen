@@ -35,7 +35,7 @@
 # artist asked to keep.
 from __future__ import annotations
 
-import ctypes
+import array
 import math
 import time
 
@@ -216,8 +216,9 @@ class FillLoop(ToolLoop):
             return False
         if self._guideCount() != 0:
             return False
-        if session.dll.Pomade_RefillGuides(
-                session.model, ctypes.c_float(1.0)) != pomadeLib.POMADE_OK:
+        try:
+            session.model.RefillGuides(1.0)
+        except RuntimeError:
             return False                 # no tube yet: nothing to grow from
         if self._guideCount() <= 0:
             return False
@@ -226,12 +227,11 @@ class FillLoop(ToolLoop):
         return True
 
     def _guideCount(self):
-        guides = ctypes.c_int(0)
-        if self.session.dll.Pomade_GetGuideCounts(
-                self.session.model, ctypes.byref(guides),
-                None) != pomadeLib.POMADE_OK:
+        try:
+            guides, _cv = self.session.model.GetGuideCounts()
+        except RuntimeError:
             return -1
-        return int(guides.value)
+        return int(guides)
 
     # -- sub-modes ---------------------------------------------------------
 
@@ -252,14 +252,12 @@ class FillLoop(ToolLoop):
         params = self._fillParams(self._firstTube())
         if params is None:
             return "Fill: no tube."
-        guides = ctypes.c_int(0)
-        self.session.dll.Pomade_GetGuideCounts(self.session.model,
-                                              ctypes.byref(guides), None)
+        guides = max(self._guideCount(), 0)
         return "%s %d guide(s)." % (
             fillStatus(params["density"], params["cvCount"],
                        params["edgeBias"], params["seed"],
                        params["profile"], bool(self.state.freezeRoots)),
-            int(guides.value))
+            int(guides))
 
     # -- reads -------------------------------------------------------------
 
@@ -286,24 +284,17 @@ class FillLoop(ToolLoop):
         that disagrees the loop starts the drag from a uniform ramp rather
         than from another tube's knots.
         """
-        dll, model = self.session.dll, self.session.model
+        model = self.session.model
         if model is None:
             return None
-        density = ctypes.c_float(0.0)
-        cvCount = ctypes.c_int(0)
-        seed = ctypes.c_int(0)
-        edgeBias = ctypes.c_float(0.0)
-        profile = (ctypes.c_float * 128)()
-        got = ctypes.c_int(0)
-        if dll.Pomade_GetFillParams(model, ctypes.byref(density),
-                                   ctypes.byref(cvCount), ctypes.byref(seed),
-                                   ctypes.byref(edgeBias), profile, 128,
-                                   ctypes.byref(got)) != pomadeLib.POMADE_OK:
+        try:
+            density, cvCount, seed, edgeBias, profile = model.GetFillParams()
+        except RuntimeError:
             return None
-        values = {"density": float(density.value),
-                  "cvCount": int(cvCount.value), "seed": int(seed.value),
-                  "edgeBias": float(edgeBias.value),
-                  "profile": [float(profile[i]) for i in range(got.value)]}
+        values = {"density": float(density),
+                  "cvCount": int(cvCount), "seed": int(seed),
+                  "edgeBias": float(edgeBias),
+                  "profile": [float(v) for v in profile]}
         stage = getattr(self.session, "stageLib", None)
         if int(tubeId) != 0 and stage is not None:
             try:
@@ -324,13 +315,13 @@ class FillLoop(ToolLoop):
             return False
         if stage is None:
             pairs = [float(v) for v in values["profile"]]
-            arr = (ctypes.c_float * len(pairs))(*pairs) if pairs else None
-            if self.session.dll.Pomade_SetFillParams(
-                    model, ctypes.c_float(values["density"]),
-                    int(values["cvCount"]), int(values["seed"]),
-                    ctypes.c_float(values["edgeBias"]), arr,
-                    len(pairs)) != pomadeLib.POMADE_OK:
-                self._writeError(self.session.lastError())
+            try:
+                model.SetFillParams(
+                    float(values["density"]), int(values["cvCount"]),
+                    int(values["seed"]), float(values["edgeBias"]),
+                    array.array("f", pairs) if pairs else None)
+            except RuntimeError as exc:
+                self._writeError(exc)
                 return False
             return True
         try:
@@ -380,25 +371,16 @@ class FillLoop(ToolLoop):
         index; it is also the root index only while the census agrees on
         the count, so a mismatch reads as "unknown" rather than a guess.
         """
-        dll, model = self.session.dll, self.session.model
-        count = ctypes.c_int(0)
+        model = self.session.model
         try:
-            if dll.Pomade_ReadGuideRoots(model, None, None, None, 0,
-                                        ctypes.byref(count)) \
-                    != pomadeLib.POMADE_OK:
-                return None
-            n = int(count.value)
+            _faces, _xyz, ru = model.ReadGuideRoots()
+            n = len(ru)
             if n <= 0 or not 0 <= guideId < n or self._guideCount() != n:
                 return None
-            ru = (ctypes.c_float * (2 * n))()
-            if dll.Pomade_ReadGuideRoots(model, None, None, ru, n,
-                                        ctypes.byref(count)) \
-                    != pomadeLib.POMADE_OK:
-                return None
-        except (AttributeError, TypeError, ctypes.ArgumentError):
+        except (AttributeError, TypeError, RuntimeError):
             return None
-        return min(1.0, math.hypot(float(ru[2 * guideId]),
-                                   float(ru[2 * guideId + 1])))
+        return min(1.0, math.hypot(float(ru[guideId][0]),
+                                   float(ru[guideId][1])))
 
     def _ringRadiusUnderCursor(self, sample, tubeId):
         """The cursor ray's distance from the tube axis over the ring radius.
@@ -414,10 +396,10 @@ class FillLoop(ToolLoop):
         ray = camera.rayThrough(sample.x, sample.y)
         if ray is None:
             return None
-        dll, model = self.session.dll, self.session.model
+        model = self.session.model
         stage = getattr(self.session, "stageLib", None)
         try:
-            count = pomadeBridge.tubeSectionCount(dll, model, int(tubeId))
+            count = pomadeBridge.tubeSectionCount(model, int(tubeId))
             centers = pomadeHierarchy.tubeCenters(model, int(tubeId))
         except (RuntimeError, NotImplementedError, AttributeError):
             return None
@@ -425,7 +407,7 @@ class FillLoop(ToolLoop):
         for ring in range(max(0, count)):
             try:
                 t, uv, scale, _twist = pomadeBridge.tubeSection(
-                    dll, model, int(tubeId), ring)
+                    model, int(tubeId), ring)
             except (RuntimeError, NotImplementedError):
                 continue
             radius = chartRadius(uv) * abs(float(scale))
@@ -719,9 +701,14 @@ class FillLoop(ToolLoop):
         """The panel's Refill button, and the release path's full refill."""
         if self.session.model is None:
             return False
-        ok = self.session.dll.Pomade_RefillGuides(
-            self.session.model,
-            ctypes.c_float(float(fraction))) == pomadeLib.POMADE_OK
+        try:
+            self.session.model.RefillGuides(float(fraction))
+            ok = True
+        except RuntimeError as exc:
+            note = getattr(self.session, "_noteError", None)
+            if note is not None:
+                note(str(exc))
+            ok = False
         if ok:
             self.session.enqueueCommit()
             self.session.publish()
@@ -736,8 +723,10 @@ class FillLoop(ToolLoop):
                              0.05 * float(delta)))
         self.state.previewFraction = value
         if self.session.model is not None:
-            self.session.dll.Pomade_SetPreviewFraction(
-                self.session.model, ctypes.c_float(value))
+            try:
+                self.session.model.SetPreviewFraction(value)
+            except RuntimeError:
+                pass
         status = "Pomade Fill: preview %.0f%%" % (value * 100.0)
         self._status(status)
         return status

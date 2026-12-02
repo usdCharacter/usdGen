@@ -59,7 +59,7 @@ def testenvDir():
 def sectionCV(session, tubeId, ring, slot):
     """World point of an authored section CV through Pomade's public ABI."""
     from usdGenPomadeTools import pomadeBridge
-    section = pomadeBridge.tubeSection(session.dll, session.model, tubeId,
+    section = pomadeBridge.tubeSection(session.model, tubeId,
                                       ring)
     if slot < 0 or slot >= len(section[1]):
         return None
@@ -90,13 +90,12 @@ def snapshotTube(session, tubeId):
     from usdGenPomadeTools import pomadeBridge
     centers = tuple(tuple(float(v) for v in point)
                     for point in pomadeBridge.tubeCenters(
-                        session.dll, session.model, tubeId))
+                        session.model, tubeId))
     sections = []
     world = []
-    for ring in range(pomadeBridge.tubeSectionCount(session.dll,
-                                                    session.model, tubeId)):
+    for ring in range(pomadeBridge.tubeSectionCount(session.model, tubeId)):
         t, uv, scale, twist = pomadeBridge.tubeSection(
-            session.dll, session.model, tubeId, ring)
+            session.model, tubeId, ring)
         sections.append((float(t), tuple(tuple(float(v) for v in pair)
                                          for pair in uv), float(scale),
                          float(twist)))
@@ -312,7 +311,7 @@ def run(appController):
         path.append(first)
     mouse.drag(path)
     check(session.graphCounts() == (4, 4, 1) and
-          pomadeBridge.readTubeIds(session.dll, session.model) == [0],
+          pomadeBridge.readTubeIds(session.model) == [0],
           "a real Graph stroke creates one root tube")
 
     # Select the displayed tube and invoke the dock's Subdivide action.  The
@@ -326,8 +325,7 @@ def run(appController):
     check(selectedRoot == [(0, -1, -1)],
           "a visible root surface click selects the root for subdivision")
     check(clickControl("subdivide"), "the hierarchy dock exposes Subdivide")
-    children = [tube for tube in pomadeBridge.readTubeIds(session.dll,
-                                                         session.model)
+    children = [tube for tube in pomadeBridge.readTubeIds(session.model)
                 if tube != 0]
     childSelection = session.readSelection(pomadeLib.POMADE_PICK_TUBE_VERT)
     check(len(children) >= 2 and childSelection ==
@@ -340,9 +338,8 @@ def run(appController):
         return 1
 
     target, sibling = int(children[0]), int(children[1])
-    targetCv = min(1, len(pomadeBridge.tubeCenters(session.dll,
-                                                   session.model, target)) - 1)
-    targetPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+    targetCv = min(1, len(pomadeBridge.tubeCenters(session.model, target)) - 1)
+    targetPoint = pomadeBridge.tubeCenterHandle(session.model,
                                                target, targetCv)
     targetPixel = pixel(targetPoint)
     check(targetPixel is not None and targetCv > 0,
@@ -384,7 +381,7 @@ def run(appController):
         selection so the gizmo hides and the dot itself is clickable.
         """
         handleCamera = liveCamera()
-        point = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+        point = pomadeBridge.tubeCenterHandle(session.model,
                                              tube, cv)
         centre = pixel(point)
         if centre is None:
@@ -420,8 +417,8 @@ def run(appController):
     # CV.  This changes only the transient overlay; the component targets and
     # all model geometry remain untouched until the actual direct press.
     conflictCv = min(targetCv, len(pomadeBridge.tubeCenters(
-        session.dll, session.model, sibling)) - 1)
-    conflictPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+        session.model, sibling)) - 1)
+    conflictPoint = pomadeBridge.tubeCenterHandle(session.model,
                                                  sibling, conflictCv)
     conflictPixel = pixel(conflictPoint)
     oldGizmo = viewport.loop._gizmo
@@ -491,7 +488,7 @@ def run(appController):
                                conflictBefore[tube]) for tube in children),
               "the selection click leaves both child geometries exact")
         conflictPixel = pixel(pomadeBridge.tubeCenterHandle(
-            session.dll, session.model, sibling, conflictCv))
+            session.model, sibling, conflictCv))
 
         # The newly selected child owns the next real transform; its sibling
         # and the previous gizmo owner must stay fixed.
@@ -511,7 +508,7 @@ def run(appController):
         # workflow, resolving its current public-model position after the
         # independent sibling edit.
         # The sibling's gizmo may cover the target dot, so aim off-handle.
-        targetPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+        targetPoint = pomadeBridge.tubeCenterHandle(session.model,
                                                    target, targetCv)
         targetClick = componentClickPixel(target, targetCv)
         if targetClick is not None:
@@ -661,14 +658,14 @@ def run(appController):
     # Redo restores the selected component at its moved location.  Resolve
     # fresh pixels from the public model before building a selection band;
     # the original screen coordinate is deliberately stale after the drag.
-    targetPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+    targetPoint = pomadeBridge.tubeCenterHandle(session.model,
                                                target, targetCv)
     targetPixel = pixel(targetPoint)
 
     # Both selection bands intentionally cross visible child curves and
     # surfaces.  Center mode must emit components only, never stale tubes or
     # section entries underneath them.
-    otherPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+    otherPoint = pomadeBridge.tubeCenterHandle(session.model,
                                               sibling, targetCv)
     otherPixel = pixel(otherPoint)
     if targetPixel is not None and otherPixel is not None:
@@ -757,7 +754,7 @@ def run(appController):
         workspace.button("comp", "center").click()
     choiceControl("transformTool", "move")
     viewport.loop._placeGizmo(liveCamera())
-    targetPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+    targetPoint = pomadeBridge.tubeCenterHandle(session.model,
                                                target, targetCv)
     targetPixel = pixel(targetPoint)
     session.clearSelection()
@@ -800,7 +797,7 @@ def run(appController):
     secondPath.append(pixel((second[0][0], 0.0, second[0][1])))
     mouse.drag(secondPath)
     levelOne = [tube for tube in pomadeBridge.readTubeIds(
-        session.dll, session.model)
+        session.model)
                 if _tubeLevel(session.model,
                                             tube) == 1]
     rootsOk = 0 in levelOne and len(levelOne) >= 2
@@ -868,8 +865,8 @@ def run(appController):
     # through the Hierarchy dock and verify parent selection is restored.
     childA = childrenA[0]
     childCv = min(1, len(pomadeBridge.tubeCenters(
-        session.dll, session.model, childA)) - 1)
-    childPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+        session.model, childA)) - 1)
+    childPoint = pomadeBridge.tubeCenterHandle(session.model,
                                               childA, childCv)
     childPixel = pixel(childPoint)
     childBefore = snapshotTube(session, childA)

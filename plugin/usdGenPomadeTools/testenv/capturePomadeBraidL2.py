@@ -75,7 +75,7 @@ def modelBounds(session):
     """
     from usdGenPomadeTools import pomadeBridge, pomadeLib
     model = session.model
-    ids = pomadeBridge.readTubeIds(session.dll, model)
+    ids = pomadeBridge.readTubeIds(model)
     if not ids:
         return None
     try:

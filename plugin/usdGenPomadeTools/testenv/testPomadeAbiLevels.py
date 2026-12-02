@@ -194,15 +194,6 @@ def run(stage):
         print("testPomadeAbiLevels: %d failure(s), %d skip(s)"
               % (failures, skips))
         return 1 if failures else 0
-    dll = lib.dll
-    missing = hier.missingEntries(dll) + sculpt.missingEntries(dll)
-    if missing:
-        for planned in _C_STEPS:
-            skip("%s: the C ABI lacks %s" % (planned, ", ".join(missing)))
-        print("testPomadeAbiLevels: %d failure(s), %d skip(s)"
-              % (failures, skips))
-        return 1 if failures else 0
-
     scalp = stage.GetPrimAtPath("/Scalp")
     check(scalp, "the stage carries /Scalp")
     if not scalp:
@@ -279,7 +270,7 @@ def run(stage):
     # (1e-4 relative) with child sculpt kept.
     kidLen = _arcLength(hier.tubeCenters(model, l2[1]))
     kidDeltas = hier.tubeDeltaNorm(model, l2[1])
-    sculpt.stroke(dll, model, tube0, "grab", [1, 2],
+    sculpt.stroke(model, tube0, "grab", [1, 2],
                   [0.3, 0.0, 0.0, 0.3, 0.0, 0.0],
                   preserveLength=True, mirrorX=False)
     kidLenAfter = _arcLength(hier.tubeCenters(model, l2[1]))
@@ -297,7 +288,7 @@ def run(stage):
     hier.setLockParentsEntry(model, -1, False)
     hier.setLockChildrenEntry(model, -1, True)
     childDeltas = hier.tubeDeltaNorm(model, l2[3])
-    sculpt.stroke(dll, model, tube0, "grab", [3],
+    sculpt.stroke(model, tube0, "grab", [3],
                   [0.0, 0.2, 0.0],
                   preserveLength=True, mirrorX=False)
     check(hier.tubeDeltaNorm(model, l2[3]) == childDeltas,

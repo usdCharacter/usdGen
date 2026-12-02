@@ -71,7 +71,6 @@ def main():
     hier = _load("pomadeHierarchy")
     sculpt = _load("pomadeSculpt")
     lib = pomadeLib.Library()
-    dll = lib.dll
 
     def mustOk(what, call, *callArgs):
         """call(*callArgs); an engine refusal is an AssertionError (a hard
@@ -160,7 +159,7 @@ def main():
             return
         leaf = rng.choice(found)
         j = jiggle("s%d" % leaf)
-        sculpt.stroke(dll, ctx, leaf, "grab", [2, 3],
+        sculpt.stroke(ctx, leaf, "grab", [2, 3],
                       [j, 0.0, 0.0, j, 0.0, 0.0])
 
     # Guide-count floor. A refill returns 0 while ANY tube fills, so a
@@ -182,7 +181,7 @@ def main():
 
     def refillProblem(fraction):
         """None, or why the refill that just returned 0 was unhealthy."""
-        drops = pomadeLib.readRefillDrops(dll, ctx)
+        drops = pomadeLib.readRefillDrops(ctx)
         if hier.tubeCount(ctx) != 36:
             if drops:
                 offFanoutDrops.append(drops[0])

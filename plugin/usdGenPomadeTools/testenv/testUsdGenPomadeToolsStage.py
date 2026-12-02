@@ -83,7 +83,6 @@ def main():
         skip("no usdGenPomade DLL (%s)" % error)
         return 77
     stage = pomadeLibStage.StageLibrary(lib)
-    dll = lib.dll
 
     ctx = lib.app.PomadeApi.Create()
     check(ctx.alive, "stage: the model creates")
@@ -165,15 +164,15 @@ def main():
     # The draw mode first, because it is the simplest: a level that draws
     # its centers and nothing else is the ladder's fourth rung, and
     # Pomade_SetLevelDisplay's visible/x-ray pair cannot say it.
-    check(pomadeLibStage.setLevelDrawMode(dll, ctx, 2, True, False, True),
+    check(pomadeLibStage.setLevelDrawMode(ctx, 2, True, False, True),
           "stage: a level takes the centers-only draw mode")
-    check(pomadeLibStage.levelDrawMode(dll, ctx, 2) == (True, False, True),
+    check(pomadeLibStage.levelDrawMode(ctx, 2) == (True, False, True),
           "stage: and reads it back (%r)"
-          % (pomadeLibStage.levelDrawMode(dll, ctx, 2),))
+          % (pomadeLibStage.levelDrawMode(ctx, 2),))
     check(succeeds(ctx.SetLevelDisplay, 2, 1, 1) and
-          pomadeLibStage.levelDrawMode(dll, ctx, 2) == (True, True, True),
+          pomadeLibStage.levelDrawMode(ctx, 2) == (True, True, True),
           "stage: the two-argument form leaves centers-only alone")
-    pomadeLibStage.setLevelDrawMode(dll, ctx, 2, True, False, False)
+    pomadeLibStage.setLevelDrawMode(ctx, 2, True, False, False)
 
     # The shaped sculpt stroke. The projection is the identity, so a CV at
     # world (x, y) sits at pixel ((x + 1) * 500, (1 - y) * 500) and the
@@ -213,7 +212,7 @@ def main():
     cursor = ((mid[0] * 0.5 + 0.5) * 1000.0, (1.0 - (mid[1] * 0.5 + 0.5))
               * 1000.0)
     touched = pomadeLibStage.sculptStrokeShaped(
-        dll, ctx, child, "grab", _Cam, cursor[0], cursor[1], 400.0,
+        ctx, child, "grab", _Cam, cursor[0], cursor[1], 400.0,
         (0.05, 0.0, 0.0), 0.0, 0.5, 0.0, True, False)
     after = _centers(child)
     check(touched > 0, "stage: a shaped grab stroke moves CVs (%d)" % touched)
@@ -230,17 +229,17 @@ def main():
     # Twist takes no delta at all, only the angle: the shaping is the
     # model's now, so a brush with no direction still does something.
     turned = pomadeLibStage.sculptStrokeShaped(
-        dll, ctx, child, "twist", _Cam, cursor[0], cursor[1], 400.0,
+        ctx, child, "twist", _Cam, cursor[0], cursor[1], 400.0,
         (0.0, 0.0, 0.0), 0.3, 0.5, 0.0, True, False)
     check(turned > 0, "stage: twist shapes a stroke from its angle alone "
                       "(%d CVs)" % turned)
     quiet = pomadeLibStage.sculptStrokeShaped(
-        dll, ctx, child, "grab", _Cam, -5000.0, -5000.0, 10.0,
+        ctx, child, "grab", _Cam, -5000.0, -5000.0, 10.0,
         (0.05, 0.0, 0.0), 0.0, 0.5, 0.0, True, False)
     check(quiet == 0, "stage: a brush over nothing touches nothing (%d)"
           % quiet)
     check(pomadeLibStage.sculptStrokeShaped(
-        dll, ctx, child, "grab", _Cam, cursor[0], cursor[1], 400.0,
+        ctx, child, "grab", _Cam, cursor[0], cursor[1], 400.0,
         (0.02, 0.0, 0.0), 0.0, 0.5, 0.0, True, True) > 0,
         "stage: and mirror-X is the model's business, not the caller's")
 
@@ -248,7 +247,7 @@ def main():
     # region become the split line the audit found hard-coded to (1, 0, 0).
     root = _centers(child)[0]
     kids = pomadeLibStage.subdivideTubeEdge(
-        dll, ctx, child, (root[0] - 1.0, root[1], root[2]),
+        ctx, child, (root[0] - 1.0, root[1], root[2]),
         (root[0] + 1.0, root[1], root[2]), 0)
     check(len(kids) == 2, "stage: an edge split makes two children (%r)"
           % (kids,))
@@ -256,7 +255,7 @@ def main():
               int(ctx.GetTubeLevel(child)) + 1 for k in kids),
           "stage: one level below their parent")
     try:
-        pomadeLibStage.subdivideTubeEdge(dll, ctx, child, (0.0, 0.0, 0.0),
+        pomadeLibStage.subdivideTubeEdge(ctx, child, (0.0, 0.0, 0.0),
                                         (0.0, 0.0, 0.0), 0)
         check(False, "stage: a degenerate edge is refused")
     except RuntimeError:
@@ -423,7 +422,6 @@ def partD():
     if not session.activate("/Scalp", stage=stage):
         check(False, "undo: a session binds the plane scalp (%r)" % heard)
         return
-    dll = session.dll
     model = session.model
 
     session.enqueueCommit()
@@ -632,7 +630,6 @@ def _partE(folder):
     if not session.activate("/Scalp", stage=stage):
         check(False, "save: a session binds the scene's scalp (%r)" % heard)
         return
-    dll = session.dll
     model = session.model
     check(succeeds(model.BuildTestTube, 0, 0, 0.0, 0.0),
           "save: the test tube builds over the scalp")
@@ -641,7 +638,7 @@ def _partE(folder):
     imported = 1 if session.importCurves(curvesPath, 0) else 0
     check(imported == 1, "save: one curve imports as a locked tube (%r)"
           % heard[-1:])
-    tubes = len(pomadeBridge.readTubeIds(dll, model))
+    tubes = len(pomadeBridge.readTubeIds(model))
     guides = guideCount(session)
     graph = session.graphCounts()
     check(tubes >= 2 and guides > 0,
@@ -701,9 +698,9 @@ def _partE(folder):
           "save: the reopened file hydrates the same tube/guide/imported "
           "counts as the live commit (%r, want %r)"
           % (fresh.hydratedCounts, reference))
-    check(len(pomadeBridge.readTubeIds(fresh.dll, fresh.model)) == tubes,
+    check(len(pomadeBridge.readTubeIds(fresh.model)) == tubes,
           "save: every tube, the imported one included, comes back (%d, "
-          "want %d)" % (len(pomadeBridge.readTubeIds(fresh.dll, fresh.model)),
+          "want %d)" % (len(pomadeBridge.readTubeIds(fresh.model)),
                         tubes))
     check(fresh.graphCounts() == graph,
           "save: and the same scalp graph (%r, want %r)"
@@ -749,7 +746,6 @@ def _partE(folder):
           "save: a .usda name is refused out loud (%r)" % heard[-1:])
 
     # -- the committer never catches up: the save gives up on time --------
-    dll = fresh.dll
     succeeds(fresh.model.SetFillParams, 55.0, 8, 0, 0.0)
     succeeds(fresh.model.RefillGuides, 1.0)
     check(fresh.modelVersion > fresh.committedVersion,
@@ -809,7 +805,7 @@ def _partE(folder):
         return
     succeeds(overlay.model.BuildTestTube, 0, 0, 0.0, 0.0)
     succeeds(overlay.model.RefillGuides, 1.0)
-    want = (len(pomadeBridge.readTubeIds(overlay.dll, overlay.model)),
+    want = (len(pomadeBridge.readTubeIds(overlay.model)),
             guideCount(overlay))
     check(overlay.saveGroom(os.path.join(folder, "overlay.usdc"),
                             stage=plain),
@@ -822,7 +818,7 @@ def _partE(folder):
     again.setStatusSink(sink)
     del heard[:]
     ok = again.hydrate(groomPath="/PomadeGroom", stage=plain)
-    got = ((len(pomadeBridge.readTubeIds(again.dll, again.model)),
+    got = ((len(pomadeBridge.readTubeIds(again.model)),
             again.hydratedCounts[1]) if ok else None)
     check(ok and got == want,
           "overlay: hydrate() composes root + session and restores it "
@@ -870,7 +866,6 @@ def partF():
     if not session.activate("/Scalp", stage=stage):
         check(False, "commit: a session binds the plane scalp (%r)" % heard)
         return
-    dll = session.dll
     container = _types.SimpleNamespace(session=session)
 
     def failures():
@@ -1078,7 +1073,6 @@ def partG():
     session.setStatusSink(lambda text, level="info": heard.append(
         (text, level)))
     session._ensureLibrary()
-    dll = session.dll
 
     def liveSublayers():
         return list(stage.GetSessionLayer().subLayerPaths)
@@ -1095,7 +1089,7 @@ def partG():
 
     def recordRelease(worker):
         if isinstance(worker, app.PomadeCommitterApi):
-            destroyed.append(worker.CtypesHandle())
+            destroyed.append(id(worker))
 
     app.PomadeBakeApi.BakeCreate = refuseBake
     session._releaseWorker = recordRelease
@@ -1324,7 +1318,6 @@ def partH():
     if not session.activate("/Scalp/patch", stage=stage):
         check(False, "subset: the session binds /Scalp/patch (%r)" % heard)
         return
-    dll = session.dll
     model = session.model
     check(session.scalpPath == "/Scalp/patch" and
           session.scalpMeshPath == "/Scalp",
@@ -1342,9 +1335,9 @@ def partH():
           "subset: a ray at parent face 0 misses, one at face 1 hits it "
           "(%r, %r)" % (missed, landed))
     check(succeeds(model.Rasterise) and
-          pomadeHud.readUncoveredFaces(dll, model) == [1, 3],
+          pomadeHud.readUncoveredFaces(model) == [1, 3],
           "subset: the HUD calls only subset faces uncovered (%r)"
-          % pomadeHud.readUncoveredFaces(dll, model))
+          % pomadeHud.readUncoveredFaces(model))
     check(succeeds(model.BuildTestTube, 0, 0, 0.0, 0.0),
           "subset: the test tube builds")
     check(session.flushLatest(), "subset: the groom commits (%r)"

@@ -225,7 +225,7 @@ def tubeCVs(session, tubeId=0):
 def handles(session, tubeId=0):
     from usdGenPomadeTools import pomadeBridge
     count = len(tubeCVs(session, tubeId))
-    return [pomadeBridge.tubeCenterHandle(session.dll, session.model, tubeId,
+    return [pomadeBridge.tubeCenterHandle(session.model, tubeId,
                                          cv) for cv in range(count)]
 
 

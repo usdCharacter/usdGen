@@ -106,13 +106,12 @@ def snapRadiusRest(session, state, camera=None, point=None):
                 perPixel = 0.0
     if perPixel > 0.0 and px > 0.0:
         return max(perPixel * px, 1e-6)
-    dll = getattr(session, "dll", None)
     model = getattr(session, "model", None)
     if model is None:
         model = getattr(session, "ctx", None)
-    if dll is None or model is None:
+    if model is None:
         return 0.0
-    return float(dll.Pomade_GetSnapRadius(model))
+    return float(model.GetSnapRadius())
 
 
 def hudStatus(counts, stats, mapVersion, bakedVersion, stagedVersion=None,

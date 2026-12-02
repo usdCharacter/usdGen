@@ -29,7 +29,7 @@
 # the snapshot is always the whole PARENT mesh with parent face ids, and
 # faceMask names the paintable faces. Every face still occludes the pick,
 # but a nearest hit on a masked face is a miss; the footprint never spills
-# onto a masked face (usdGenBrushApi.h, "Face mask").
+# onto a masked face (brushFacade.h, "Face mask").
 #
 # Qt-free. Needs pxr only for the UsdGeomMesh snapshot helper; the
 # intersection itself is arithmetic over the snapshot, so the T1 suite

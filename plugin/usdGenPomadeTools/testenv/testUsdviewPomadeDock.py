@@ -210,7 +210,7 @@ def run(appController):
     camera = pomadeCamera.resolve(view)
 
     def handles():
-        return [pomadeBridge.tubeCenterHandle(session.dll, session.model, 0,
+        return [pomadeBridge.tubeCenterHandle(session.model, 0,
                                              cv) for cv in range(STUB_CVS)]
 
     tipPixel = pixel(handles()[-1])

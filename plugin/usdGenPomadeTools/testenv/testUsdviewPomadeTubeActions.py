@@ -93,7 +93,7 @@ def run(appController):
     otherBase = groom.centers(other)
 
     def handlePixel(tubeId, cv):
-        point = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+        point = pomadeBridge.tubeCenterHandle(session.model,
                                              tubeId, cv)
         return groom.pixel(point) if point is not None else None
 

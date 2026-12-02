@@ -101,12 +101,11 @@ def tubeSnapshot(session, tubeIds):
     for tubeId in sorted(tubeIds):
         centers = tuple(tuple(float(value) for value in point)
                         for point in pomadeBridge.tubeCenters(
-                            session.dll, session.model, tubeId))
+                            session.model, tubeId))
         sections = []
-        for ring in range(pomadeBridge.tubeSectionCount(session.dll,
-                                                        session.model, tubeId)):
+        for ring in range(pomadeBridge.tubeSectionCount(session.model, tubeId)):
             t, uv, scale, twist = pomadeBridge.tubeSection(
-                session.dll, session.model, tubeId, ring)
+                session.model, tubeId, ring)
             sections.append((float(t), tuple(tuple(float(value) for value in p)
                                               for p in uv), float(scale),
                              float(twist)))
@@ -117,7 +116,7 @@ def tubeSnapshot(session, tubeIds):
 def sectionWorldPoint(session, tubeId, ring, slot):
     """One world-space section CV, after its authored frame and twist."""
     from usdGenPomadeTools import pomadeBridge
-    _t, uv, scale, twist = pomadeBridge.tubeSection(session.dll, session.model,
+    _t, uv, scale, twist = pomadeBridge.tubeSection(session.model,
                                                     tubeId, ring)
     if slot < 0 or slot >= len(uv):
         return None
@@ -146,12 +145,11 @@ def tubeWorldSnapshot(session, tubeIds):
     for tubeId in sorted(int(tube) for tube in tubeIds):
         centers = tuple(tuple(float(value) for value in point)
                         for point in pomadeBridge.tubeCenters(
-                            session.dll, session.model, tubeId))
+                            session.model, tubeId))
         sections = []
-        for ring in range(pomadeBridge.tubeSectionCount(session.dll,
-                                                        session.model, tubeId)):
+        for ring in range(pomadeBridge.tubeSectionCount(session.model, tubeId)):
             _t, uv, _scale, _twist = pomadeBridge.tubeSection(
-                session.dll, session.model, tubeId, ring)
+                session.model, tubeId, ring)
             sections.extend(sectionWorldPoint(session, tubeId, ring, slot)
                             for slot in range(len(uv)))
         records.append((tubeId, centers, tuple(sections)))
@@ -165,12 +163,12 @@ def rootUpperWorldSnapshot(session, tubeIds):
     for tubeId in sorted(int(tube) for tube in tubeIds):
         centers = tuple(tuple(float(value) for value in point)
                         for point in pomadeBridge.tubeCenters(
-                            session.dll, session.model, tubeId))
+                            session.model, tubeId))
         sections = []
         for ring in range(1, pomadeBridge.tubeSectionCount(
-                session.dll, session.model, tubeId)):
+                session.model, tubeId)):
             _t, uv, _scale, _twist = pomadeBridge.tubeSection(
-                session.dll, session.model, tubeId, ring)
+                session.model, tubeId, ring)
             sections.extend(sectionWorldPoint(session, tubeId, ring, slot)
                             for slot in range(len(uv)))
         records.append((tubeId, centers, tuple(sections)))
@@ -254,7 +252,7 @@ def rootBaseFootprint(session, tubeId):
         return None
     plane = _sectionPlane(session, tubeId, 0)
     _t, uv, _scaleValue, _twist = pomadeBridge.tubeSection(
-        session.dll, session.model, tubeId, 0)
+        session.model, tubeId, 0)
     if plane is None or not uv:
         return None
     corners = tuple(_projectToPlane(graphNode(session, node)[2], plane)
@@ -569,10 +567,10 @@ def run(appController):
         # Slot 0 is on the shared boundary and legitimately loses to the
         # neighbouring surface.  Probe the third authored corner first, then
         # retain the other slots as a real visible-surface fallback.
-        ring = min(1, pomadeBridge.tubeSectionCount(session.dll, session.model,
+        ring = min(1, pomadeBridge.tubeSectionCount(session.model,
                                                    candidate) - 1)
         _t, candidateUV, _scale, _twist = pomadeBridge.tubeSection(
-            session.dll, session.model, candidate, ring)
+            session.model, candidate, ring)
         slots = list(range(len(candidateUV)))
         if len(slots) > 2:
             slots.insert(0, slots.pop(2))
@@ -618,12 +616,12 @@ def run(appController):
     # Sculpt that actually selected root, then subdivide it through the
     # dock, and finally leave a real independent child-CV tweak. No direct
     # Graph or hierarchy mutator appears in this workflow.
-    rootCenters = pomadeBridge.tubeCenters(session.dll, session.model,
+    rootCenters = pomadeBridge.tubeCenters(session.model,
                                           transportedRoot)
     sculptRing = min(1, pomadeBridge.tubeSectionCount(
-        session.dll, session.model, transportedRoot) - 1)
+        session.model, transportedRoot) - 1)
     _sculptT, sculptUV, _sculptScale, _sculptTwist = pomadeBridge.tubeSection(
-        session.dll, session.model, transportedRoot, sculptRing)
+        session.model, transportedRoot, sculptRing)
     # Auto now retains a triangular region's three authored columns. Slot 0
     # is its shared boundary corner, where the neighbour legitimately wins a
     # depth pick; use the exposed third corner for this root-only sculpt.
@@ -713,11 +711,11 @@ def run(appController):
     centerControl = getattr(workspace, "_tubeSelectionButtons", {}).get("center")
     if centerControl is not None:
         centerControl.click()
-    childCenters = pomadeBridge.tubeCenters(session.dll, session.model, child)
+    childCenters = pomadeBridge.tubeCenters(session.model, child)
     childCv = min(1, len(childCenters) - 1)
     # The public authored cage remains the geometry oracle below.  Mouse
     # coordinates, however, must use the centered core handle artists see.
-    childHandle = (pomadeBridge.tubeCenterHandle(session.dll, session.model,
+    childHandle = (pomadeBridge.tubeCenterHandle(session.model,
                                                 child, childCv)
                    if childCenters else None)
     childPixel = pixel(childHandle) if childHandle is not None else None

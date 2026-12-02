@@ -15,11 +15,40 @@
 #     queries that could not tell a node behind the head from one in front.
 from __future__ import annotations
 
-import ctypes
+import array
 
 from . import pomadeGizmo
 from . import pomadeLib
 from . import pomadeModes
+
+def _noteError(session, exc):
+    """Keep a refusal's reason where session.lastError() reads it."""
+    note = getattr(session, "_noteError", None)
+    if note is not None:
+        note(str(exc))
+
+
+def _ok(fn, *args, session=None):
+    """fn(*args) as a bool: False when the model refused (RuntimeError)."""
+    try:
+        fn(*args)
+    except RuntimeError as exc:
+        if session is not None:
+            _noteError(session, exc)
+        return False
+    return True
+
+
+def _edgeEndpoints(model, edgeId):
+    """(nodeA, nodeB) of a graph edge, or None when it is unavailable."""
+    entry = getattr(model, "GraphGetEdge", None)
+    if entry is None:
+        return None
+    try:
+        return entry(int(edgeId))
+    except RuntimeError:
+        return None
+
 
 # The pick radius floor, so a zero snap radius still catches something.
 MIN_PICK_RADIUS_PX = 2.0
@@ -502,30 +531,29 @@ class GraphLoop(ToolLoop):
         gives the draft overlay and GraphCreateRegion the node's actual
         location instead of treating a nearby K1 hit as a new CV.
         """
-        entry = getattr(self.session.dll, "Pomade_GraphGetNode", None)
+        entry = getattr(self.session.model, "GraphGetNode", None)
         if nodeId < 0 or entry is None:
             return None
-        face = ctypes.c_int(-1)
-        uv = (ctypes.c_float * 2)()
-        point = (ctypes.c_float * 3)()
-        if entry(self.session.model, int(nodeId), ctypes.byref(face), uv,
-                 point) != pomadeLib.POMADE_OK:
+        try:
+            face, uv, point = entry(int(nodeId))
+        except RuntimeError:
             return None
         canonical = (float(point[0]), float(point[1]), float(point[2]))
         # The committed glyph is lifted off the scalp.  Keep its display
         # position in the transient overlay too, while face/UV below remain
         # the canonical coordinates passed to GraphCreateRegion.
-        return {"face": int(face.value), "u": float(uv[0]),
+        return {"face": int(face), "u": float(uv[0]),
                 "v": float(uv[1]), "point": canonical}
 
     def _graphNodeDisplayPoint(self, nodeId):
         """The published (lifted) graph glyph position, if this ABI has it."""
-        entry = getattr(self.session.dll, "Pomade_GraphGetNodeDisplayPosition",
+        entry = getattr(self.session.model, "GraphGetNodeDisplayPosition",
                         None)
         if nodeId < 0 or entry is None:
             return None
-        point = (ctypes.c_float * 3)()
-        if entry(self.session.model, int(nodeId), point) != pomadeLib.POMADE_OK:
+        try:
+            point = entry(int(nodeId))
+        except RuntimeError:
             return None
         return (float(point[0]), float(point[1]), float(point[2]))
 
@@ -583,12 +611,10 @@ class GraphLoop(ToolLoop):
         polygon containment test from the K1 face/UV hit instead.
         """
         hit = sample.surface()
-        entry = getattr(self.session.dll, "Pomade_RegionAtSurface", None)
+        entry = getattr(self.session.model, "RegionAtSurface", None)
         if hit is None or entry is None:
             return -1
-        return int(entry(self.session.model, int(hit["face"]),
-                         ctypes.c_float(hit["u"]),
-                         ctypes.c_float(hit["v"])))
+        return int(entry(int(hit["face"]), float(hit["u"]), float(hit["v"])))
 
     # -- gesture -----------------------------------------------------------
 
@@ -690,10 +716,8 @@ class GraphLoop(ToolLoop):
             # Only a move the model accepted makes the gesture an edit; a
             # press on a node that never moves is undone on release instead
             # of sealing an empty step and re-rasterising for nothing.
-            if self.session.dll.Pomade_GraphMoveNode(
-                    self.session.model, self._dragNode, hit["face"],
-                    ctypes.c_float(hit["u"]),
-                    ctypes.c_float(hit["v"])) == pomadeLib.POMADE_OK:
+            if _ok(self.session.model.GraphMoveNode, self._dragNode,
+                   hit["face"], float(hit["u"]), float(hit["v"])):
                 self._pendingEdit = True
                 self.session.publish()
             return True
@@ -1036,55 +1060,34 @@ class GraphLoop(ToolLoop):
 
     def _commitRegionDraft(self):
         """Atomically author a closed chain with exact shared node ids."""
-        dll = self.session.dll
-        count = len(self._regionDraft)
-        nodes = (ctypes.c_int * count)(
-            *[entry[6] for entry in self._regionDraft])
-        faces = (ctypes.c_int * count)(
-            *[entry[0] for entry in self._regionDraft])
-        uvs = (ctypes.c_float * (2 * count))(
-            *[coordinate for entry in self._regionDraft
-              for coordinate in (entry[1], entry[2])])
-        region = ctypes.c_int(-1)
-        status = dll.Pomade_GraphCreateRegion(
-            self.session.model, nodes, faces, uvs, count,
-            ctypes.byref(region))
-        if status != pomadeLib.POMADE_OK:
-            return False
-        return True
+        nodes = array.array("i", [entry[6] for entry in self._regionDraft])
+        faces = array.array("i", [entry[0] for entry in self._regionDraft])
+        uvs = array.array("f", [coordinate for entry in self._regionDraft
+                                for coordinate in (entry[1], entry[2])])
+        return _ok(self.session.model.GraphCreateRegion, nodes, faces, uvs)
 
     def _commitStroke(self, snapRest):
         """Author the stroke; True when it reached the model."""
         if len(self._stroke) < 2:
             return False
-        dll = self.session.dll
-        faces = (ctypes.c_int * len(self._stroke))(
-            *[s[0] for s in self._stroke])
-        uvs = (ctypes.c_float * (2 * len(self._stroke)))(
-            *[c for s in self._stroke for c in (s[1], s[2])])
-        out = (ctypes.c_int * 4096)()
-        count = ctypes.c_int(0)
-        closed = ctypes.c_int(0)
-        weldStart = ctypes.c_int(0)
-        weldEnd = ctypes.c_int(0)
+        faces = array.array("i", [s[0] for s in self._stroke])
+        uvs = array.array("f", [c for s in self._stroke for c in (s[1], s[2])])
         # The simplify tolerance rides the snap radius: both answer "how
         # close counts as the same place", and one number in the panel
         # should not need a second one beside it.
         eps = max(snapRest * 0.5, 1e-6)
-        if dll.Pomade_GraphStroke(
-                self.session.model, faces, uvs, len(self._stroke),
-                ctypes.c_float(snapRest), ctypes.c_float(eps), out, 4096,
-                ctypes.byref(count), ctypes.byref(closed),
-                ctypes.byref(weldStart),
-                ctypes.byref(weldEnd)) != pomadeLib.POMADE_OK:
-            self._status("Pomade Graph: " + self.session.lastError())
+        try:
+            nodeIds, closed, _weldStart, _weldEnd = \
+                self.session.model.GraphStroke(faces, uvs, float(snapRest),
+                                               float(eps))
+        except RuntimeError as exc:
+            self._status("Pomade Graph: %s" % exc)
             return False
         self._status("Pomade Graph: stroke of %d node(s)%s"
-                     % (count.value, " (closed)" if closed.value else ""))
+                     % (len(nodeIds), " (closed)" if closed else ""))
         return True
 
     def _pressPlace(self, sample):
-        dll = self.session.dll
         node = self._nodeAt(sample)
         if node >= 0:
             # Grabbing a node is not an edit yet: move() marks one only when
@@ -1098,13 +1101,12 @@ class GraphLoop(ToolLoop):
             self._status("Pomade Graph place: no scalp under cursor")
             return True
         self._dropPoint = hit["point"]
-        nodeId = ctypes.c_int(-1)
-        if dll.Pomade_GraphAddNode(self.session.model, hit["face"],
-                                  ctypes.c_float(hit["u"]),
-                                  ctypes.c_float(hit["v"]),
-                                  ctypes.byref(nodeId)) == pomadeLib.POMADE_OK:
-            self._dragNode = nodeId.value
+        try:
+            self._dragNode = int(self.session.model.GraphAddNode(
+                hit["face"], float(hit["u"]), float(hit["v"])))
             self._pendingEdit = True
+        except RuntimeError:
+            pass
         self.session.publish()
         return True
 
@@ -1140,9 +1142,8 @@ class GraphLoop(ToolLoop):
                 self._setGraphHover(None)
                 self._status("Pomade Graph reposition: no CV or edge here")
                 return True
-            endpoints = (ctypes.c_int * 2)()
-            entry = getattr(self.session.dll, "Pomade_GraphGetEdge", None)
-            if entry is None or entry(self.session.model, edgeId, endpoints) != pomadeLib.POMADE_OK:
+            endpoints = _edgeEndpoints(self.session.model, edgeId)
+            if endpoints is None:
                 self._active = False
                 self._status("Pomade Graph reposition: edge is unavailable")
                 return True
@@ -1175,20 +1176,15 @@ class GraphLoop(ToolLoop):
 
     def _closestScalp(self, point):
         """K1 closest-point record for a target rest position, or None."""
-        query = (ctypes.c_float * 3)(*point)
-        hit = ctypes.c_int(0)
-        face = ctypes.c_int(-1)
-        uv = (ctypes.c_float * 2)()
-        outPoint = (ctypes.c_float * 3)()
-        normal = (ctypes.c_float * 3)()
-        if self.session.dll.Pomade_ClosestPoint(
-                self.session.model, query, ctypes.byref(hit),
-                ctypes.byref(face), uv, outPoint, normal) != pomadeLib.POMADE_OK:
+        try:
+            hit = self.session.model.ClosestPoint(
+                [float(v) for v in point])
+        except RuntimeError:
             return None
-        if not hit.value:
+        if hit is None:
             return None
-        return {"face": int(face.value), "u": float(uv[0]),
-                "v": float(uv[1])}
+        face, uv, _outPoint, _normal = hit
+        return {"face": int(face), "u": float(uv[0]), "v": float(uv[1])}
 
     def _moveReposition(self, sample):
         if not self._repositionIds or self._repositionAnchor is None:
@@ -1211,15 +1207,12 @@ class GraphLoop(ToolLoop):
                    for point in self._repositionPoints]
         if any(target is None for target in targets):
             return True
-        count = len(self._repositionIds)
-        nodeIds = (ctypes.c_int * count)(*self._repositionIds)
-        faces = (ctypes.c_int * count)(*[target["face"] for target in targets])
-        uvs = (ctypes.c_float * (2 * count))(
-            *[coordinate for target in targets
-              for coordinate in (target["u"], target["v"])])
-        entry = getattr(self.session.dll, "Pomade_GraphMoveNodes", None)
-        if entry is None or entry(self.session.model, nodeIds, faces, uvs,
-                                  count) != pomadeLib.POMADE_OK:
+        nodeIds = array.array("i", self._repositionIds)
+        faces = array.array("i", [target["face"] for target in targets])
+        uvs = array.array("f", [coordinate for target in targets
+                                for coordinate in (target["u"], target["v"])])
+        entry = getattr(self.session.model, "GraphMoveNodes", None)
+        if entry is None or not _ok(entry, nodeIds, faces, uvs):
             # A batch rejection (including a topology collapse) leaves the
             # latest valid graph in place.  The next pointer sample still
             # derives from the original press baseline and can recover.
@@ -1253,12 +1246,10 @@ class GraphLoop(ToolLoop):
 
         True when the drop changed the graph.
         """
-        dll = self.session.dll
+        model = self.session.model
         other = self._nodeAt(sample)
         if other >= 0 and other != self._dragNode:
-            welded = dll.Pomade_GraphWeld(
-                self.session.model, other,
-                self._dragNode) == pomadeLib.POMADE_OK
+            welded = _ok(model.GraphWeld, other, self._dragNode)
             self._dragNode = other
             return welded
         edge = self._edgeAt(sample)
@@ -1269,29 +1260,25 @@ class GraphLoop(ToolLoop):
         # back to the dragged node deletes/replaces the node during an
         # ordinary move.  Only an edge that does not own the dragged node is
         # a valid Place drop target.
-        endpoints = (ctypes.c_int * 2)()
-        getEdge = getattr(dll, "Pomade_GraphGetEdge", None)
-        if (getEdge is not None and
-                getEdge(self.session.model, edge, endpoints) ==
-                pomadeLib.POMADE_OK and
+        endpoints = _edgeEndpoints(model, edge)
+        if (endpoints is not None and
                 self._dragNode in (int(endpoints[0]), int(endpoints[1]))):
             return False
         hit = sample.surface()
         if hit is None:
             return False
-        mid = ctypes.c_int(-1)
-        if dll.Pomade_GraphSplitEdge(self.session.model, edge, hit["face"],
-                                    ctypes.c_float(hit["u"]),
-                                    ctypes.c_float(hit["v"]),
-                                    ctypes.byref(mid)) != pomadeLib.POMADE_OK:
+        try:
+            mid = int(model.GraphSplitEdge(edge, hit["face"], float(hit["u"]),
+                                           float(hit["v"])))
+        except RuntimeError:
             return False
         # The split alone is an edit even if the weld after it is refused.
-        dll.Pomade_GraphWeld(self.session.model, mid.value, self._dragNode)
-        self._dragNode = mid.value
+        _ok(model.GraphWeld, mid, self._dragNode)
+        self._dragNode = mid
         return True
 
     def _pressClickNode(self, node, action):
-        dll = self.session.dll
+        session = self.session
         if node < 0:
             self._status("Pomade Graph %s: no node here" % action)
             return True
@@ -1307,19 +1294,17 @@ class GraphLoop(ToolLoop):
         if first == node:
             return True
         if action == "connect":
-            def connect():
-                edge = ctypes.c_int(-1)
-                return dll.Pomade_GraphConnect(
-                    self.session.model, first, node,
-                    ctypes.byref(edge)) == pomadeLib.POMADE_OK
-            ok = self._bracket("Graph connect", connect)
+            ok = self._bracket(
+                "Graph connect",
+                lambda: _ok(session.model.GraphConnect, first, node,
+                            session=session))
             self._status("Pomade Graph: connected (%s)"
                          % ("ok" if ok else self.session.lastError()))
         else:
             ok = self._bracket(
                 "Graph weld",
-                lambda: dll.Pomade_GraphWeld(self.session.model, first, node)
-                == pomadeLib.POMADE_OK)
+                lambda: _ok(session.model.GraphWeld, first, node,
+                            session=session))
             self._status("Pomade Graph: welded (%s)"
                          % ("ok" if ok else self.session.lastError()))
         return True
@@ -1340,17 +1325,17 @@ class GraphLoop(ToolLoop):
         before and after (unwelding a corner whose third edge is shared
         leaves one closed region, not two).
         """
-        dll = self.session.dll
-        out = (ctypes.c_int * 64)()
-        count = ctypes.c_int(0)
-        before = self.session.graphCounts()
-        result = {"ok": False}       # stays False if the bracket refused
+        session = self.session
+        before = session.graphCounts()
+        result = {"ok": False, "count": 0}   # ok stays False if refused
 
         def unweld():
-            result["ok"] = dll.Pomade_GraphUnweld(
-                self.session.model, node, out, 64,
-                ctypes.byref(count)) == pomadeLib.POMADE_OK
-            return result["ok"] and count.value > 0
+            try:
+                result["count"] = len(session.model.GraphUnweld(node))
+                result["ok"] = True
+            except RuntimeError as exc:
+                _noteError(session, exc)
+            return result["ok"] and result["count"] > 0
 
         if not self._bracket("Graph unweld", unweld):
             if result["ok"]:
@@ -1361,7 +1346,7 @@ class GraphLoop(ToolLoop):
                              self.session.lastError())
             return False
         after = self.session.graphCounts()
-        text = "Pomade Graph: unwelded into %d nodes" % (count.value + 1)
+        text = "Pomade Graph: unwelded into %d nodes" % (result["count"] + 1)
         if after[2] != before[2]:
             text += " (regions %d -> %d)" % (before[2], after[2])
         self._status(text)
@@ -1369,14 +1354,14 @@ class GraphLoop(ToolLoop):
 
     def _pressDelete(self, target):
         """`target` is _clickTarget's: a node first, else the edge."""
-        dll = self.session.dll
+        session = self.session
         kind, ident = target
         node = ident if kind == pomadeLib.POMADE_PICK_GRAPH_NODE else -1
         if node >= 0:
             ok = self._bracket(
                 "Graph delete node",
-                lambda: dll.Pomade_GraphDeleteNode(self.session.model, node)
-                == pomadeLib.POMADE_OK)
+                lambda: _ok(session.model.GraphDeleteNode, node,
+                            session=session))
             self._status("Pomade Graph: node deleted (%s)"
                          % ("ok" if ok else self.session.lastError()))
             return True
@@ -1384,8 +1369,8 @@ class GraphLoop(ToolLoop):
         if edge >= 0:
             ok = self._bracket(
                 "Graph delete edge",
-                lambda: dll.Pomade_GraphDeleteEdge(self.session.model, edge)
-                == pomadeLib.POMADE_OK)
+                lambda: _ok(session.model.GraphDeleteEdge, edge,
+                            session=session))
             self._status("Pomade Graph: edge deleted, regions merged (%s)"
                          % ("ok" if ok else self.session.lastError()))
             return True
@@ -1407,8 +1392,8 @@ class GraphLoop(ToolLoop):
             return True
         ok = self._bracket(
             "Graph link",
-            lambda: self.session.dll.Pomade_GraphLinkRegions(
-                self.session.model, first, region) == pomadeLib.POMADE_OK)
+            lambda: _ok(self.session.model.GraphLinkRegions, first, region,
+                        session=self.session))
         self._status("Pomade Graph: linked (%s)"
                      % ("ok" if ok else self.session.lastError()))
         return True
@@ -1417,7 +1402,7 @@ class GraphLoop(ToolLoop):
 
     def deleteSelection(self):
         """Delete every selected node, then every selected edge."""
-        dll = self.session.dll
+        model = self.session.model
         nodes = [i for i, _s, _ss in self.session.readSelection(
             pomadeLib.POMADE_PICK_GRAPH_NODE)]
         edges = [i for i, _s, _ss in self.session.readSelection(
@@ -1428,12 +1413,10 @@ class GraphLoop(ToolLoop):
 
         def delete():
             for edgeId in edges:
-                if dll.Pomade_GraphDeleteEdge(
-                        self.session.model, edgeId) == pomadeLib.POMADE_OK:
+                if _ok(model.GraphDeleteEdge, edgeId):
                     gone["edges"] += 1
             for nodeId in nodes:
-                if dll.Pomade_GraphDeleteNode(
-                        self.session.model, nodeId) == pomadeLib.POMADE_OK:
+                if _ok(model.GraphDeleteNode, nodeId):
                     gone["nodes"] += 1
             return gone["nodes"] + gone["edges"] > 0
 
@@ -1465,22 +1448,24 @@ class GraphLoop(ToolLoop):
         pixel number itself. No weld in range leaves no undo step.
         """
         from .pomadeGraph import snapRadiusRest
-        dll = self.session.dll
-        welds = ctypes.c_int(0)
-        radius = snapRadiusRest(self.session, self.state, camera)
-        result = {"ok": False}       # stays False if the bracket refused
+        session = self.session
+        radius = snapRadiusRest(session, self.state, camera)
+        result = {"ok": False, "welds": 0}   # ok stays False if refused
 
         def weld():
-            result["ok"] = dll.Pomade_GraphWeldAll(
-                self.session.model, ctypes.c_float(radius),
-                ctypes.byref(welds)) == pomadeLib.POMADE_OK
-            return result["ok"] and welds.value > 0
+            try:
+                result["welds"] = int(session.model.GraphWeldAll(
+                    float(radius)))
+                result["ok"] = True
+            except RuntimeError as exc:
+                _noteError(session, exc)
+            return result["ok"] and result["welds"] > 0
 
         changed = self._bracket("Graph weld all", weld)
         if not result["ok"]:
-            self._status("Pomade Graph: " + self.session.lastError())
+            self._status("Pomade Graph: " + session.lastError())
             return False
-        self._status("Pomade Graph: %d weld(s)" % welds.value)
+        self._status("Pomade Graph: %d weld(s)" % result["welds"])
         if changed:
             self.endOfEdit()
         return True
@@ -1488,7 +1473,7 @@ class GraphLoop(ToolLoop):
     def toggleMirrorX(self):
         on = not self.state.mirrorX
         self.state.mirrorX = on
-        self.session.dll.Pomade_SetMirrorX(self.session.model, 1 if on else 0)
+        _ok(self.session.model.SetMirrorX, 1 if on else 0)
         self._status("Pomade Graph: mirror-X %s" % ("on" if on else "off"))
         return on
 
@@ -1502,8 +1487,8 @@ class GraphLoop(ToolLoop):
             return False
         ok = self._bracket(
             "Graph weld",
-            lambda: self.session.dll.Pomade_GraphWeld(
-                self.session.model, nodes[0], nodes[1]) == pomadeLib.POMADE_OK)
+            lambda: _ok(self.session.model.GraphWeld, nodes[0], nodes[1],
+                        session=self.session))
         self._status("Pomade Graph: welded (%s)"
                      % ("ok" if ok else self.session.lastError()))
         if ok:

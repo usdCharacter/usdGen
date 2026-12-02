@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 import array
-import ctypes
 import inspect
 import os
 import shutil
@@ -69,27 +68,22 @@ def _pidAlive(pid):
     if pid == os.getpid():
         return True
     if os.name == "nt":
-        from ctypes import wintypes
-        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL,
-                                       wintypes.DWORD]
-        kernel.OpenProcess.restype = wintypes.HANDLE
-        kernel.GetExitCodeProcess.argtypes = [
-            wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
-        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        import _winapi
         queryLimited = 0x1000        # PROCESS_QUERY_LIMITED_INFORMATION
-        handle = kernel.OpenProcess(queryLimited, False, int(pid))
-        if not handle:
+        try:
+            handle = _winapi.OpenProcess(queryLimited, False, int(pid))
+        except OSError as exc:
             # ERROR_ACCESS_DENIED means the process exists and belongs to
             # someone else; ERROR_INVALID_PARAMETER means no such pid.
-            return ctypes.get_last_error() == 5
+            return getattr(exc, "winerror", None) == 5
         try:
-            code = wintypes.DWORD(0)
-            if not kernel.GetExitCodeProcess(handle, ctypes.byref(code)):
+            try:
+                code = _winapi.GetExitCodeProcess(handle)
+            except OSError:
                 return True
-            return code.value == 259  # STILL_ACTIVE
+            return code == 259        # STILL_ACTIVE
         finally:
-            kernel.CloseHandle(handle)
+            _winapi.CloseHandle(handle)
     try:
         os.kill(int(pid), 0)
     except ProcessLookupError:
@@ -316,7 +310,7 @@ def _errorText(exc, lastError=""):
 
     A Tf.ErrorException reads "\\n\\tError in 'Fn' at line N in file F :
     'what went wrong'"; the artist wants only the quoted part. The
-    bridge's ctypes path raises "Pomade_X failed with code N", which
+    bridge raises "Pomade_X failed with code N", which
     says nothing without the library's lastError(), so that is appended
     -- to that kind of error only: the library never clears its last
     error, so on a pxr or validation error it would describe some older
@@ -333,27 +327,6 @@ def _errorText(exc, lastError=""):
     if lastError and "failed with code" in text and lastError not in text:
         text = "%s (%s)" % (text, lastError) if text else lastError
     return text or exc.__class__.__name__
-
-
-class _LegacyRegionModel:
-    """The three model calls ensureRegionTubes makes, over a stand-in for
-    the ctypes library (13.4 migration: test shells; gone at 13.7)."""
-
-    def __init__(self, dll, handle):
-        self._dll = dll
-        self._handle = handle
-
-    def TubeForRegion(self, regionId):
-        return self._dll.Pomade_TubeForRegion(self._handle, regionId)
-
-    def BuildTubeFromRegion(self, regionId, rings, ringVerts, length):
-        if self._dll.Pomade_BuildTubeFromRegion(
-                self._handle, regionId, rings, ringVerts,
-                ctypes.c_float(length)) != pomadeLib.POMADE_OK:
-            raise RuntimeError("Pomade_BuildTubeFromRegion failed")
-
-    def RefillGuides(self, fraction):
-        self._dll.Pomade_RefillGuides(self._handle, ctypes.c_float(fraction))
 
 
 class PomadeSession:
@@ -422,10 +395,8 @@ class PomadeSession:
         self._idleListeners = []
         self._idleHook = None
         self._stageLib = None
-        # lastError(): the last binding refusal, and the ctypes error text
-        # at that moment (a different text there is a newer failure).
+        # lastError(): the last binding refusal.
         self._lastError = ""
-        self._lastErrorMark = ""
         # Centre of the bound scalp's bounding box, in world units. The
         # viewport controller measures the display scale (world units per
         # screen pixel) there, so the overlay dots are the pixel size
@@ -438,8 +409,7 @@ class PomadeSession:
 
     @property
     def model(self):
-        """The usdGenApp PomadeApi, or None. 13.4: it also passes as the C
-        handle to the ctypes entry points (pomadeLib.app)."""
+        """The usdGenApp PomadeApi, or None."""
         return self._model
 
     # The C ABI calls the model handle a context, and the panels/HUD read it
@@ -541,18 +511,11 @@ class PomadeSession:
         return self._gestureDepth > 0
 
     @property
-    def dll(self):
-        """13.4 migration: the ctypes library for callers that still call
-        Pomade_* by hand. The session only hands it on to such modules."""
-        lib = self._state.lib
-        return lib.dll if lib is not None else None
-
-    @property
     def stageLib(self):
         """The pomadeLibStage binding over the same DLL, bound on demand.
 
         The per-tube half of the ABI (plan/18 section 7 G2) lives in
-        pomadeApiStage.h, so the Tube and Fill loops and their panels need
+        the stage half of PomadeApi, so the Tube and Fill loops and their panels need
         it; binding it here keeps one StageLibrary per session instead of
         one per caller. None before the library loads.
         """
@@ -652,22 +615,14 @@ class PomadeSession:
             pass
 
     def lastError(self):
-        """The reason of the last refusal: the session's own (a binding
-        call), unless a ctypes entry point failed since (13.4 migration:
-        Pomade_GetLastError, for callers that still call Pomade_* by hand)."""
-        lib = self._state.lib
-        current = lib.lastError() if lib is not None else ""
-        if self._lastError and current == self._lastErrorMark:
-            return self._lastError
-        return current
+        """The reason of the last refusal (a binding call's RuntimeError)."""
+        return self._lastError
 
     def _noteError(self, text):
         """Remember a binding refusal's reason for lastError()."""
         if not text:
             return
-        lib = self._state.lib
         self._lastError = str(text)
-        self._lastErrorMark = lib.lastError() if lib is not None else ""
 
     # -- lifetime ----------------------------------------------------------
 
@@ -1713,18 +1668,6 @@ class PomadeSession:
         except RuntimeError:
             return ""
 
-    def stageLastError(self):
-        """Pomade_StageGetLastError: the error buffer of pomadeApiStage.h.
-
-        The per-tube and hierarchy entries (Pomade_BakeEnqueueLevels among
-        them) write this one, not the model buffer lastError() reads.
-        """
-        lib = self._state.lib
-        if lib is None or getattr(lib, "_dll", None) is None:
-            return ""
-        text = lib.dll.Pomade_StageGetLastError()
-        return text.decode("utf-8", "replace") if text else ""
-
     def rasterise(self):
         """K3 over the current graph (gesture end only, plan/17 4.2)."""
         if self._model is None:
@@ -1760,11 +1703,7 @@ class PomadeSession:
         ringVerts = pomadeTube.regionRingVerts(
             self._state.panels.get("tube", {}).get(
                 "ringCvCount", pomadeTube.DEFAULT_REGION_RING_VERTS))
-        model = pomadeLib.asModel(self._model)
-        if model is None:
-            # 13.4 migration: a test shell with a stand-in for the ctypes
-            # library (gone at 13.7).
-            model = _LegacyRegionModel(self.dll, self._model)
+        model = self._model
         built = 0
         for regionId in range(regions):
             if int(model.TubeForRegion(regionId)) >= 0:
@@ -2305,7 +2244,7 @@ class PomadeSession:
             return False
         try:
             out = Usd.Stage.CreateInMemory()
-            pomadeBridge.exportCenterCurves(out, None, self._model,
+            pomadeBridge.exportCenterCurves(out, self._model,
                                            tubeIds, "/PomadeExport")
             written = bool(out.GetRootLayer().Export(path))
         except (RuntimeError, ValueError) as exc:
@@ -2376,7 +2315,7 @@ class PomadeSession:
             return False
         try:
             ids = pomadeBridge.importCurvesAsLockedTubes(
-                None, self._model, parentTubeId, curves)
+                self._model, parentTubeId, curves)
         except (RuntimeError, ValueError) as exc:
             self._noteError(getattr(exc, "reason", ""))
             detail = _errorText(exc, self.lastError())
@@ -2403,7 +2342,7 @@ class PomadeSession:
 
     def _tubeIdsAtLevel(self, level):
         from . import pomadeBridge, pomadeHierarchy
-        ids = pomadeBridge.readTubeIds(None, self._model)
+        ids = pomadeBridge.readTubeIds(self._model)
         if int(level) <= 0:
             return ids
         return [t for t in ids

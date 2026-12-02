@@ -506,7 +506,7 @@ def run(appController):
     check(state.tubeSubMode == "center",
           "which opens in the Center sub-mode (%r)" % state.tubeSubMode)
     cvsA = tubeCenters(session, tubeA)
-    handlesA = pomadeBridge.tubeCenterHandles(session.dll, session.model, tubeA)
+    handlesA = pomadeBridge.tubeCenterHandles(session.model, tubeA)
     check(len(cvsA) > 1, "sibling %d has center CVs (%d)"
           % (tubeA, len(cvsA)))
     check(len(handlesA) == len(cvsA),
@@ -547,7 +547,7 @@ def run(appController):
         mouse.move((tipPixel[0] + travelPx * step / 6.0, tipPixel[1]))
     mouse.release((tipPixel[0] + travelPx, tipPixel[1]))
     movedA = tubeCenters(session, tubeA)
-    movedHandlesA = pomadeBridge.tubeCenterHandles(session.dll, session.model,
+    movedHandlesA = pomadeBridge.tubeCenterHandles(session.model,
                                                   tubeA)
     check(bool(movedA) and len(movedA) == len(cvsA),
           "the sibling survived the drag (%d CVs)" % len(movedA))
@@ -599,7 +599,7 @@ def run(appController):
     state.sculptMirrorX = False
     state.brushTRadius = 0.0
     baseB = tubeCenters(session, tubeB)
-    handlesB = pomadeBridge.tubeCenterHandles(session.dll, session.model, tubeB)
+    handlesB = pomadeBridge.tubeCenterHandles(session.model, tubeB)
     baseLength = arcLength(baseB)
     start = pixelOf(handlesB[-2]) if len(handlesB) == len(baseB) else None
     if start is None:

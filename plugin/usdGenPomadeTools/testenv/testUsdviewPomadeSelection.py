@@ -87,7 +87,7 @@ def hover(session):
 def sectionCV(session, tubeId, ring, slot):
     """World position of one live section CV through the public C ABI."""
     from usdGenPomadeTools import pomadeBridge
-    section = pomadeBridge.tubeSection(session.dll, session.model, tubeId,
+    section = pomadeBridge.tubeSection(session.model, tubeId,
                                       ring)
     if slot < 0 or slot >= len(section[1]):
         return None
@@ -551,13 +551,13 @@ def checkNavigation(appController, context):
             return (pixelAt, "f11", pomadeLib.POMADE_PICK_SECTION_CV,
                     lambda item: sectionCV(session, item[0], item[1],
                                            item[2]))
-        tip = pomadeBridge.tubeCenterHandle(session.dll, session.model, 0,
+        tip = pomadeBridge.tubeCenterHandle(session.model, 0,
                                            STUB_CVS - 1)
         projected = camera.worldToPixels(tip)
         return ((projected[0], projected[1]), "f9",
                 pomadeLib.POMADE_PICK_CENTER_CV,
                 lambda item: pomadeBridge.tubeCenterHandle(
-                    session.dll, session.model, item[0], item[1]))
+                    session.model, item[0], item[1]))
 
     def drag(start, delta, button, modifiers=(), steps=10):
         sendMouse(view, PRESS, start, button, button, modifiers)
@@ -731,8 +731,8 @@ def checkComponentConversion(view, session, viewport, state, mouse,
           not session.readSelection(SECTION),
           "GZ-04: F10 converts the section CV into its ring %r"
           % (session.readSelection(RING),))
-    count = pomadeBridge.tubeCenterCount(session.dll, session.model, child)
-    t = pomadeBridge.tubeSection(session.dll, session.model, child, ring)[0]
+    count = pomadeBridge.tubeCenterCount(session.model, child)
+    t = pomadeBridge.tubeSection(session.model, child, ring)[0]
     owner = max(0, min(count - 1, int(round(t * (count - 1)))))
     key("f9")
     check(state.tubeSubMode == "center" and
@@ -764,7 +764,7 @@ def checkComponentConversion(view, session, viewport, state, mouse,
     loop = viewport.loop
     probed = False
     for other in others:
-        handle = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+        handle = pomadeBridge.tubeCenterHandle(session.model,
                                               other, 0)
         projected = camera.worldToPixels(handle)
         sample = pomadeLoops.Sample(session, camera, projected[0],
@@ -780,7 +780,7 @@ def checkComponentConversion(view, session, viewport, state, mouse,
     if not probed:
         check(False, "GZ-04: another tube's centre CV is pickable to probe "
               "the owner restriction (others %r)" % (list(others),))
-    handle = pomadeBridge.tubeCenterHandle(session.dll, session.model, child,
+    handle = pomadeBridge.tubeCenterHandle(session.model, child,
                                           count - 1)
     projected = camera.worldToPixels(handle)
     own = loop._componentItem(pomadeLoops.Sample(session, camera,
@@ -898,7 +898,7 @@ def run(appController):
 
     def centerHandle(tubeId, cv):
         """The centered core point artists see and can click."""
-        return pomadeBridge.tubeCenterHandle(session.dll, session.model,
+        return pomadeBridge.tubeCenterHandle(session.model,
                                             tubeId, cv)
 
     def clickControl(actionId):
@@ -1164,7 +1164,7 @@ def run(appController):
     didSubdivide = (rootSelection == [(0, -1, -1)] and
                     clickControl("subdivide"))
     children = ([tube for tube in pomadeBridge.readTubeIds(
-        session.dll, session.model) if tube != 0] if didSubdivide else [])
+        session.model) if tube != 0] if didSubdivide else [])
     check(bool(children), "the root subdivides before child section picking")
     if children:
         entered = clickControl("enterLevel")

@@ -864,7 +864,7 @@ def run(appController):
     camera = pomadeCamera.resolve(view)
     workspace.button("mode", "hierarchy").click()
     wait(20)
-    rootHandle = pomadeBridge.tubeCenterHandle(session.dll, session.model, 0, 1)
+    rootHandle = pomadeBridge.tubeCenterHandle(session.model, 0, 1)
     rootPixel = camera.worldToPixels(rootHandle) if camera is not None else None
     if rootPixel is not None:
         mouse.click(rootPixel)
@@ -886,7 +886,7 @@ def run(appController):
     wait(20)
     camera = pomadeCamera.resolve(view)
     beforeChild = centers(session, child)
-    handle = pomadeBridge.tubeCenterHandle(session.dll, session.model, child,
+    handle = pomadeBridge.tubeCenterHandle(session.model, child,
                                           max(len(beforeChild) - 2, 1))
     start = camera.worldToPixels(handle) if camera is not None else None
     state.brushRadiusPx = 60.0
@@ -1065,7 +1065,7 @@ def run(appController):
     camera = pomadeCamera.resolve(view)
     beforeOutput = cagePayload(source)
     beforeChild = centers(session, child)
-    handle = pomadeBridge.tubeCenterHandle(session.dll, session.model, child,
+    handle = pomadeBridge.tubeCenterHandle(session.model, child,
                                           max(len(beforeChild) - 2, 1))
     start = camera.worldToPixels(handle) if camera is not None else None
     if start is not None:

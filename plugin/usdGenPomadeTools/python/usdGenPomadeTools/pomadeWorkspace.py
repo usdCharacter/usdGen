@@ -2271,9 +2271,9 @@ class PomadeWorkspace(QtWidgets.QDockWidget):
         try:
             if callable(reader):
                 return int(reader())
-            fn = getattr(getattr(session, "dll", None), entry, None)
+            fn = getattr(getattr(session, "model", None), entry, None)
             if fn is not None:
-                return int(fn(session.model))
+                return int(fn())
         except (AttributeError, TypeError, ValueError, RuntimeError,
                 OSError):
             pass
@@ -2313,9 +2313,9 @@ class PomadeWorkspace(QtWidgets.QDockWidget):
             except (AttributeError, TypeError, RuntimeError, OSError):
                 label = ""
             undoDepth = self._stackDepth(session, "undoDepth",
-                                         "Pomade_GetUndoDepth")
+                                         "GetUndoDepth")
             redoDepth = self._stackDepth(session, "redoDepth",
-                                         "Pomade_GetRedoDepth")
+                                         "GetRedoDepth")
             canUndo = undoDepth > 0 if undoDepth is not None else bool(label)
             # With no depth to read, keep Redo live: the session reports
             # "nothing to redo" itself, which beats a button that never

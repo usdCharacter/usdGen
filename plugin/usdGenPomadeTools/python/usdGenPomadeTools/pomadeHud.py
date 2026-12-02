@@ -10,15 +10,14 @@
 # has one place to import every mode's status line from.
 #
 # statusStrip()/warnings() take a second argument shaped like PomadeSession
-# (see pomadePanels.py's module docstring for the exact contract): `.dll`
-# (the raw ctypes handle) and `.ctx` (the PomadeModelContext*, None before
-# Bind scalp). Every field degrades to a state-only or empty answer when
-# `.dll`/`.ctx` are unavailable, so the dock is informative but inert with
-# no scalp bound.
+# (see pomadePanels.py's module docstring for the exact contract): `.ctx`
+# (the model's PomadeApi, None before Bind scalp). Every field degrades to a
+# state-only or empty answer when `.ctx` is unavailable, so the dock is
+# informative but inert with no scalp bound.
 from __future__ import annotations
 
+import array
 import collections
-import ctypes
 
 try:
     from . import pomadeFill, pomadeGraph, pomadeHierarchy, pomadeSculpt, pomadeTube
@@ -51,10 +50,6 @@ Warning = collections.namedtuple("Warning", ("severity", "text",
 # example scene, small enough to stay cheap every tick.
 MAX_INTERSECTED_TUBES = 256
 MAX_SMOOTHNESS_SCORES = 4096
-
-
-def _dll(session):
-    return getattr(session, "dll", None) if session is not None else None
 
 
 def _ctx(session):
@@ -97,10 +92,9 @@ def _get(obj, name, default=None, status=None):
 def _fallbackReason(session, status=None):
     if status is not None and "fallbackReason" in status:
         return status["fallbackReason"]
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is not None and ctx is not None:
-        raw = dll.Pomade_GetDeviceFallbackReason(ctx)
-        return raw.decode("utf-8") if raw else ""
+    ctx = _ctx(session)
+    if ctx is not None:
+        return ctx.GetDeviceFallbackReason()
     return _get(session, "fallbackReason", "")
 
 
@@ -223,12 +217,10 @@ def _selectTubesAction(tubeIds):
 
     def action(container):
         session = getattr(container, "session", None)
-        dll, ctx = _dll(session), _ctx(session)
-        if dll is None or ctx is None or not ids:
+        ctx = _ctx(session)
+        if ctx is None or not ids:
             return
-        idArr = (ctypes.c_int * len(ids))(*ids)
-        dll.Pomade_SelectSet(ctx, pomadeTube.PICK_TUBE_VERT, idArr, None,
-                            None, len(ids))
+        ctx.SelectSet(pomadeTube.PICK_TUBE_VERT, array.array("i", ids))
         if session is not None and hasattr(session, "publish"):
             session.publish()
     return action
@@ -239,13 +231,12 @@ def _selectCentersAction(cvIndices):
 
     def action(container):
         session = getattr(container, "session", None)
-        dll, ctx = _dll(session), _ctx(session)
-        if dll is None or ctx is None or not idxs:
+        ctx = _ctx(session)
+        if ctx is None or not idxs:
             return
-        ids = (ctypes.c_int * len(idxs))(*([0] * len(idxs)))
-        subIds = (ctypes.c_int * len(idxs))(*idxs)
-        dll.Pomade_SelectSet(ctx, pomadeTube.PICK_CENTER_CV, ids, subIds,
-                            None, len(idxs))
+        ctx.SelectSet(pomadeTube.PICK_CENTER_CV,
+                      array.array("i", [0] * len(idxs)),
+                      array.array("i", idxs))
         if session is not None and hasattr(session, "publish"):
             session.publish()
     return action
@@ -261,36 +252,32 @@ def coverageWarning(uncovered):
     return "%d scalp faces have no region" % count
 
 
-def readUncoveredFaces(dll, ctx):
+def readUncoveredFaces(ctx):
     """Scalp face indices no region claims (the -1 entries of the K3 map).
 
     Parent-mesh ids. A face GeomSubset scalp's other faces read -1 too, but
     they are not scalp (plan/02 section 2.20), so they are never reported.
     """
-    if dll is None or ctx is None:
+    if ctx is None:
         return []
-    count = ctypes.c_int(0)
-    if int(dll.Pomade_ReadFaceRegions(ctx, None, 0, ctypes.byref(count))) \
-            != 0 or count.value <= 0:
+    try:
+        out = [int(v) for v in ctx.ReadFaceRegions()]
+    except RuntimeError:
         return []
-    out = (ctypes.c_int * count.value)()
-    if int(dll.Pomade_ReadFaceRegions(ctx, out, count.value,
-                                     ctypes.byref(count))) != 0:
+    if not out:
         return []
-    active = _readFaceActive(dll, ctx, count.value)
-    return [i for i, region in enumerate(out[:count.value])
+    active = _readFaceActive(ctx, len(out))
+    return [i for i, region in enumerate(out)
             if region < 0 and (active is None or active[i])]
 
 
-def _readFaceActive(dll, ctx, faceCount):
+def _readFaceActive(ctx, faceCount):
     """Per parent face 1/0 (on the growth surface), or None for "all"."""
-    read = getattr(dll, "Pomade_ReadScalpFaceActive", None)
-    if read is None:
+    try:
+        active = [int(v) for v in ctx.ReadScalpFaceActive()]
+    except RuntimeError:
         return None
-    active = (ctypes.c_int * faceCount)()
-    got = ctypes.c_int(0)
-    if int(read(ctx, active, faceCount, ctypes.byref(got))) != 0 or \
-            got.value != faceCount:
+    if len(active) != faceCount:
         return None
     return active
 
@@ -351,7 +338,7 @@ def _highlightUncoveredAction():
 
     def action(container):
         session = getattr(container, "session", None)
-        faces = readUncoveredFaces(_dll(session), _ctx(session))
+        faces = readUncoveredFaces(_ctx(session))
         workspace = getattr(container, "workspace", None)
         highlight = getattr(workspace, "highlightScalpFaces", None)
         if highlight is not None:
@@ -387,15 +374,14 @@ def warningsKey(state, session, status=None):
             str(_get(session, "commitError", "", status) or ""))
 
 
-def warnings(state, dll, status=None):
+def warnings(state, session, status=None):
     """The dock's warnings list: (severity, text, selectAction) rows for
     tubes the last refill skipped (no guides), coarse centroid coverage
     gaps, root intersections, kink spikes, device
     fallback and a
-    detached committer (plan/18 section 3.5 item 5). `dll` is the
+    detached committer (plan/18 section 3.5 item 5). `session` is the
     session-shaped object pomadePanels.py's get/set closures also take.
     """
-    session = dll
     status = _status(session, status)
     out = []
     # First, because nothing else on the list matters while the stage is
@@ -403,49 +389,46 @@ def warnings(state, dll, status=None):
     text = commitErrorWarning(_get(session, "commitError", "", status))
     if text:
         out.append(Warning("error", text, _retryCommitAction()))
-    d, ctx = _dll(session), _ctx(session)
-    if d is not None and ctx is not None:
+    ctx = _ctx(session)
+    if ctx is not None:
         # Tubes the last refill skipped: the refill itself succeeded (some
         # tube filled), so without this row they vanish silently.
-        drops = pomadeLib.readRefillDrops(d, ctx)
+        drops = pomadeLib.readRefillDrops(ctx)
         if drops:
             out.append(Warning("warning", refillDropWarning(drops),
                                _selectTubesAction([t for t, _ in drops])))
 
-        regions = ctypes.c_int(0)
-        uncovered = ctypes.c_int(0)
-        intersectedRegions = ctypes.c_int(0)
-        rc = d.Pomade_GetRegionStats(ctx, ctypes.byref(regions),
-                                    ctypes.byref(uncovered),
-                                    ctypes.byref(intersectedRegions))
-        if int(rc) == 0 and uncovered.value > 0:
+        try:
+            _regions, uncovered, _intersected = ctx.GetRegionStats()
+        except RuntimeError:
+            uncovered = 0
+        if int(uncovered) > 0:
             # Info, not a warning: a scalp is only partly groomed for
             # most of a session, and the row is there to find the gap.
-            out.append(Warning("info", coverageWarning(uncovered.value),
+            out.append(Warning("info", coverageWarning(int(uncovered)),
                                _highlightUncoveredAction()))
 
-        ids = (ctypes.c_int * MAX_INTERSECTED_TUBES)()
-        got = ctypes.c_int(0)
-        rc = d.Pomade_ReadIntersectedTubes(ctx, ids, MAX_INTERSECTED_TUBES,
-                                          ctypes.byref(got))
-        if int(rc) == 0 and got.value > 0:
-            # Slicing a ctypes array builds the list in C; the per-index
-            # comprehension it replaces was the measurable half of this
-            # function at 4 096 scores.
-            tubeIds = ids[:got.value]
+        try:
+            tubeIds = [int(v) for v in
+                       ctx.ReadIntersectedTubes()[:MAX_INTERSECTED_TUBES]]
+        except RuntimeError:
+            tubeIds = []
+        if tubeIds:
             text = pomadeHierarchy.intersectionWarning(tubeIds)
             if text:
                 out.append(Warning("warning", text,
                                    _selectTubesAction(tubeIds)))
 
-        scores = (ctypes.c_float * MAX_SMOOTHNESS_SCORES)()
-        got = ctypes.c_int(0)
-        rc = d.Pomade_ReadSmoothnessScores(ctx, scores,
-                                          MAX_SMOOTHNESS_SCORES,
-                                          ctypes.byref(got))
-        if int(rc) == 0 and got.value > 0:
-            values = scores[:got.value]
-            # Pomade_ReadSmoothnessScores reads tube 0 (pomadeApi.h).
+        try:
+            # tolist(): one C-level copy, not a per-index loop (4 096
+            # scores).
+            values = ctx.ReadSmoothnessScores()[:MAX_SMOOTHNESS_SCORES]
+            values = values.tolist() if hasattr(values, "tolist") \
+                else list(values)
+        except RuntimeError:
+            values = []
+        if values:
+            # ReadSmoothnessScores reads tube 0 (pomadeFacade.h).
             text = pomadeHierarchy.smoothnessWarning(values, tubeId=0)
             if text:
                 spikes = [i for i, s in enumerate(values)

@@ -3,15 +3,12 @@
 #
 # Hydrate, the per-tube forms of the section/center/fill operations, and the
 # bake enqueue that carries the hierarchy: PomadeApi and PomadeBakeApi
-# methods. The module functions keep their (dll, ctx) spelling so the tool
-# loops need no change; a ctx that is no binding object (a test double)
-# still goes through `dll` until 13.7.
+# methods. `ctx` is the PomadeApi (or a test double with its methods).
 #
 # Qt-free, like every module under this package (plan/08 section 1.2).
 from __future__ import annotations
 
 import array
-import ctypes
 import math
 
 from . import pomadeLib
@@ -38,20 +35,10 @@ def _call(what, fn, *args):
 
 
 class StageLibrary:
-    """Stage-contract operations over a model (or its ctypes handle)."""
+    """Stage-contract operations over a model."""
 
     def __init__(self, library=None):
         self.library = library if library is not None else pomadeLib.Library()
-        # 13.4 migration: raw callers of the stage entries rely on these.
-        self.library.addBinder(_bindStage)
-
-    # -- errors ------------------------------------------------------------
-
-    def lastError(self):
-        """Pomade_StageGetLastError, for callers of the ctypes entries."""
-        dll = self.library.dll
-        text = dll.Pomade_StageGetLastError()
-        return text.decode("utf-8") if text else ""
 
     # -- hydrate -----------------------------------------------------------
 
@@ -174,8 +161,7 @@ class StageLibrary:
 
     def removeTubes(self, ctx, tubeIds):
         """Remove tubes (with their subtrees) as one undo step."""
-        dll = None if pomadeLib.asModel(ctx) is not None else self.library.dll
-        removeTubes(dll, ctx, tubeIds)
+        removeTubes(ctx, tubeIds)
 
     # -- bake --------------------------------------------------------------
 
@@ -223,96 +209,11 @@ class StageLibrary:
         return ((a * ct + b * st) / scale, (-a * st + b * ct) / scale)
 
 
-def _bindStage(dll):
-    """Stage entries on the ctypes library (13.4 migration, gone at 13.7)."""
-    cvp = ctypes.c_void_p
-    cip = ctypes.POINTER(ctypes.c_int)
-    cfp = ctypes.POINTER(ctypes.c_float)
-    ccp = ctypes.c_char_p
-
-    dll.Pomade_StageGetLastError.argtypes = []
-    dll.Pomade_StageGetLastError.restype = ctypes.c_char_p
-
-    dll.Pomade_Hydrate.argtypes = [cvp, ccp, ccp, cip, cip, cip]
-    dll.Pomade_Hydrate.restype = ctypes.c_int
-    # Optional: a DLL older than SS-03 lacks it, and hydrate() then
-    # falls back to the root layer alone.
-    fromLayers = getattr(dll, "Pomade_HydrateFromLayers", None)
-    if fromLayers is not None:
-        fromLayers.argtypes = [cvp, ctypes.POINTER(ccp), ctypes.c_int,
-                               ccp, cip, cip, cip]
-        fromLayers.restype = ctypes.c_int
-
-    for name, extra in (
-            ("Pomade_InsertTubeCenterCV", [ctypes.c_int]),
-            ("Pomade_DeleteTubeCenterCV", [ctypes.c_int]),
-            ("Pomade_SetTubeLengthFor", [ctypes.c_float]),
-            ("Pomade_MatchTubeSurface", []),
-            ("Pomade_SnapTubeRootToScalp", []),
-            ("Pomade_RelaxTubeCenter", [ctypes.c_float, ctypes.c_int]),
-            ("Pomade_MoveTubeSectionRing",
-             [ctypes.c_int, ctypes.c_float, ctypes.c_float]),
-            ("Pomade_ScaleTubeSectionRing", [ctypes.c_int, ctypes.c_float]),
-            ("Pomade_TwistTubeSectionRing", [ctypes.c_int, ctypes.c_float]),
-            ("Pomade_MoveTubeSectionCV",
-             [ctypes.c_int, ctypes.c_int, ctypes.c_float,
-              ctypes.c_float]),
-            ("Pomade_AddTubeSectionRing", [ctypes.c_float]),
-            ("Pomade_RemoveTubeSectionRing", [ctypes.c_int]),
-            ("Pomade_CopyTubeSectionRing", [ctypes.c_int, ctypes.c_int]),
-    ):
-        entry = getattr(dll, name)
-        entry.argtypes = [cvp, ctypes.c_int] + extra
-        entry.restype = ctypes.c_int
-
-    dll.Pomade_SetTubeFillParams.argtypes = [
-        cvp, ctypes.c_int, ctypes.c_float, ctypes.c_int, ctypes.c_int,
-        ctypes.c_float, cfp, ctypes.c_int]
-    dll.Pomade_SetTubeFillParams.restype = ctypes.c_int
-    dll.Pomade_GetTubeFillParams.argtypes = [
-        cvp, ctypes.c_int, cfp, cip, cip, cfp, cip]
-    dll.Pomade_GetTubeFillParams.restype = ctypes.c_int
-    dll.Pomade_IsTubeFillSuspended.argtypes = [cvp, ctypes.c_int]
-    dll.Pomade_IsTubeFillSuspended.restype = ctypes.c_int
-    dll.Pomade_GetTubeParent.argtypes = [cvp, ctypes.c_int, cip, cip]
-    dll.Pomade_GetTubeParent.restype = ctypes.c_int
-    dll.Pomade_IsTubePersistent.argtypes = [cvp, ctypes.c_int]
-    dll.Pomade_IsTubePersistent.restype = ctypes.c_int
-    dll.Pomade_BakeEnqueueLevels.argtypes = [cvp]
-    dll.Pomade_BakeEnqueueLevels.restype = ctypes.c_int
-    dll.Pomade_GetTubeSectionFrame.argtypes = [
-        cvp, ctypes.c_int, ctypes.c_int, cfp, cfp, cfp, cfp]
-    dll.Pomade_GetTubeSectionFrame.restype = ctypes.c_int
-    bindV5(dll)
-
-
 # -- V5 (plan/18 section 3.6/3.7): the shaped sculpt stroke, the drawn-edge
 # subdivide and the per-level draw mode ------------------------------------
 #
 # Module functions: the tool loops hold the session's model, not a
-# StageLibrary. `dll` is read only for a ctx that is no binding object
-# (13.4 migration: the loops' test doubles).
-
-def bindV5(dll):
-    """Bind the V5 stage entries onto a raw ctypes handle (13.4 migration)."""
-    cvp = ctypes.c_void_p
-    cip = ctypes.POINTER(ctypes.c_int)
-    cfp = ctypes.POINTER(ctypes.c_float)
-    dll.Pomade_SculptStrokeShaped.argtypes = [
-        cvp, ctypes.c_int, ctypes.c_char_p, cfp, ctypes.c_int, ctypes.c_int,
-        ctypes.c_float, ctypes.c_float, ctypes.c_float, cfp, ctypes.c_float,
-        ctypes.c_float, ctypes.c_float, ctypes.c_int, ctypes.c_int, cip]
-    dll.Pomade_SculptStrokeShaped.restype = ctypes.c_int
-    dll.Pomade_SubdivideTubeEdge.argtypes = [
-        cvp, ctypes.c_int, cfp, cfp, ctypes.c_int, cip, ctypes.c_int, cip]
-    dll.Pomade_SubdivideTubeEdge.restype = ctypes.c_int
-    dll.Pomade_SetLevelDrawMode.argtypes = [
-        cvp, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int]
-    dll.Pomade_SetLevelDrawMode.restype = ctypes.c_int
-    dll.Pomade_GetLevelDrawMode.argtypes = [cvp, ctypes.c_int, cip, cip, cip]
-    dll.Pomade_GetLevelDrawMode.restype = ctypes.c_int
-    return dll
-
+# StageLibrary.
 
 def _viewProj(camera):
     """The camera's row-major float[16] as a buffer the bindings read."""
@@ -322,7 +223,7 @@ def _viewProj(camera):
     return array.array("f", [float(v) for v in matrix])
 
 
-def sculptStrokeShaped(dll, ctx, tubeId, brush, camera, x, y, radiusPx,
+def sculptStrokeShaped(ctx, tubeId, brush, camera, x, y, radiusPx,
                        deltaWorld, amount=0.0, tCenter=0.5, tRadius=0.0,
                        preserveLength=True, mirrorX=False):
     """One shaped stroke (plan/18 section 7 G13); returns the CVs moved.
@@ -331,98 +232,51 @@ def sculptStrokeShaped(dll, ctx, tubeId, brush, camera, x, y, radiusPx,
     press, and the brush falloff is measured in ITS pixels, which is what
     makes a screen-radius brush mean what the artist sees.
     """
-    model = pomadeLib.asModel(ctx)
-    if model is not None:
-        return int(_call(
-            "Pomade_SculptStrokeShaped", model.SculptStrokeShaped,
-            int(tubeId), str(brush), list(_viewProj(camera)),
-            int(camera.width), int(camera.height), float(x), float(y),
-            float(radiusPx), [float(v) for v in deltaWorld], float(amount),
-            float(tCenter), float(tRadius), 1 if preserveLength else 0,
-            1 if mirrorX else 0))
-    delta = (ctypes.c_float * 3)(*[float(v) for v in deltaWorld])
-    touched = ctypes.c_int(0)
-    status = dll.Pomade_SculptStrokeShaped(
-        ctx, int(tubeId), str(brush).encode("ascii"),
-        camera.viewProjArray(), int(camera.width), int(camera.height),
-        ctypes.c_float(float(x)), ctypes.c_float(float(y)),
-        ctypes.c_float(float(radiusPx)), delta, ctypes.c_float(float(amount)),
-        ctypes.c_float(float(tCenter)), ctypes.c_float(float(tRadius)),
-        1 if preserveLength else 0, 1 if mirrorX else 0,
-        ctypes.byref(touched))
-    if status != POMADE_OK:
-        raise RuntimeError("Pomade_SculptStrokeShaped failed")
-    return int(touched.value)
+    return int(_call(
+        "Pomade_SculptStrokeShaped", _model(ctx).SculptStrokeShaped,
+        int(tubeId), str(brush), list(_viewProj(camera)),
+        int(camera.width), int(camera.height), float(x), float(y),
+        float(radiusPx), [float(v) for v in deltaWorld], float(amount),
+        float(tCenter), float(tRadius), 1 if preserveLength else 0,
+        1 if mirrorX else 0))
 
 
-def subdivideTubeEdge(dll, ctx, tubeId, worldA, worldB, seed=0):
+def subdivideTubeEdge(ctx, tubeId, worldA, worldB, seed=0):
     """Split `tubeId` along a drawn edge; returns the two child ids."""
-    model = pomadeLib.asModel(ctx)
-    if model is not None:
-        ids = _call("Pomade_SubdivideTubeEdge", model.SubdivideTubeEdge,
-                    int(tubeId), [float(v) for v in worldA],
-                    [float(v) for v in worldB], int(seed))
-        return [int(i) for i in ids]
-    a = (ctypes.c_float * 3)(*[float(v) for v in worldA])
-    b = (ctypes.c_float * 3)(*[float(v) for v in worldB])
-    out = (ctypes.c_int * 2)()
-    got = ctypes.c_int(0)
-    if dll.Pomade_SubdivideTubeEdge(ctx, int(tubeId), a, b, int(seed), out, 2,
-                                   ctypes.byref(got)) != POMADE_OK:
-        raise RuntimeError("Pomade_SubdivideTubeEdge failed")
-    return [int(out[i]) for i in range(int(got.value))]
+    ids = _call("Pomade_SubdivideTubeEdge", _model(ctx).SubdivideTubeEdge,
+                int(tubeId), [float(v) for v in worldA],
+                [float(v) for v in worldB], int(seed))
+    return [int(i) for i in ids]
 
 
-def levelDrawMode(dll, ctx, level):
+def levelDrawMode(ctx, level):
     """(visible, xray, centersOnly) for `level`, or None."""
     model = pomadeLib.asModel(ctx)
-    if model is not None:
-        try:
-            visible, xray, centers = model.GetLevelDrawMode(int(level))
-        except RuntimeError:
-            return None
-        return (bool(visible), bool(xray), bool(centers))
-    visible = ctypes.c_int(1)
-    xray = ctypes.c_int(0)
-    centers = ctypes.c_int(0)
-    if dll.Pomade_GetLevelDrawMode(ctx, int(level), ctypes.byref(visible),
-                                  ctypes.byref(xray),
-                                  ctypes.byref(centers)) != POMADE_OK:
+    if model is None:
         return None
-    return (bool(visible.value), bool(xray.value), bool(centers.value))
+    try:
+        visible, xray, centers = model.GetLevelDrawMode(int(level))
+    except RuntimeError:
+        return None
+    return (bool(visible), bool(xray), bool(centers))
 
 
-def setLevelDrawMode(dll, ctx, level, visible, xray, centersOnly):
+def setLevelDrawMode(ctx, level, visible, xray, centersOnly):
     """Drive the per-level draw mode (the ladder's centers-only rung)."""
     model = pomadeLib.asModel(ctx)
-    if model is not None:
-        try:
-            model.SetLevelDrawMode(int(level), 1 if visible else 0,
-                                   1 if xray else 0, 1 if centersOnly else 0)
-        except RuntimeError:
-            return False
-        return True
-    return dll.Pomade_SetLevelDrawMode(ctx, int(level), 1 if visible else 0,
-                                      1 if xray else 0,
-                                      1 if centersOnly else 0) == POMADE_OK
+    if model is None:
+        return False
+    try:
+        model.SetLevelDrawMode(int(level), 1 if visible else 0,
+                               1 if xray else 0, 1 if centersOnly else 0)
+    except RuntimeError:
+        return False
+    return True
 
 
 # -- SL-03: whole-tube Delete ------------------------------------------------
 
-def bindRemoveTubes(dll):
-    """Bind Pomade_RemoveTubes on a raw ctypes handle (13.4 migration)."""
-    dll.Pomade_RemoveTubes.argtypes = [ctypes.c_void_p,
-                                      ctypes.POINTER(ctypes.c_int),
-                                      ctypes.c_int]
-    dll.Pomade_RemoveTubes.restype = ctypes.c_int
-    # The refusal reason is read straight after; without a restype ctypes
-    # would hand back the pointer as an int.
-    dll.Pomade_StageGetLastError.argtypes = []
-    dll.Pomade_StageGetLastError.restype = ctypes.c_char_p
-    return dll
-
-
-def removeTubes(dll, ctx, tubeIds):
+def removeTubes(ctx, tubeIds):
     """Remove `tubeIds` (with their subtrees); raises with the model's reason.
 
     One call is one undo step, so a multi-tube Delete undoes in one Ctrl+Z.
@@ -431,13 +285,4 @@ def removeTubes(dll, ctx, tubeIds):
     ids = [int(t) for t in tubeIds]
     if not ids:
         raise RuntimeError("Pomade_RemoveTubes failed: no tube ids")
-    model = pomadeLib.asModel(ctx)
-    if model is not None:
-        _call("Pomade_RemoveTubes", model.RemoveTubes, array.array("i", ids))
-        return
-    bindRemoveTubes(dll)
-    ids = (ctypes.c_int * len(ids))(*ids)
-    if dll.Pomade_RemoveTubes(ctx, ids, len(ids)) != POMADE_OK:
-        reason = dll.Pomade_StageGetLastError()
-        raise RuntimeError("Pomade_RemoveTubes failed: %s"
-                           % (reason.decode("utf-8") if reason else ""))
+    _call("Pomade_RemoveTubes", _model(ctx).RemoveTubes, array.array("i", ids))

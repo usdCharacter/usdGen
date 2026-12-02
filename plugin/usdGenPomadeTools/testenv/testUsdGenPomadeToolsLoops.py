@@ -41,11 +41,6 @@ def near(a, b, eps=1e-4):
     return abs(float(a) - float(b)) <= eps
 
 
-def _deref(ref):
-    """The object behind a byref() the fake DLL was handed."""
-    return getattr(ref, "_obj", ref)
-
-
 # ---------------------------------------------------------------------------
 # Fakes
 # ---------------------------------------------------------------------------
@@ -87,154 +82,137 @@ class FakeDll:
     def reset(self):
         self.calls = []
 
-    # -- explicit entries (the ones with out-parameters) -------------------
+    # -- explicit entries (the ones that hand values back) -----------------
+    # Recorded under their former C names so the assertions below read the
+    # same; a refusal raises RuntimeError as the binding does.
 
-    def Pomade_GetSnapRadius(self, _model):
+    def GetSnapRadius(self):
         self._record("Pomade_GetSnapRadius")
         return self.snapRadius
 
-    def Pomade_GraphStroke(self, _model, faces, uvs, samples, snap, eps, out,
-                          _maxOut, count, closed, weldStart, weldEnd):
+    def GraphStroke(self, faces, uvs, snap, eps):
+        samples = len(faces)
         self._record("Pomade_GraphStroke",
-                     (samples, snap.value, eps.value,
-                      [faces[i] for i in range(samples)]))
-        for i in range(self.strokeNodes):
-            out[i] = i
-        _deref(count).value = self.strokeNodes
-        _deref(closed).value = self.strokeClosed
-        _deref(weldStart).value = 0
-        _deref(weldEnd).value = 0
-        return 0
+                     (samples, snap, eps, [faces[i] for i in range(samples)]))
+        return (list(range(self.strokeNodes)), bool(self.strokeClosed),
+                False, False)
 
-    def Pomade_GraphCreateRegion(self, _model, nodeIds, faces, uvs, count,
-                                outRegion):
+    def GraphCreateRegion(self, nodeIds, faces, uvs):
+        count = len(nodeIds)
         self._record("Pomade_GraphCreateRegion", (
             [nodeIds[i] for i in range(count)],
             [faces[i] for i in range(count)],
             [uvs[i * 2 + axis] for i in range(count) for axis in (0, 1)]))
-        _deref(outRegion).value = 0
         return 0
 
-    def Pomade_GraphGetNode(self, _model, nodeId, outFace, outUV, outP):
+    def GraphGetNode(self, nodeId):
         hit = self.graphNodeHits.get(int(nodeId))
         if hit is None:
-            return 1
-        _deref(outFace).value = hit[0]
-        outUV[0], outUV[1] = hit[1], hit[2]
-        outP[0], outP[1], outP[2] = hit[3]
-        return 0
+            raise RuntimeError("GraphGetNode: unknown node")
+        return (hit[0], (hit[1], hit[2]), tuple(hit[3]))
 
-    def Pomade_GraphGetNodeDisplayPosition(self, _model, nodeId, outP):
+    def GraphGetNodeDisplayPosition(self, nodeId):
         point = self.graphNodeDisplayHits.get(int(nodeId))
         if point is None:
-            return 1
-        outP[0], outP[1], outP[2] = point
-        return 0
+            raise RuntimeError("GraphGetNodeDisplayPosition: unknown node")
+        return tuple(point)
 
-    def Pomade_RegionAtSurface(self, _model, face, u, v):
-        self._record("Pomade_RegionAtSurface", (face, u.value, v.value))
-        return self.surfaceRegionFn(int(face), float(u.value), float(v.value))
+    def RegionAtSurface(self, face, u, v):
+        self._record("Pomade_RegionAtSurface", (face, u, v))
+        return self.surfaceRegionFn(int(face), float(u), float(v))
 
-    def Pomade_GraphAddNode(self, _model, face, u, v, outId):
+    def GraphAddNode(self, face, u, v):
         self.nextNodeId += 1
-        self._record("Pomade_GraphAddNode", (face, u.value, v.value,
-                                            self.nextNodeId))
-        _deref(outId).value = self.nextNodeId
-        return 0
+        self._record("Pomade_GraphAddNode", (face, u, v, self.nextNodeId))
+        return self.nextNodeId
 
-    def Pomade_GraphMoveNode(self, _model, nodeId, face, u, v):
-        self._record("Pomade_GraphMoveNode", (nodeId, face, u.value, v.value))
-        return 0
+    def GraphMoveNode(self, nodeId, face, u, v):
+        self._record("Pomade_GraphMoveNode", (nodeId, face, u, v))
 
-    def Pomade_GraphGetEdge(self, _model, edgeId, outNodeIds):
+    def GraphGetEdge(self, edgeId):
         endpoints = self.graphEdges.get(int(edgeId))
         self._record("Pomade_GraphGetEdge", (int(edgeId),))
         if endpoints is None:
-            return 1
-        outNodeIds[0], outNodeIds[1] = endpoints
-        return 0
+            raise RuntimeError("GraphGetEdge: unknown edge")
+        return (endpoints[0], endpoints[1])
 
-    def Pomade_ClosestPoint(self, _model, point, outHit, outFace, outUV,
-                           outP, outN):
+    def ClosestPoint(self, point):
         query = tuple(float(point[i]) for i in range(3))
         self._record("Pomade_ClosestPoint", query)
         if self.closestMiss:
-            _deref(outHit).value = 0
-            return 0
+            return None
         # The test scalp is the y=0 plane.  Its face/UV convention mirrors
         # FakeSession.raycast so the batch assertion can inspect no-jump UVs.
         x, _y, z = query
         ix = min(max(int(math.floor(x)), 0), 3)
         iz = min(max(int(math.floor(z)), 0), 3)
-        _deref(outHit).value = 1
-        _deref(outFace).value = ix * 4 + iz
-        outUV[0], outUV[1] = z - iz, x - ix
-        outP[0], outP[1], outP[2] = x, 0.0, z
-        outN[0], outN[1], outN[2] = 0.0, 1.0, 0.0
-        return 0
+        return (ix * 4 + iz, (z - iz, x - ix), (x, 0.0, z), (0.0, 1.0, 0.0))
 
-    def Pomade_GraphMoveNodes(self, _model, nodeIds, faces, uvs, count):
+    def GraphMoveNodes(self, nodeIds, faces, uvs):
+        count = len(nodeIds)
         payload = ([int(nodeIds[i]) for i in range(count)],
                    [int(faces[i]) for i in range(count)],
                    [float(uvs[2 * i + axis])
                     for i in range(count) for axis in (0, 1)])
         self._record("Pomade_GraphMoveNodes", payload)
-        return 1 if self.batchReject else 0
+        if self.batchReject:
+            raise RuntimeError("GraphMoveNodes: rejected")
 
-    def Pomade_GraphWeld(self, _model, keep, drop):
+    def GraphWeld(self, keep, drop):
         self._record("Pomade_GraphWeld", (keep, drop))
-        return 0
 
-    def Pomade_GraphConnect(self, _model, a, b, outEdge):
+    def GraphConnect(self, a, b):
         self._record("Pomade_GraphConnect", (a, b))
-        _deref(outEdge).value = 7
-        return 0
+        return 7
 
-    def Pomade_GraphSplitEdge(self, _model, edgeId, face, u, v, outNode):
+    def GraphSplitEdge(self, edgeId, face, u, v):
         self._record("Pomade_GraphSplitEdge", (edgeId, face))
-        _deref(outNode).value = 55
-        return 0
+        return 55
 
-    def Pomade_GraphUnweld(self, _model, nodeId, _out, _cap, count):
+    def GraphUnweld(self, nodeId):
         self._record("Pomade_GraphUnweld", (nodeId,))
-        _deref(count).value = self.unweldCreated
-        return 0
+        return list(range(self.unweldCreated))
 
-    def Pomade_GraphDeleteNode(self, _model, nodeId):
+    def GraphDeleteNode(self, nodeId):
         self._record("Pomade_GraphDeleteNode", (nodeId,))
-        return 0
 
-    def Pomade_GraphDeleteEdge(self, _model, edgeId):
+    def GraphDeleteEdge(self, edgeId):
         self._record("Pomade_GraphDeleteEdge", (edgeId,))
-        return 0
 
-    def Pomade_GraphLinkRegions(self, _model, r0, r1):
+    def GraphLinkRegions(self, r0, r1):
         self._record("Pomade_GraphLinkRegions", (r0, r1))
-        return 0
 
-    def Pomade_GraphWeldAll(self, _model, radius, outWelds):
-        self._record("Pomade_GraphWeldAll", (radius.value,))
-        _deref(outWelds).value = 3
-        return 0
+    def GraphWeldAll(self, radius):
+        self._record("Pomade_GraphWeldAll", (radius,))
+        return 3
 
-    def Pomade_ReadFaceRegionIds(self, _model, out, maxOut, count):
+    def ReadFaceRegionIds(self):
         self._record("Pomade_ReadFaceRegionIds")
-        _deref(count).value = len(self.faceRegionIds)
-        if out is not None:
-            for i in range(min(maxOut, len(self.faceRegionIds))):
-                out[i] = self.faceRegionIds[i]
-        return 0
+        return list(self.faceRegionIds)
+
+    def GetSelectionBounds(self):
+        self._record("Pomade_GetSelectionBounds")
+        return ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0))
+
+    def GetSoftSelection(self):
+        self._record("Pomade_GetSoftSelection")
+        return (0.0, 0.0)
 
     # -- everything else ---------------------------------------------------
 
     def __getattr__(self, name):
-        if name.startswith("_") or not name.startswith("Pomade_"):
+        if name.startswith("_") or not name[:1].isupper():
             raise AttributeError(name)
 
         def entry(*args):
-            self._record(name, args)
+            self._record("Pomade_" + name, args)
             return 0
         return entry
+
+
+def _refuse(*_args):
+    """A model entry that refuses, as the binding does."""
+    raise RuntimeError("refused by the test")
 
 
 class FakeSession:
@@ -242,7 +220,8 @@ class FakeSession:
 
     def __init__(self, dll):
         self.dll = dll
-        self.model = "model"
+        # The fake model: binding-shaped methods, recorded.
+        self.model = dll
         self.ctx = self.model
         self.events = []
         self.statuses = []
@@ -943,23 +922,20 @@ def testSessionRegionTubeDefaults(pomadeSession, PomadeToolState):
             self.builds = []
             self.refills = []
 
-        def Pomade_TubeForRegion(self, _model, regionId):
+        def TubeForRegion(self, regionId):
             return self.existing.get(int(regionId), -1)
 
-        def Pomade_RefillGuides(self, _model, fraction):
-            self.refills.append(float(fraction.value))
-            return 0
+        def RefillGuides(self, fraction):
+            self.refills.append(float(fraction))
 
-        def Pomade_BuildTubeFromRegion(self, _model, regionId, rings,
-                                      ringVerts, length):
+        def BuildTubeFromRegion(self, regionId, rings, ringVerts, length):
             self.builds.append((int(regionId), int(rings), int(ringVerts),
-                                float(length.value)))
-            return 0
+                                float(length)))
 
     class SessionShell(object):
         def __init__(self, state, dll):
             self._state = state
-            self._model = "model"
+            self._model = dll
             self.dll = dll
             self.statuses = []
 
@@ -1738,12 +1714,12 @@ def testGraphHoverMarqueeKeys(pomadeCamera, pomadeLoops, PomadeToolState):
     # SS-02: a refused weld leaves no step either.
     session.selection = {pomadeLib.POMADE_PICK_GRAPH_NODE: [4, 5]}
     session.events = []
-    dll.Pomade_GraphWeld = lambda _model, _keep, _drop: 1
+    dll.GraphWeld = _refuse
     check(not loop.weldSelected(), "a weld the model refuses is not a weld")
     names = [name for name, _a in session.events]
     check(names == ["begin", "cancel"],
           "and leaves no undo step and no commit (%r)" % (names,))
-    del dll.Pomade_GraphWeld
+    del dll.GraphWeld
 
     # Weld all: the panel's pixels become rest units at the scalp (4 world
     # units over 400 px is 0.01 per pixel, so 8 px is 0.08), never 8.0.
@@ -2209,7 +2185,7 @@ def testGraphPolish(pomadeCamera, pomadeLoops, PomadeToolState):
           not dll.count("Pomade_GraphMoveNode"),
           "and neither rasterises nor commits")
     # A move the model refuses is no edit either.
-    dll.Pomade_GraphMoveNode = lambda *_args: 1
+    dll.GraphMoveNode = _refuse
     session.events = []
     loop.press(sample(120.0, 120.0))
     loop.move(sample(160.0, 160.0))
@@ -2217,7 +2193,7 @@ def testGraphPolish(pomadeCamera, pomadeLoops, PomadeToolState):
     names = [name for name, _args in session.events]
     check(names == ["begin", "cancel"],
           "a drag whose every move is refused cancels too (%r)" % (names,))
-    del dll.Pomade_GraphMoveNode
+    del dll.GraphMoveNode
     session.events = []
     loop.press(sample(120.0, 120.0))
     loop.move(sample(160.0, 160.0))
@@ -2393,7 +2369,7 @@ def testRingDisplayFollowsMode(pomadeViewport, PomadeToolState):
     controller = pomadeViewport.ViewportController(state, session, None)
 
     def policyArgs():
-        return [(a[1].decode("utf-8"), a[2].decode("utf-8"), a[3])
+        return [(a[0], a[1], a[2])
                 for a in dll.argsOf("Pomade_SetDisplayPolicy")]
 
     controller.setMode("graph")
@@ -2684,39 +2660,24 @@ def testViewportFallbackHierarchyKeys(pomadeViewport, PomadeToolState):
             FakeDll.__init__(self)
             self.children = {}
             self.subdivideRc = 0
-            # Plain functions, not bound methods: pomadeHierarchy writes
-            # ctypes argtypes/restype onto the entry it is handed.
-            for name in ("Pomade_GetTubeCount", "Pomade_GetTubeChildren",
-                         "Pomade_MergeChildren", "Pomade_SubdivideTube"):
-                bound = getattr(self, "_" + name)
 
-                def entry(*args, _bound=bound):
-                    return _bound(*args)
-                setattr(self, name, entry)
-
-        def _Pomade_GetTubeCount(self, _model):
+        def GetTubeCount(self):
             return 8
 
-        def _Pomade_GetTubeChildren(self, _model, tubeId, out, cap, count):
+        def GetTubeChildren(self, tubeId):
             self._record("Pomade_GetTubeChildren", (int(tubeId),))
-            kids = self.children.get(int(tubeId), [])
-            for i, value in enumerate(kids[:cap]):
-                out[i] = value
-            getattr(count, "_obj", count).value = min(len(kids), cap)
-            return 0
+            return list(self.children.get(int(tubeId), []))
 
-        def _Pomade_MergeChildren(self, _model, tubeId):
+        def MergeChildren(self, tubeId):
             self._record("Pomade_MergeChildren", (int(tubeId),))
             self.children.pop(int(tubeId), None)
-            return 0
 
-        def _Pomade_SubdivideTube(self, _model, tubeId, *rest):
+        def SubdivideTube(self, tubeId, *rest):
             self._record("Pomade_SubdivideTube", (int(tubeId),))
             if self.subdivideRc:
-                return self.subdivideRc
-            got = rest[-1]
-            getattr(got, "_obj", got).value = 0
-            return 0
+                raise RuntimeError("SubdivideTube failed with code %d"
+                                   % self.subdivideRc)
+            return []
 
     dll = HierDll()
     session = FakeSession(dll)

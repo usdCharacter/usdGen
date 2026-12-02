@@ -10,6 +10,7 @@
 # through the model binding.
 from __future__ import annotations
 
+import array
 import math
 
 # Subdivide spinner range (plan/17 section 5.4): 2..8, default 4.
@@ -428,16 +429,21 @@ def groupParentSpec(childIds, transient=True):
 
 # The hierarchy wrappers below call the model binding
 # (usdGenApp._usdGenApp.PomadeApi, or a test double with the same methods).
-# A refused call raises RuntimeError with the model's reason.
-
-
-def _np():
-    import numpy
-    return numpy
+# A refused call raises RuntimeError("Pomade_<X> failed: <reason>").
 
 
 def _ids(values):
-    return _np().asarray([int(v) for v in values], dtype=_np().int32)
+    return array.array("i", [int(v) for v in values])
+
+
+def _call(name, fn, *args):
+    """fn(*args); a refusal reads "<name> failed: <reason>", .reason set."""
+    try:
+        return fn(*args)
+    except RuntimeError as exc:
+        error = RuntimeError("%s failed: %s" % (name, exc))
+        error.reason = str(exc)
+    raise error
 
 
 def supportsActiveCut(model):
@@ -452,7 +458,8 @@ def setActiveCutEnabled(model, enabled):
     """Enable/disable model-owned per-branch visibility; False if absent."""
     if not supportsActiveCut(model):
         return False
-    model.SetActiveCutEnabled(1 if enabled else 0)
+    _call("Pomade_SetActiveCutEnabled", model.SetActiveCutEnabled,
+          1 if enabled else 0)
     return True
 
 
@@ -467,7 +474,8 @@ def setTubeExpanded(model, tubeId, expanded):
     """Change one branch in the active cut; False if the model lacks it."""
     if getattr(model, "SetTubeExpanded", None) is None:
         return False
-    model.SetTubeExpanded(int(tubeId), 1 if expanded else 0)
+    _call("Pomade_SetTubeExpanded", model.SetTubeExpanded, int(tubeId),
+          1 if expanded else 0)
     return True
 
 
@@ -489,13 +497,13 @@ def subdivide(model, tubeId, count, splitMode="kmeans", seed=0):
     """Subdivide `tubeId` into `count` children (K14); returns [childIds]."""
     count = validateSubdivideCount(count)
     splitMode = validateSplitMode(splitMode)
-    return [int(v) for v in model.SubdivideTube(int(tubeId), count,
-                                                splitMode, int(seed))]
+    return [int(v) for v in _call("Pomade_SubdivideTube", model.SubdivideTube,
+                                  int(tubeId), count, splitMode, int(seed))]
 
 
 def mergeChildren(model, tubeId):
     """Merge `tubeId`'s children back into it (K7 last pass + removal)."""
-    model.MergeChildren(int(tubeId))
+    _call("Pomade_MergeChildren", model.MergeChildren, int(tubeId))
 
 
 def mergeSelected(model, tubeIds):
@@ -503,7 +511,7 @@ def mergeSelected(model, tubeIds):
     ids = [int(v) for v in tubeIds]
     if not ids:
         raise ValueError("mergeSelected: want at least one tube id")
-    return int(model.MergeSelected(_ids(ids)))
+    return int(_call("Pomade_MergeSelected", model.MergeSelected, _ids(ids)))
 
 
 def tubeCount(model):
@@ -518,7 +526,8 @@ def tubeLevel(model, tubeId):
 
 def tubeChildren(model, tubeId):
     """The child tube ids of `tubeId` (empty when childless)."""
-    return [int(v) for v in model.GetTubeChildren(int(tubeId))]
+    return [int(v) for v in _call("Pomade_GetTubeChildren",
+                                  model.GetTubeChildren, int(tubeId))]
 
 
 def tubeParent(model, tubeId):
@@ -527,7 +536,7 @@ def tubeParent(model, tubeId):
         else None
     if entry is None:
         return None
-    parent, childIndex = entry(int(tubeId))
+    parent, childIndex = _call("Pomade_GetTubeParent", entry, int(tubeId))
     return int(parent) if int(childIndex) >= 0 else None
 
 
@@ -554,13 +563,15 @@ def tubeCenterCount(model, tubeId):
 
 def tubeCenterCV(model, tubeId, cv):
     """The (x, y, z) center CV `cv` of `tubeId`."""
-    p = model.GetTubeCenterCV(int(tubeId), int(cv))
+    p = _call("Pomade_GetTubeCenterCV", model.GetTubeCenterCV, int(tubeId),
+              int(cv))
     return (float(p[0]), float(p[1]), float(p[2]))
 
 
 def tubeCenterHandle(model, tubeId, cv):
     """Displayed center-CV handle; raw authored data stays in tubeCenterCV."""
-    p = model.GetTubeCenterHandle(int(tubeId), int(cv))
+    p = _call("Pomade_GetTubeCenterHandle", model.GetTubeCenterHandle,
+              int(tubeId), int(cv))
     return (float(p[0]), float(p[1]), float(p[2]))
 
 
@@ -578,29 +589,33 @@ def tubeCenters(model, tubeId):
 
 def moveTubeCenterCV(model, tubeId, cv, dx, dy, dz):
     """Move one center CV of `tubeId` (drives K6/K7 unless locked)."""
-    model.MoveTubeCenterCV(int(tubeId), int(cv), float(dx), float(dy),
-                           float(dz))
+    _call("Pomade_MoveTubeCenterCV", model.MoveTubeCenterCV, int(tubeId),
+          int(cv), float(dx), float(dy), float(dz))
 
 
 def translateTube(model, tubeId, dx, dy, dz):
     """Translate every center CV in a tube through one K6/K7 update."""
-    model.TranslateTube(int(tubeId), float(dx), float(dy), float(dz))
+    _call("Pomade_TranslateTube", model.TranslateTube, int(tubeId),
+          float(dx), float(dy), float(dz))
 
 
 def tubeDeltaNorm(model, tubeId):
     """The L2 norm of `tubeId`'s flattened center deltas (0 when unedited)."""
-    out = model.ReadTubeDeltas(int(tubeId))
+    out = _call("Pomade_ReadTubeDeltas", model.ReadTubeDeltas, int(tubeId))
+    out = out.ravel() if hasattr(out, "ravel") else out
     return float(sum(float(v) * float(v) for v in out) ** 0.5)
 
 
 def setLockParentsEntry(model, tubeId, on):
     """Drive the K7 gate for `tubeId` (-1 = global default)."""
-    model.SetLockParents(int(tubeId), 1 if on else 0)
+    _call("Pomade_SetLockParents", model.SetLockParents, int(tubeId),
+          1 if on else 0)
 
 
 def setLockChildrenEntry(model, tubeId, on):
     """Drive the K6 gate for `tubeId` (-1 = global default)."""
-    model.SetLockChildren(int(tubeId), 1 if on else 0)
+    _call("Pomade_SetLockChildren", model.SetLockChildren, int(tubeId),
+          1 if on else 0)
 
 
 def groupTubes(model, tubeIds, transient=True):
@@ -608,24 +623,27 @@ def groupTubes(model, tubeIds, transient=True):
     ids = [int(v) for v in tubeIds]
     if not ids:
         raise ValueError("groupTubes: want at least one tube id")
-    return int(model.GroupTubes(_ids(ids), 1 if transient else 0))
+    return int(_call("Pomade_GroupTubes", model.GroupTubes, _ids(ids),
+                     1 if transient else 0))
 
 
 def makePersistent(model, tubeId):
     """Keep a transient on-the-fly parent (UsdGenTubeHierarchyAPI on commit)."""
-    model.MakePersistent(int(tubeId))
+    _call("Pomade_MakePersistent", model.MakePersistent, int(tubeId))
 
 
 def readSmoothnessScores(model):
     """K13 per-CV kink scores of tube 0 ([] when no tube is built)."""
-    return [float(v) for v in model.ReadSmoothnessScores()]
+    return [float(v) for v in _call("Pomade_ReadSmoothnessScores",
+                                    model.ReadSmoothnessScores)]
 
 
 def checkRootIntersections(model):
     """Run the K12 root-overlap check (post-gesture; caches the flags)."""
-    model.CheckRootIntersections()
+    _call("Pomade_CheckRootIntersections", model.CheckRootIntersections)
 
 
 def readIntersectedTubes(model):
     """Tube ids flagged by the last K12 check, ascending ([] when clear)."""
-    return [int(v) for v in model.ReadIntersectedTubes()]
+    return [int(v) for v in _call("Pomade_ReadIntersectedTubes",
+                                  model.ReadIntersectedTubes)]

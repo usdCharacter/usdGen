@@ -388,7 +388,7 @@ def centers(session):
 def sectionCV(session, tubeId, ring, slot):
     """World point for an authored section CV, using the public frame ABI."""
     from usdGenPomadeTools import pomadeBridge
-    section = pomadeBridge.tubeSection(session.dll, session.model, tubeId,
+    section = pomadeBridge.tubeSection(session.model, tubeId,
                                       ring)
     if slot < 0 or slot >= len(section[1]):
         return None
@@ -1168,7 +1168,7 @@ def dockIcons(view, session, viewport, state, workspace):
     # A whole tube selected, so the row's clicks have a gizmo to change.
     typeKey(view, "f8")
     wait(10)
-    tubes = pomadeBridge.readTubeIds(session.dll, session.model)
+    tubes = pomadeBridge.readTubeIds(session.model)
     tube = int(tubes[-1]) if tubes else 0
     session.clearSelection()
     session.select(pomadeLib.POMADE_PICK_TUBE_VERT, [tube], [-1], [-1])
@@ -1731,7 +1731,7 @@ def run(appController):
     didSubdivide = (rootSelection == [(0, -1, -1)] and
                     clickControl("subdivide"))
     children = ([tube for tube in pomadeBridge.readTubeIds(
-        session.dll, session.model) if tube != 0] if didSubdivide else [])
+        session.model) if tube != 0] if didSubdivide else [])
     check(bool(children), "the root subdivides for non-root Tube editing")
     if children:
         entered = clickControl("enterLevel")
@@ -1739,7 +1739,7 @@ def run(appController):
               "the Hierarchy dock enters the created child level")
         child = int(children[0])
         ring = 1
-        beforeRing = pomadeBridge.tubeSection(session.dll, session.model,
+        beforeRing = pomadeBridge.tubeSection(session.model,
                                              child, ring)
         # This is the artist workflow: enter the descendant level before
         # selecting its rings, so L2 is the focused editable display.
@@ -1763,7 +1763,7 @@ def run(appController):
         previewBeforeScale = guidePreview(session)
         numericScale = beforeRing[2] * 1.25
         tubeRows["uniformScale"].set(state, session, numericScale)
-        numericRing = pomadeBridge.tubeSection(session.dll, session.model,
+        numericRing = pomadeBridge.tubeSection(session.model,
                                               child, ring)
         previewAfterScale = guidePreview(session)
         guidesAfterScale = guideCount(session)
@@ -1794,7 +1794,7 @@ def run(appController):
                   "the real press begins a child Scale gesture")
             mouse.move(target)
             mouse.release(target)
-            afterRing = pomadeBridge.tubeSection(session.dll, session.model,
+            afterRing = pomadeBridge.tubeSection(session.model,
                                                 child, ring)
             guidesAfterRing = guideCount(session)
             factor = sectionUniformFactor(beforeRing, afterRing)
@@ -1803,7 +1803,7 @@ def run(appController):
                   "and retains its guide preview (factor %.3f, %d guides)"
                   % (child, factor or 0.0, guidesAfterRing))
 
-        beforeSection = pomadeBridge.tubeSection(session.dll, session.model,
+        beforeSection = pomadeBridge.tubeSection(session.model,
                                                  child, ring)
         previewBeforeCV = guidePreview(session)
         typeKey(view, "f11")
@@ -1833,7 +1833,7 @@ def run(appController):
                   "the real press begins a child section-CV gesture")
             mouse.move(cvTarget)
             mouse.release(cvTarget)
-            afterSection = pomadeBridge.tubeSection(session.dll, session.model,
+            afterSection = pomadeBridge.tubeSection(session.model,
                                                     child, ring)
             previewAfterCV = guidePreview(session)
             guidesAfterCV = guideCount(session)

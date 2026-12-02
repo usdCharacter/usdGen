@@ -693,7 +693,7 @@ def run(appController):
     # through public ABI queries.
     from usdGenPomadeTools import pomadeBridge
     firstArtistLoops = regionLoops(session)
-    rootRing = (pomadeBridge.tubeSection(session.dll, session.model,
+    rootRing = (pomadeBridge.tubeSection(session.model,
                                         firstRoots[0], 0)[1]
                 if firstRoots else [])
     staged = stagedTubePoints(session)

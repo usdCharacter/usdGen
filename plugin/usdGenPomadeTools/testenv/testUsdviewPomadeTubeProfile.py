@@ -79,7 +79,7 @@ def testUsdviewInputFunction(appController):
         mouse.click(pixel[:2])
     typeKey(view, "return")
     wait(80)
-    ids = pomadeBridge.readTubeIds(session.dll, session.model)
+    ids = pomadeBridge.readTubeIds(session.model)
     assert len(ids) == 1, "viewport region closure must create one tube"
     tube = ids[0]
     region = session.model.RegionForTube(tube)
@@ -91,7 +91,7 @@ def testUsdviewInputFunction(appController):
     for ring, scale in enumerate(scales):
         assert succeeds(session.model.ScaleSectionRing, ring, scale)
     assert session.model.GetDisplaySegments() == 8
-    assert pomadeBridge.tubeSectionCount(session.dll, session.model, tube) == 4
+    assert pomadeBridge.tubeSectionCount(session.model, tube) == 4
     points = stagedTubePoints(session)
     assert points is not None and len(points) == 25 * ringVerts
     for point in points[:ringVerts]:
@@ -135,7 +135,7 @@ def testUsdviewInputFunction(appController):
         wait(30)
     resolved = pomadeCamera.resolve(view)
     print("profile radius/control points:", radii[0],
-          pomadeBridge.tubeCenters(session.dll, session.model, tube))
+          pomadeBridge.tubeCenters(session.model, tube))
     print("profile projected endpoints:", resolved.worldToPixels(points[0]),
           resolved.worldToPixels(points[-1]))
     for point in points:

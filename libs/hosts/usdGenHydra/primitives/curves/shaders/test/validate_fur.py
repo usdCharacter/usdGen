@@ -5,7 +5,6 @@ Run with the build's USD/plugin environment. Requires Qt (as usdrecord does),
 NumPy and Pillow. Outputs PNGs and JSON; no golden image is silently updated.
 """
 import argparse
-import ctypes
 import json
 from pathlib import Path
 import runpy
@@ -83,10 +82,8 @@ def main():
     params.enableSceneMaterials = True
     params.colorCorrectionMode = "sRGB"
     # glFinish includes GPU completion, preventing CPU submission-only timings.
-    if hasattr(ctypes, "windll"):
-        finish = ctypes.windll.opengl32.glFinish
-    else:
-        finish = ctypes.CDLL("libGL.so.1").glFinish
+    # PyOpenGL (a usdview dependency) binds the current context's glFinish.
+    from OpenGL.GL import glFinish as finish
     timings = {}
     for name, value in (("shadowed", 0.5), ("unshadowed", 0.0)):
         strength.Set(value)

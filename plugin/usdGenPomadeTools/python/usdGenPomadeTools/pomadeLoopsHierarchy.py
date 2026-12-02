@@ -16,8 +16,6 @@
 #     loop over the selection, not each tube.
 from __future__ import annotations
 
-import ctypes
-
 from . import pomadeHierarchy
 from . import pomadeLib
 from . import pomadeLibStage
@@ -167,41 +165,31 @@ class HierarchyLoop(ToolLoop):
 
     # -- model reads --------------------------------------------------------
 
-    def _dll(self):
-        return self.session.dll
-
     def selectedTubes(self):
         """The selected tube ids, ascending."""
         return [i for i, _s, _ss in self.session.readSelection(
             pomadeLib.POMADE_PICK_TUBE_VERT)]
 
     def _tubeIds(self):
-        dll, model = self._dll(), self.session.model
-        if dll is None or model is None:
+        model = self.session.model
+        if model is None:
             return []
-        count = ctypes.c_int(0)
-        dll.Pomade_ReadTubeIds(model, None, 0, ctypes.byref(count))
-        n = max(int(count.value), 0)
-        if n <= 0:
+        try:
+            return [int(v) for v in model.ReadTubeIds()]
+        except RuntimeError:
             return []
-        out = (ctypes.c_int * n)()
-        got = ctypes.c_int(0)
-        if dll.Pomade_ReadTubeIds(model, out, n,
-                                 ctypes.byref(got)) != pomadeLib.POMADE_OK:
-            return []
-        return [int(out[i]) for i in range(min(n, int(got.value)))]
 
     def _tubeCount(self):
-        dll, model = self._dll(), self.session.model
-        if dll is None or model is None:
+        model = self.session.model
+        if model is None:
             return 0
-        return int(dll.Pomade_GetTubeCount(model))
+        return int(model.GetTubeCount())
 
     def _levelOf(self, tubeId):
-        dll, model = self._dll(), self.session.model
-        if dll is None or model is None:
+        model = self.session.model
+        if model is None:
             return 1
-        return max(int(dll.Pomade_GetTubeLevel(model, int(tubeId))), 1)
+        return max(int(model.GetTubeLevel(int(tubeId))), 1)
 
     def _levels(self):
         return sorted({self._levelOf(t) for t in self._tubeIds()})
@@ -535,8 +523,8 @@ class HierarchyLoop(ToolLoop):
                             % (label, done, len(failures), failures[0]))
 
     def _childrenOf(self, tubeId):
-        dll, model = self._dll(), self.session.model
-        if dll is None or model is None:
+        model = self.session.model
+        if model is None:
             return []
         try:
             return pomadeHierarchy.tubeChildren(model, int(tubeId))
@@ -781,10 +769,9 @@ class HierarchyLoop(ToolLoop):
         return True
 
     def _subdivideAlongEdge(self, tubeId, seed):
-        """Pomade_SubdivideTubeEdge over the recorded stroke (audit 267)."""
-        pomadeLibStage.bindV5(self.session.dll)
+        """SubdivideTubeEdge over the recorded stroke (audit 267)."""
         return pomadeLibStage.subdivideTubeEdge(
-            self.session.dll, self.session.model, tubeId, self._edge[0],
+            self.session.model, tubeId, self._edge[0],
             self._edge[1], seed)
 
     def mergeChildrenOfSelection(self):
@@ -846,16 +833,15 @@ class HierarchyLoop(ToolLoop):
         return True
 
     def _parentOf(self, tubeId):
-        dll, model = self._dll(), self.session.model
-        entry = getattr(dll, "Pomade_GetTubeParent", None) if dll else None
-        if entry is None or model is None:
+        model = self.session.model
+        entry = getattr(model, "GetTubeParent", None) if model else None
+        if entry is None:
             return None
-        parent = ctypes.c_int(-1)
-        childIndex = ctypes.c_int(-1)
-        if entry(model, int(tubeId), ctypes.byref(parent),
-                 ctypes.byref(childIndex)) != pomadeLib.POMADE_OK:
+        try:
+            parent, childIndex = entry(int(tubeId))
+        except RuntimeError:
             return None
-        return int(parent.value) if int(childIndex.value) >= 0 else None
+        return int(parent) if int(childIndex) >= 0 else None
 
     def mergeSelected(self):
         """Fold the selected siblings into one tube at their level."""
@@ -1177,8 +1163,10 @@ class HierarchyLoop(ToolLoop):
         session = self.session
         if session.model is None:
             return
-        session.dll.Pomade_SetFocusLevel(session.model,
-                                        int(self.state.activeLevel))
+        try:
+            session.model.SetFocusLevel(int(self.state.activeLevel))
+        except RuntimeError:
+            pass
         self.syncLevelDisplay()
 
     def syncLevelDisplay(self):
@@ -1211,9 +1199,11 @@ class HierarchyLoop(ToolLoop):
                 self.state.hiddenLevels)
             visible = style != "hidden"
             xray = bool(xrayMap.get(level, style == "x-ray"))
-            session.dll.Pomade_SetLevelDisplay(session.model, int(level),
-                                              1 if visible else 0,
+            try:
+                session.model.SetLevelDisplay(int(level), 1 if visible else 0,
                                               1 if xray else 0)
+            except RuntimeError:
+                pass
         session.publish(pomadeLib.POMADE_DIRTY_DISPLAY)
         return True
 

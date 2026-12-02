@@ -468,7 +468,7 @@ def run(appController):
           "Tube shows an instruction line (%r)"
           % workspace._instructionLabel.text())
 
-    handles = {t: pomadeBridge.tubeCenterHandles(session.dll, session.model,
+    handles = {t: pomadeBridge.tubeCenterHandles(session.model,
                                                 t) for t in ids}
     rightTube = max(ids, key=lambda t: pixel3(handles[t][2])[0])
     leftTube = min(ids, key=lambda t: pixel3(handles[t][2])[0])
@@ -543,7 +543,7 @@ def run(appController):
     gizmo = viewport.loop._gizmo
 
     def cvPixel(cv):
-        centers = pomadeBridge.tubeCenterHandles(session.dll, session.model,
+        centers = pomadeBridge.tubeCenterHandles(session.model,
                                                 rightTube)
         return pixel3(centers[cv])
 
@@ -951,7 +951,7 @@ def run(appController):
     state.sculptMirrorX = False
     state.brushTRadius = 0.0
     camera = pomadeCamera.resolve(view)
-    hl = pomadeBridge.tubeCenterHandles(session.dll, session.model, leftTube)
+    hl = pomadeBridge.tubeCenterHandles(session.model, leftTube)
     baseL = tubeCenters(session, leftTube)
     start = pixel3(hl[-2])
     mouse.unheldMove(start)
