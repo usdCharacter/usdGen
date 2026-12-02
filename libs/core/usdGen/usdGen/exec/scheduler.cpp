@@ -360,8 +360,11 @@ void PrepareNodeForEval(UsdGenGraph const &graph, UsdGenCompiledNode &node, UsdG
     uint32_t const nElements = topology->Count(1);
     uint32_t const perElement = node.chunks.empty() ? 0 : node.chunks[0].stride[1];
     UsdGenSpan<const uint32_t> const offs = topology->Offsets(2);
+    // A one-level partition (no stride, no offsets) under a set that still
+    // has items (a RootSet upstream of a ScaleSet) sizes them by its count.
+    bool const oneLevel = !node.chunks.empty() && perElement == 0 && offs.empty();
     uint32_t const nItems = (perElement == 0 && !offs.empty() && size_t(nElements) < offs.size())
-        ? offs[nElements] : nElements * perElement;
+        ? offs[nElements] : oneLevel ? topology->Count(2) : nElements * perElement;
 
     // The channel table: the input's, plus the planes this op emits (and,
     // for a remapper, owns) -- unless a generator or an owning capture that
@@ -430,20 +433,28 @@ void PrepareNodeForEval(UsdGenGraph const &graph, UsdGenCompiledNode &node, UsdG
     // (sharing would make the kernel write the input); a plane the op
     // passes through aliases the input's.
     uint32_t const planes = op.PlanesTouched();
+    // A plane's value count at its own level: items below the element level,
+    // elements at it (a one-level primitive's planes), times its arity.
+    auto values = [&](UsdGenSlot s) -> uint32_t {
+        UsdGenChannelDesc const &d = t[s];
+        uint32_t const n = d.level >= 2 ? nItems : d.level == 1 ? nElements : 1u;
+        return n * std::max<uint32_t>(d.arity, 1u);
+    };
     auto prep = [&](UsdGenSlot s, bool write) {
         uint32_t const have = ValuesOf(prior, s);
+        uint32_t const want = values(s);
         if (write) {
-            bool const fresh = have != nItems ||
+            bool const fresh = have != want ||
                 (hasUp && have && ColumnOf(prior, s) == ColumnOf(up, s));
             S.plans[s] = PlanOwn(fresh ? nullptr : prior, s);
-        } else if (hasUp && ValuesOf(up, s) == nItems) {
+        } else if (hasUp && ValuesOf(up, s) == want) {
             S.plans[s] = PlanShare(up, s);
         } else if (!hasUp && generator) {
             // Source generators own the presence of optional planes (a
             // source without widths keeps none; inventing one would change
             // a consumer's fallback).
             S.plans[s] = PlanKeep(prior, s);
-        } else if (have != nItems) {
+        } else if (have != want) {
             S.plans[s] = PlanOwn(nullptr, s);
         } else {
             S.plans[s] = PlanKeep(prior, s);
