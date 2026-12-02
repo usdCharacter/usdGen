@@ -11,7 +11,7 @@ foreach(_t testUsdGenTileContract testUsdGenStockStormContract testUsdGenInvalid
            testUsdGenExpressionPrimConnection testUsdGenViewportOverlay testUsdGenFurOcclusion
            testUsdGenSourceColor testUsdGenLookPrimvars
            testUsdGenInstance testUsdGenReferenceSource testUsdGenPaintLengthRecook
-           testUsdGenDormantGroom)
+           testUsdGenDormantGroom testUsdGenScalesInstancer)
     usdgen_test_source(_usdgen_src ${_t}.cpp)
     add_executable(${_t} ${_usdgen_src})
     target_link_libraries(${_t} PRIVATE usdGenTestUtilsHd)
@@ -45,6 +45,10 @@ target_compile_definitions(testUsdGenNativeTimePublication PRIVATE
 set_tests_properties(testUsdGenDormantGroom PROPERTIES
     LABELS "T1;scheduling;imaging;scene-owner" TIMEOUT 60)
 set_tests_properties(testUsdGenInvalidation PROPERTIES LABELS "T1;gate:SI-2")
+# Step 14.2: examples/scales-plane.usda publishes an instancer (generic
+# Instances publisher): prim, counts, prototype indices.
+set_tests_properties(testUsdGenScalesInstancer PROPERTIES LABELS "T1;imaging;scales" TIMEOUT 60)
+target_compile_definitions(testUsdGenScalesInstancer PRIVATE USDGEN_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 
 add_test(NAME testUsdGenUnpatchedOpenUsd
     COMMAND ${CMAKE_COMMAND}

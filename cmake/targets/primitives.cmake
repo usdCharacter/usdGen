@@ -66,9 +66,7 @@ target_link_libraries(usdGenScales PUBLIC usdGen usdGenSurface)
 # usdGen loads them at UsdGenEngine::Create, from its own directory, in this
 # order; the backend files follow (cuda.cmake and vulkan.cmake append,
 # vulkan.cmake writes the manifest usdGenExtensions.txt).
-# usdGenScales joins the list with its schema and op contracts (14.2); until
-# then testUsdGenScaleOps loads it from its own manifest.
-set(USDGEN_EXTENSION_TARGETS usdGenSurface usdGenExpr usdGenCurves)
+set(USDGEN_EXTENSION_TARGETS usdGenSurface usdGenExpr usdGenCurves usdGenScales)
 # What hosts and tests link instead of usdGen (step 6.4).
 add_library(usdGenWithPrimitives INTERFACE)
 target_link_libraries(usdGenWithPrimitives INTERFACE usdGen usdGenSurface usdGenExpr usdGenCurves usdGenScales)
