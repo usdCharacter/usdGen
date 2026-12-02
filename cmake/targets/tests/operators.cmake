@@ -138,6 +138,13 @@ set_tests_properties(testUsdGenScaleOps PROPERTIES
     LABELS "T0;registries;scales"
     ENVIRONMENT_MODIFICATION "USDGEN_EXTENSIONS=unset:")
 
+# Step 14.3: one dirty chunk on a scales graph re-evaluates alone; the
+# clean chunks keep their written planes. Default manifest (scales in it).
+add_executable(testUsdGenScaleSparse tests/internal/usdGenScales/testUsdGenScaleSparse.cpp)
+target_link_libraries(testUsdGenScaleSparse PRIVATE usdGenTestUtils usdGenScales)
+add_test(NAME testUsdGenScaleSparse COMMAND testUsdGenScaleSparse)
+set_tests_properties(testUsdGenScaleSparse PROPERTIES LABELS "T0;scales" TIMEOUT 60)
+
 # Step 4 gate 4: an exec-phase intern fails the cook (warns with checks off).
 add_executable(testUsdGenTokenChecks tests/internal/usdGen/testUsdGenTokenChecks.cpp)
 target_link_libraries(testUsdGenTokenChecks PRIVATE usdGenTestUtils)
