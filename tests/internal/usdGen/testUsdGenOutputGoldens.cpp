@@ -32,6 +32,7 @@
 #include "usdGenUsd/lower.h"
 #include "usdGen/api/ext/op.h"
 #include "usdGen/api/ext/opRegistry.h"
+#include "usdGen/api/ext/typeRegistry.h"
 #include "usdGen/exec/scheduler.h"
 #include "usdGen/api/session.h"
 #include "usdGenUsd/walk/usdGenGraphDescBuilderStage.h"
@@ -183,6 +184,22 @@ void AddBuffer(Rows *out, UsdGenCurveBuffer const &b)
     AddPlanes(out, "curve", b.extraCurve);
 }
 
+/// A terminal that is not the default primitive (scales): its element count
+/// and every channel's bytes, in slot order. False for a curve set.
+bool AddOtherPrimitive(Rows *out, UsdGenElementSet const &set)
+{
+    UsdGenChannelTable const &table = set.Channels();
+    if (table.Layout().primitive == UsdGenTypeRegistry::Get().DefaultPrimitive()) return false;
+    out->Add("counts", "elements=" + std::to_string(set.Count(1)));
+    for (UsdGenSlot s = 0; s < table.Size(); ++s) {
+        UsdGenSpan<const unsigned char> const bytes = set.Column<unsigned char>(s);
+        out->Add("channel:" + table[s].name.GetString(),
+                 "bytes=" + std::to_string(bytes.size()) + " " +
+                     Hex(bytes.empty() ? kFnvOffset : Fnv(bytes.data(), bytes.size())));
+    }
+    return true;
+}
+
 void PrintDiagnostics(std::string const &label, std::vector<std::string> const &errors)
 {
     if (!g_verbose) return;
@@ -208,7 +225,7 @@ std::string CookScheduler(UsdGenGraphDesc const &desc, std::string const &label,
         PrintDiagnostics(label + " run", run.diagnostics.errors);
         return "run-failed";
     }
-    AddBuffer(rows, OutputBuffer(graph));
+    if (!AddOtherPrimitive(rows, graph.Output())) AddBuffer(rows, OutputBuffer(graph));
     return "ok";
 }
 
@@ -416,6 +433,7 @@ void RunGraphs(Table *table)
         rows.rows.insert(rows.rows.begin(), {"status", status});
         if (status != "ok") Fail(g.name + ": " + status);
         else if (rows.rows[1].second.rfind("curves=0 ", 0) == 0) Fail(g.name + ": cooks no curves");
+        else if (rows.rows[1].second == "elements=0") Fail(g.name + ": cooks no elements");
         if (status == "ok") {
             for (UsdGenNodeDesc const &n : g.desc.nodes) covered.insert(n.type.GetString());
             CookSession(g.desc, g.name, &rows);
@@ -590,8 +608,13 @@ bool Compare(std::string const &expectedText, std::string const &actualText)
         if (missing.count(g)) std::printf("    missing: %s\n", join(missing[g]).c_str());
         if (added.count(g)) std::printf("    new:     %s\n", join(added[g]).c_str());
     }
-    std::printf("%zu of %zu golden rows differ in %zu graphs\n", diffs, expected.size(),
-                graphs.size());
+    size_t changedRows = 0, missingRows = 0, addedRows = 0;
+    for (auto const &g : changed) changedRows += g.second.size();
+    for (auto const &g : missing) missingRows += g.second.size();
+    for (auto const &g : added) addedRows += g.second.size();
+    std::printf("%zu of %zu golden rows differ in %zu graphs: %zu changed, %zu missing, %zu new%s\n",
+                diffs, expected.size(), graphs.size(), changedRows, missingRows, addedRows,
+                changedRows + missingRows == 0 ? " (additions only)" : "");
     return false;
 }
 

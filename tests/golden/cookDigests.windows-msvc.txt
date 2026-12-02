@@ -13243,6 +13243,182 @@ topology terminal.rootN n=63 ecf7ad92e282b09dc3ad9c55d397e9d3
 topology terminal.rootB n=63 ee9f43d13e879b223f2a8e5b23c56c23
 topology terminal.extraCv n=0 9d30c1f78465995be47dda5e4e4e77ed
 topology terminal.extraCurve n=6 a81ea7dcd995f0805bae1bc24cc51bb4
+== graph/chain/scales/grow
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=151
+f0 terminal.__px bytes=604 854225bf9bea7cd4d7c006dda2840373
+f0 terminal.__py bytes=604 4bc59fc900a1e14d4b365e0012d0e63a
+f0 terminal.__pz bytes=604 d805bc9af9f41045144d27bc698cde96
+f0 terminal.__scaleId bytes=1208 a526cd8995f5cf73fcfc1919b52a1331
+f0 terminal.__orientation bytes=2416 9f0e08f63e1d3fc82e11db18fb52f444
+f0 terminal.__scale bytes=1812 b76c83f1c6b5246291b2b0b58c62dd6c
+f0 terminal.__protoIndex bytes=604 4184a055ebd6cadcb34cf6a5f4c44a7b
+f0 terminal.__rootUV bytes=1208 5787a670eacb1784d8467711037e7064
+f0 terminal.__rootPrim bytes=604 eefba3ddf400f3764da7d47a8384dad0
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=151
+f1 terminal.__px bytes=604 854225bf9bea7cd4d7c006dda2840373
+f1 terminal.__py bytes=604 4bc59fc900a1e14d4b365e0012d0e63a
+f1 terminal.__pz bytes=604 d805bc9af9f41045144d27bc698cde96
+f1 terminal.__scaleId bytes=1208 a526cd8995f5cf73fcfc1919b52a1331
+f1 terminal.__orientation bytes=2416 9f0e08f63e1d3fc82e11db18fb52f444
+f1 terminal.__scale bytes=1812 b76c83f1c6b5246291b2b0b58c62dd6c
+f1 terminal.__protoIndex bytes=604 4184a055ebd6cadcb34cf6a5f4c44a7b
+f1 terminal.__rootUV bytes=1208 5787a670eacb1784d8467711037e7064
+f1 terminal.__rootPrim bytes=604 eefba3ddf400f3764da7d47a8384dad0
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=151
+f12 terminal.__px bytes=604 854225bf9bea7cd4d7c006dda2840373
+f12 terminal.__py bytes=604 4bc59fc900a1e14d4b365e0012d0e63a
+f12 terminal.__pz bytes=604 d805bc9af9f41045144d27bc698cde96
+f12 terminal.__scaleId bytes=1208 a526cd8995f5cf73fcfc1919b52a1331
+f12 terminal.__orientation bytes=2416 9f0e08f63e1d3fc82e11db18fb52f444
+f12 terminal.__scale bytes=1812 b76c83f1c6b5246291b2b0b58c62dd6c
+f12 terminal.__protoIndex bytes=604 4184a055ebd6cadcb34cf6a5f4c44a7b
+f12 terminal.__rootUV bytes=1208 5787a670eacb1784d8467711037e7064
+f12 terminal.__rootPrim bytes=604 eefba3ddf400f3764da7d47a8384dad0
+value edit op.size=0.0149999997
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=151
+value terminal.__px bytes=604 854225bf9bea7cd4d7c006dda2840373
+value terminal.__py bytes=604 4bc59fc900a1e14d4b365e0012d0e63a
+value terminal.__pz bytes=604 d805bc9af9f41045144d27bc698cde96
+value terminal.__scaleId bytes=1208 a526cd8995f5cf73fcfc1919b52a1331
+value terminal.__orientation bytes=2416 9f0e08f63e1d3fc82e11db18fb52f444
+value terminal.__scale bytes=1812 95141597f0c9ef6c4c769b41a36822a3
+value terminal.__protoIndex bytes=604 4184a055ebd6cadcb34cf6a5f4c44a7b
+value terminal.__rootUV bytes=1208 5787a670eacb1784d8467711037e7064
+value terminal.__rootPrim bytes=604 eefba3ddf400f3764da7d47a8384dad0
+topology edit scatter.density=225
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=224
+topology terminal.__px bytes=896 a62444aceb36af8855809dd69574086e
+topology terminal.__py bytes=896 48189b12681bb16e710592a8e93e9ee7
+topology terminal.__pz bytes=896 840ada9e1350c6f888e208572589f749
+topology terminal.__scaleId bytes=1792 944cf4ecc77b8ba2370a998275084af0
+topology terminal.__orientation bytes=3584 d31a495a98c1c657ac2a19c29a8932c4
+topology terminal.__scale bytes=2688 0be07a8fb1098268e88b3e856d90892b
+topology terminal.__protoIndex bytes=896 c329657b4d8538840420ed5a2fc3c384
+topology terminal.__rootUV bytes=1792 00629b3b8414323aec8472cdc58c38eb
+topology terminal.__rootPrim bytes=896 31d4fd87ce2aa2f8380198166e737c5c
+== graph/chain/scales/jitter
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=151
+f0 terminal.__px bytes=604 854225bf9bea7cd4d7c006dda2840373
+f0 terminal.__py bytes=604 4bc59fc900a1e14d4b365e0012d0e63a
+f0 terminal.__pz bytes=604 d805bc9af9f41045144d27bc698cde96
+f0 terminal.__scaleId bytes=1208 a526cd8995f5cf73fcfc1919b52a1331
+f0 terminal.__orientation bytes=2416 c8778fcba16c28f74fb7cef7ff2a6874
+f0 terminal.__scale bytes=1812 59d219c310425719b601a6340c23a916
+f0 terminal.__protoIndex bytes=604 796ecb01faca8c0d5d69ed18abaff16b
+f0 terminal.__rootUV bytes=1208 5787a670eacb1784d8467711037e7064
+f0 terminal.__rootPrim bytes=604 eefba3ddf400f3764da7d47a8384dad0
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=151
+f1 terminal.__px bytes=604 854225bf9bea7cd4d7c006dda2840373
+f1 terminal.__py bytes=604 4bc59fc900a1e14d4b365e0012d0e63a
+f1 terminal.__pz bytes=604 d805bc9af9f41045144d27bc698cde96
+f1 terminal.__scaleId bytes=1208 a526cd8995f5cf73fcfc1919b52a1331
+f1 terminal.__orientation bytes=2416 c8778fcba16c28f74fb7cef7ff2a6874
+f1 terminal.__scale bytes=1812 59d219c310425719b601a6340c23a916
+f1 terminal.__protoIndex bytes=604 796ecb01faca8c0d5d69ed18abaff16b
+f1 terminal.__rootUV bytes=1208 5787a670eacb1784d8467711037e7064
+f1 terminal.__rootPrim bytes=604 eefba3ddf400f3764da7d47a8384dad0
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=151
+f12 terminal.__px bytes=604 854225bf9bea7cd4d7c006dda2840373
+f12 terminal.__py bytes=604 4bc59fc900a1e14d4b365e0012d0e63a
+f12 terminal.__pz bytes=604 d805bc9af9f41045144d27bc698cde96
+f12 terminal.__scaleId bytes=1208 a526cd8995f5cf73fcfc1919b52a1331
+f12 terminal.__orientation bytes=2416 c8778fcba16c28f74fb7cef7ff2a6874
+f12 terminal.__scale bytes=1812 59d219c310425719b601a6340c23a916
+f12 terminal.__protoIndex bytes=604 796ecb01faca8c0d5d69ed18abaff16b
+f12 terminal.__rootUV bytes=1208 5787a670eacb1784d8467711037e7064
+f12 terminal.__rootPrim bytes=604 eefba3ddf400f3764da7d47a8384dad0
+value edit op.rotateJitter=45
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=151
+value terminal.__px bytes=604 854225bf9bea7cd4d7c006dda2840373
+value terminal.__py bytes=604 4bc59fc900a1e14d4b365e0012d0e63a
+value terminal.__pz bytes=604 d805bc9af9f41045144d27bc698cde96
+value terminal.__scaleId bytes=1208 a526cd8995f5cf73fcfc1919b52a1331
+value terminal.__orientation bytes=2416 92f18e51e89171a35383f788466d520f
+value terminal.__scale bytes=1812 59d219c310425719b601a6340c23a916
+value terminal.__protoIndex bytes=604 796ecb01faca8c0d5d69ed18abaff16b
+value terminal.__rootUV bytes=1208 5787a670eacb1784d8467711037e7064
+value terminal.__rootPrim bytes=604 eefba3ddf400f3764da7d47a8384dad0
+topology edit scatter.density=225
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=224
+topology terminal.__px bytes=896 a62444aceb36af8855809dd69574086e
+topology terminal.__py bytes=896 48189b12681bb16e710592a8e93e9ee7
+topology terminal.__pz bytes=896 840ada9e1350c6f888e208572589f749
+topology terminal.__scaleId bytes=1792 944cf4ecc77b8ba2370a998275084af0
+topology terminal.__orientation bytes=3584 e46c77cd23287fa8e9f1ee204542faac
+topology terminal.__scale bytes=2688 d5ecd06c9f7aab38e439d4d7c9c9dd07
+topology terminal.__protoIndex bytes=896 afb03cfb61a3ac95b9cd388267d47646
+topology terminal.__rootUV bytes=1792 00629b3b8414323aec8472cdc58c38eb
+topology terminal.__rootPrim bytes=896 31d4fd87ce2aa2f8380198166e737c5c
 == example/clump-ptex-plane.usda:/World/Groom/Fur
 f0 status ok
 f0 tiles n=32 curves=16003 cvs=192036
@@ -23538,6 +23714,94 @@ topology terminal.rootN n=18000 48c0d15f1c00b2eb25daba1ec4a4758b
 topology terminal.rootB n=18000 f6cc8967b728c0d18ce3b35a22386f0c
 topology terminal.extraCv n=0 9d30c1f78465995be47dda5e4e4e77ed
 topology terminal.extraCurve n=0 9d30c1f78465995be47dda5e4e4e77ed
+== example/scales-plane.usda:/World/Groom/Scales
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=400
+f0 terminal.__px bytes=1600 0f5469ff34daa52b71f7438eda53a23e
+f0 terminal.__py bytes=1600 78f71039dcebdb41e910f38310788bbb
+f0 terminal.__pz bytes=1600 d00ad1dc2939b74223d2a8900c00f1c2
+f0 terminal.__scaleId bytes=3200 84254bef0eef12c369de6b8310f0b568
+f0 terminal.__orientation bytes=6400 484680b44f5e571c69e81415b2041362
+f0 terminal.__scale bytes=4800 c31bb1376ac4867d2e0a20e02b7ec80d
+f0 terminal.__protoIndex bytes=1600 47ed3c75130ad6950c44af05d707a16a
+f0 terminal.__rootUV bytes=3200 878058bddb4050ee2d0d81c0af27ebcd
+f0 terminal.__rootPrim bytes=1600 78f71039dcebdb41e910f38310788bbb
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=400
+f1 terminal.__px bytes=1600 0f5469ff34daa52b71f7438eda53a23e
+f1 terminal.__py bytes=1600 78f71039dcebdb41e910f38310788bbb
+f1 terminal.__pz bytes=1600 d00ad1dc2939b74223d2a8900c00f1c2
+f1 terminal.__scaleId bytes=3200 84254bef0eef12c369de6b8310f0b568
+f1 terminal.__orientation bytes=6400 484680b44f5e571c69e81415b2041362
+f1 terminal.__scale bytes=4800 c31bb1376ac4867d2e0a20e02b7ec80d
+f1 terminal.__protoIndex bytes=1600 47ed3c75130ad6950c44af05d707a16a
+f1 terminal.__rootUV bytes=3200 878058bddb4050ee2d0d81c0af27ebcd
+f1 terminal.__rootPrim bytes=1600 78f71039dcebdb41e910f38310788bbb
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=400
+f12 terminal.__px bytes=1600 0f5469ff34daa52b71f7438eda53a23e
+f12 terminal.__py bytes=1600 78f71039dcebdb41e910f38310788bbb
+f12 terminal.__pz bytes=1600 d00ad1dc2939b74223d2a8900c00f1c2
+f12 terminal.__scaleId bytes=3200 84254bef0eef12c369de6b8310f0b568
+f12 terminal.__orientation bytes=6400 484680b44f5e571c69e81415b2041362
+f12 terminal.__scale bytes=4800 c31bb1376ac4867d2e0a20e02b7ec80d
+f12 terminal.__protoIndex bytes=1600 47ed3c75130ad6950c44af05d707a16a
+f12 terminal.__rootUV bytes=3200 878058bddb4050ee2d0d81c0af27ebcd
+f12 terminal.__rootPrim bytes=1600 78f71039dcebdb41e910f38310788bbb
+value edit jitter.rotateJitter=30
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=400
+value terminal.__px bytes=1600 0f5469ff34daa52b71f7438eda53a23e
+value terminal.__py bytes=1600 78f71039dcebdb41e910f38310788bbb
+value terminal.__pz bytes=1600 d00ad1dc2939b74223d2a8900c00f1c2
+value terminal.__scaleId bytes=3200 84254bef0eef12c369de6b8310f0b568
+value terminal.__orientation bytes=6400 751496e07a27b39ce46615c99e8aabe5
+value terminal.__scale bytes=4800 c31bb1376ac4867d2e0a20e02b7ec80d
+value terminal.__protoIndex bytes=1600 47ed3c75130ad6950c44af05d707a16a
+value terminal.__rootUV bytes=3200 878058bddb4050ee2d0d81c0af27ebcd
+value terminal.__rootPrim bytes=1600 78f71039dcebdb41e910f38310788bbb
+topology edit scatter.density=600
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=600
+topology terminal.__px bytes=2400 b950bbaef92369b6cd50386dcd636d6e
+topology terminal.__py bytes=2400 d73311820cfacdd66904c59f8f722722
+topology terminal.__pz bytes=2400 fffc628f8dc55e1a7aef90b105623346
+topology terminal.__scaleId bytes=4800 877577ebb888b0b9a14cc316b88d559f
+topology terminal.__orientation bytes=9600 f111435727902906377ff47a91c74d68
+topology terminal.__scale bytes=7200 50c8296604cadab2cacf39de5118699a
+topology terminal.__protoIndex bytes=2400 86993d8f9d59a0225d41ce489b39d603
+topology terminal.__rootUV bytes=4800 e6ede63eb435a4c5eddcabf499ae02cf
+topology terminal.__rootPrim bytes=2400 d73311820cfacdd66904c59f8f722722
 == example/scatter-grow-plane.usda:/World/Groom/Fur
 f0 status ok
 f0 tiles n=2 curves=600 cvs=3000
