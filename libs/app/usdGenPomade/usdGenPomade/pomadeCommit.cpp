@@ -3353,45 +3353,123 @@ PomadeHydrateModel(UsdStagePtr const &stage, SdfPath const &groomPath,
                 knownTubes.end();
         (known ? claimed : foreign).push_back(i);
     }
-    auto guidesEqual = [&](PomadeSnapshotGuides const &candidate) {
-        bool equal = claimed.size() == candidate.counts.size() &&
-                     candidate.ids.size() == candidate.counts.size() &&
-                     candidate.tubeIds.size() == candidate.counts.size();
+    // Regenerated guides authenticate the stored ones when the curve
+    // structure (counts, ids, tube ids) matches exactly and every point is
+    // within a rounding tolerance. The bytes are compared first: a stage
+    // written on this platform always round-trips bit-exactly, and
+    // guidesBitEqual reports that. The tolerance exists because the guide
+    // generators call libm (sin, cos, atan2, pow, acos), which is only
+    // faithfully rounded and differs in the last bit between the C runtimes
+    // (MSVC's UCRT and glibc), so a groom saved on one platform regenerates
+    // 1-ulp-different angles on another and the difference propagates into
+    // the points. Measured on examples/pomade-braid-hierarchy.usda with every
+    // libm result in usdGenPomade moved to its other faithful rounding: the
+    // structure stays equal and points move by at most 4.8e-7 (two ulps at
+    // its largest coordinate, 3). kGuideToleranceUlps float epsilons of the
+    // groom's largest stored coordinate (9.2e-5 there) leaves a wide margin
+    // for deeper hierarchies and is still far below any edit a hand or a DCC
+    // makes; a moved point, a changed count or a foreign curve still fails.
+    struct _GuideMatch {
+        bool structural = false;
+        bool bitEqual = false;
+        double maxDeviation = 0.0;
+    };
+    double guideScale = 0.0;
+    for (GfVec3f const &p : storedPoints) {
+        for (int k = 0; k < 3; ++k) {
+            if (std::isfinite(p[k])) {
+                guideScale = std::max(guideScale, std::fabs(double(p[k])));
+            }
+        }
+    }
+    constexpr double kGuideToleranceUlps = 256.0;
+    double const guideTolerance =
+        kGuideToleranceUlps *
+        double(std::numeric_limits<float>::epsilon()) * guideScale;
+    auto compareGuides = [&](PomadeSnapshotGuides const &candidate) {
+        _GuideMatch match;
+        match.structural =
+            claimed.size() == candidate.counts.size() &&
+            candidate.ids.size() == candidate.counts.size() &&
+            candidate.tubeIds.size() == candidate.counts.size();
+        match.bitEqual = match.structural;
         size_t candidateOffset = 0;
-        for (size_t g = 0; equal && g < claimed.size(); ++g) {
+        for (size_t g = 0; match.structural && g < claimed.size(); ++g) {
             size_t const s = claimed[g];
-            equal = s < storedIds.size() && s < storedTubeIds.size() &&
-                    storedCounts[s] == candidate.counts[g] &&
-                    storedIds[s] == candidate.ids[g] &&
-                    storedTubeIds[s] == candidate.tubeIds[g];
-            for (int c = 0; equal && c < candidate.counts[g]; ++c) {
-                equal = std::memcmp(
-                    &storedPoints[storedOffset[s] + size_t(c)],
-                    &candidate.points[(candidateOffset + size_t(c)) * 3],
-                    sizeof(float) * 3) == 0;
+            match.structural =
+                s < storedIds.size() && s < storedTubeIds.size() &&
+                storedCounts[s] == candidate.counts[g] &&
+                storedIds[s] == candidate.ids[g] &&
+                storedTubeIds[s] == candidate.tubeIds[g] &&
+                (candidateOffset + size_t(candidate.counts[g])) * 3 <=
+                    candidate.points.size();
+            for (int c = 0; match.structural && c < candidate.counts[g]; ++c) {
+                GfVec3f const &stored = storedPoints[storedOffset[s] + size_t(c)];
+                float const *regenerated =
+                    &candidate.points[(candidateOffset + size_t(c)) * 3];
+                if (std::memcmp(stored.data(), regenerated,
+                                sizeof(float) * 3) == 0) {
+                    continue;
+                }
+                match.bitEqual = false;
+                for (int k = 0; k < 3; ++k) {
+                    double const d =
+                        std::fabs(double(stored[k]) - double(regenerated[k]));
+                    // NaN or inf never authenticates.
+                    match.maxDeviation = std::isfinite(d)
+                        ? std::max(match.maxDeviation, d)
+                        : std::numeric_limits<double>::infinity();
+                }
             }
             candidateOffset += size_t(candidate.counts[g]);
         }
-        return equal;
+        match.bitEqual = match.bitEqual && match.structural;
+        return match;
     };
-    bool equal = guidesEqual(regen);
+    _GuideMatch const current = compareGuides(regen);
+    _GuideMatch matched = current;
     PomadeSnapshotGuides legacyRegen;
     PomadeSnapshotGuides const *verified = &regen;
-    if (!equal && legacyRootSampler) {
-        // A markerless layer is admitted only when its guide bytes exactly
-        // match the old deterministic face-list/disc generator.  This keeps
-        // edited legacy guide data rejected just as strictly as new data.
+    if (!current.bitEqual && legacyRootSampler) {
+        // A markerless layer is admitted only when its guides match the old
+        // deterministic face-list/disc generator under the same rule. This
+        // keeps edited legacy guide data rejected just as strictly as new
+        // data. A bit-exact match wins over a match within tolerance.
         legacyRegen = _LegacyGuidesFromSnapshot(check);
-        equal = guidesEqual(legacyRegen);
-        if (equal) {
+        _GuideMatch const legacy = compareGuides(legacyRegen);
+        // Ranked: bit-exact, then structurally equal with the smaller
+        // deviation (which is also the better diagnostic on a failure).
+        bool const preferLegacy =
+            legacy.bitEqual ||
+            (legacy.structural &&
+             (!current.structural ||
+              legacy.maxDeviation < current.maxDeviation));
+        if (preferLegacy) {
+            matched = legacy;
             verified = &legacyRegen;
         }
     }
+    bool const equal =
+        matched.structural &&
+        (matched.bitEqual || matched.maxDeviation <= guideTolerance);
     result.guideCount = verified->counts.size();
-    result.guidesBitEqual = equal;
+    result.guidesBitEqual = matched.bitEqual;
+    result.guidesMaxDeviation = matched.maxDeviation;
+    result.guidesTolerance = guideTolerance;
     if (!equal) {
-        return fail("regenerated guides differ from the stored Guides "
-                    "(foreign or hand-edited guide data)");
+        char detail[160];
+        if (matched.structural) {
+            std::snprintf(detail, sizeof(detail),
+                          "; max point deviation %.9g exceeds the tolerance "
+                          "%.9g",
+                          matched.maxDeviation, guideTolerance);
+        } else {
+            std::snprintf(detail, sizeof(detail),
+                          "; the curve counts, ids or tube ids differ");
+        }
+        return fail(std::string("regenerated guides differ from the stored "
+                                "Guides (foreign or hand-edited guide data") +
+                    detail + ")");
     }
     // region-v1 guide bytes were generated with raw K4 frames. Once those
     // bytes have authenticated, migrate the live model's region roots to

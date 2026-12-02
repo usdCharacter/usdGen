@@ -607,7 +607,7 @@ Left over (step 13):
 | Zero-copy numpy views for guide, preview and tube points | only if a profile shows the copies |
 | "C ABI" in comments of about 15 Python files and `USDGENPOMADE_DLL` as the build-tree hint | cleanup |
 | `examples/` is outside `testUsdGenNoCtypes` (`examples/felt/check_groom.py` calls kernel32 through ctypes) | widen the gate with that file excluded |
-| `examples/pomade-braid-hierarchy.usda` is older than the committer (no `usdGen:pomade:output:*`, `rootSampler`, `subdivider`); the generator writes them now | regenerate when the braid tests are reviewed |
+| `examples/pomade-braid-hierarchy.usda` is older than the committer (no `usdGen:pomade:output:*`, `rootSampler`, `subdivider`); the generator writes them now. It still hydrates through the markerless legacy branch (bit-exact on Windows). Its Linux failure in `testUsdGenAppPomadeStage` was not staleness: libm differs in the last bit between UCRT and glibc, the regenerated guides moved by 2 ulps, and hydrate compared bytes. Hydrate now admits 256 float epsilons of the largest stored coordinate (2026-12-02) | regenerate when the braid tests are reviewed (the file has rows in the cook-digest and output goldens) |
 | T3 pixel tests need an OpenGL 4.5 desktop session | CI / an interactive session |
 | Linux CI run: app tests on python3.12, `--no-undefined`, the module | when the branch is pushed |
 

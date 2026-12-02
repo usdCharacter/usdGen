@@ -1199,6 +1199,42 @@ main()
         Check(!fr.ok && !fr.guidesBitEqual,
               "a marked current sampler rejects hand-edited guides");
     }
+    // Rounding drift is not an edit: libm differs in the last bit between
+    // platforms, so a groom saved elsewhere regenerates a few ulps away. A
+    // one-ulp move hydrates (not bit-equal, within the tolerance); a move of
+    // 1e-3, far below what an artist could see, still fails closed.
+    {
+        auto hydrateNudged = [&](float delta, bool ulp) {
+            UsdStageRefPtr ns = UsdStage::CreateInMemory("pomadeNudged");
+            SdfLayerRefPtr over =
+                SdfLayer::CreateAnonymous("pomade-nudged-over");
+            ns->GetSessionLayer()->InsertSubLayerPath(live->GetIdentifier(), 0);
+            ns->GetSessionLayer()->InsertSubLayerPath(over->GetIdentifier(), 0);
+            ns->SetEditTarget(over);
+            UsdPrim ng = ns->GetPrimAtPath(SdfPath("/PomadeGroom/Guides"));
+            VtVec3fArray pts;
+            ng.GetAttribute(TfToken("points")).Get(&pts);
+            if (!pts.empty()) {
+                float &x = pts[pts.size() / 2][0];
+                x = ulp ? std::nextafter(x, x + 1.0f) : x + delta;
+                ng.GetAttribute(TfToken("points")).Set(pts);
+            }
+            PomadeModel nm;
+            return usdGenPomade::PomadeHydrateModel(ns, SdfPath("/PomadeGroom"),
+                                                  &nm);
+        };
+        usdGenPomade::PomadeHydrateResult const drift = hydrateNudged(0.0f, true);
+        Check(drift.ok && !drift.guidesBitEqual &&
+                  drift.guidesMaxDeviation > 0.0 &&
+                  drift.guidesMaxDeviation <= drift.guidesTolerance,
+              "one ulp of guide drift hydrates within the tolerance");
+        usdGenPomade::PomadeHydrateResult const edit = hydrateNudged(1e-3f, false);
+        Check(!edit.ok && !edit.guidesBitEqual &&
+                  edit.guidesMaxDeviation > edit.guidesTolerance &&
+                  edit.diagnostic.find("exceeds the tolerance") !=
+                      std::string::npos,
+              "a 1e-3 guide edit is rejected: " + edit.diagnostic);
+    }
     // Old layers do not carry rootSampler.  They may use the legacy fill
     // only when every guide byte validates; removing the marker must not let
     // an edited legacy guide set through the compatibility branch.
