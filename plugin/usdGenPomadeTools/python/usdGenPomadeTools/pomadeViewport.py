@@ -1931,10 +1931,10 @@ class ViewportController:
         edge on) is centred at the current distance rather than zoomed onto,
         so repeated F never dives through the groom.
         """
-        from pxr import Gf
         view = self._view
         if view is None:
             return False
+        from pxr import Gf
         bounds = self.frameBounds()
         if bounds is None:
             return False

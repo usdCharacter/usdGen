@@ -14,7 +14,7 @@ usdGen is an OpenUSD 26.08 plugin that generates and grooms hair and fur and pub
 | `libs/core/primitives/usdGen{Surface,Expr,Curves}`, `libs/core/backends/usdGen{Cuda,Vulkan}` | Primitives and execution backends, loaded by `usdGen` as extensions (`usdGenExtensions.txt`) |
 | `libs/hosts/usdGenHydra/primitives/curves` | Hydra adapter for curves (`usdGenHydraCurves`) and the hair shaders |
 | `libs/hosts/usdGenHydra/usdGenImaging`, `plugin/usdGenImaging` | Hydra scene index, tile publisher |
-| `libs/app/usdGenApp` | App layer: brush, expression-tools and playback-status C ABI (`usdGenApp` library) and the `usdGenApp._usdGenApp` Python module |
+| `libs/app/usdGenApp` | App layer: brush, expression-tools and playback-status C++ facades (`usdGenApp` library) and the `usdGenApp._usdGenApp` nanobind module over them and the Pomade facades |
 | `libs/hosts/usdGenUsd/usdGenUsd` | USD host: SdfPath to node keys, `Lower`, the stage builder (`walk/`) and image maps (`resolve/`) |
 | `libs/hosts/usdGenUsd/schema` | Hand-written `schema.usda` and the checked-in generated resources (`resources/`) |
 | `libs/app/usdGenPomade`, `plugin/usdGenPomade`, `plugin/usdGenPomadeTools` | Pomade model, scene index, and usdview tool |

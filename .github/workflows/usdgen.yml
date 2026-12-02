@@ -444,6 +444,13 @@ jobs:
           key: usdgen-build-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
           fail-on-cache-miss: true
 
+      # The usdGenApp tests (label app) run the build's _usdGenApp module
+      # under /usr/bin/python3 and hand numpy arrays across it.
+      - name: Install python3-numpy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-numpy
+
       # CMakeLists.txt labels all five gate B-1 tests — the three
       # testUsdGenLinkRule_* tests plus testUsdGenIncludeRule and
       # testUsdGenNoThirdPartyExports — "T0", so this single anchored run

@@ -11,7 +11,12 @@ if(USDGEN_BUILD_PYTHON)
             "${PROJECT_VERSION}" "${USDGEN_APP_PYTHON_DIR}")
     # bin/launch_env last: the last prepend lands first on PYTHONPATH, so its
     # sitecustomize is the one Python runs (nanousd scrub; no-op without it).
+    # The prefix's own pxr (when it has Python) comes before any other: once
+    # a test opens a stage, Tf imports the script modules of the libraries
+    # it loaded, and a pxr from another OpenUSD (a pip usd-core in the
+    # interpreter's site-packages) fails there with a traceback.
     usdgen_test_path_list_ops(_usdgen_app_python_env PYTHONPATH path_list_prepend
+        "${USDGEN_TEST_USD_DIR}/lib/python" "${USDGEN_TEST_USD_DIR}/Lib/site-packages"
         "${CMAKE_CURRENT_BINARY_DIR}/python"
         "${CMAKE_CURRENT_SOURCE_DIR}/bin/launch_env")
     # The module's dependencies: usdGenApp/__init__.py opens the OpenUSD
