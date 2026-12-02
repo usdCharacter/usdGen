@@ -5,6 +5,7 @@ package. argv: expected version, staged package dir."""
 
 import os
 import sys
+import warnings
 
 
 def _fail(msg):
@@ -18,8 +19,14 @@ def _norm(path):
 
 def main():
     expected, staged = sys.argv[1], sys.argv[2]
-    import usdGenApp
-    from usdGenApp import _usdGenApp
+    # A binding registered twice (one C++ type bound in two files) is only a
+    # RuntimeWarning from nanobind; it is a bug all the same.
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        import usdGenApp
+        from usdGenApp import _usdGenApp
+    for w in caught:
+        _fail("importing usdGenApp warned: %s" % w.message)
 
     if usdGenApp.__version__ != expected:
         _fail("usdGenApp.__version__ %r, expected %r"

@@ -1,15 +1,14 @@
 // Copyright (c) 2026 Nick Burkard
 // SPDX-License-Identifier: MIT
 //
-// usdGenApp._usdGenApp: brush, overlay, groom-stats and playback-status
-// bindings (step 13.3, B3) over usdGenApp/brush/brushFacade.h and
-// usdGenApp/playback/playbackStatus.h. Methods keep the facade names;
+// usdGenApp._usdGenApp: brush, overlay and groom-stats bindings (step
+// 13.3, B3) over usdGenApp/brush/brushFacade.h. PlaybackStatus is bound in
+// exprTools.cpp. Methods keep the facade names;
 // out-parameters become return values; negative facade codes raise
 // RuntimeError. Arrays in are C-contiguous buffers read in place; arrays
 // out are numpy copies, or are written in place into an optional out=.
 
 #include "usdGenApp/brush/brushFacade.h"
-#include "usdGenApp/playback/playbackStatus.h"
 
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
@@ -431,42 +430,6 @@ void BindPreview(nb::module_ &m)
             "(curves, totalLength) published for the groom, or None.");
 }
 
-void BindPlayback(nb::module_ &m)
-{
-    nb::class_<PlaybackStatus>(m, "PlaybackStatus",
-        "Read-only, nonblocking playback publication snapshot.")
-        .def_static("CopyPlaybackStatusJson",
-            [](std::string const &selectorJson, double requestedFrame) {
-                std::string text;
-                bool ok = false;
-                {
-                    nb::gil_scoped_release release;
-                    // The size can grow between calls; retry a few times.
-                    std::size_t need = PlaybackStatus::CopyPlaybackStatusJson(
-                        selectorJson.c_str(), requestedFrame, nullptr, 0);
-                    for (int attempt = 0; attempt < 4 && need != 0; ++attempt) {
-                        std::vector<char> buf(need, '\0');
-                        std::size_t const got =
-                            PlaybackStatus::CopyPlaybackStatusJson(
-                                selectorJson.c_str(), requestedFrame,
-                                buf.data(), buf.size());
-                        if (got != 0 && got <= buf.size()) {
-                            text.assign(buf.data(), got - 1);
-                            ok = true;
-                            break;
-                        }
-                        need = got;
-                    }
-                }
-                if (!ok)
-                    throw std::runtime_error(
-                        "PlaybackStatus.CopyPlaybackStatusJson failed");
-                return text;
-            },
-            "selectorJson"_a, "requestedFrame"_a,
-            "The playback status JSON text (GIL released).");
-}
-
 }  // namespace
 
 void BindBrush(nb::module_ &m)
@@ -486,7 +449,7 @@ void BindBrush(nb::module_ &m)
     BindMesh(m);
     BindStroke(m);
     BindPreview(m);
-    BindPlayback(m);
+    // PlaybackStatus is bound once, in exprTools.cpp (B4).
 }
 
 }  // namespace usdGenApp
