@@ -67,12 +67,16 @@ Gates (ctest label `gate`). The baselines only go down; lower them in the same c
 | `testUsdGenNoHydraInEngine` (9a: presentation, primvar and curve-basis words in libs/core/usdGen) | empty | empty |
 | `testUsdGenHydraNoCurvesInclude` (9b: no usdGenCurves or curve-publication include in libs/hosts/usdGenHydra) | empty | empty |
 | `testUsdGenNoPxrLink_{usdGenCuda,usdGenVulkan}` | empty | empty |
-| `testUsdGenNoPxrLink_<t>` for every library with a source under libs/base or libs/core (11.8: usdGenSurface, usdGenExpr, usdGenCurves, usdGenCurves{Cuda,Vulkan}, usdGen{Surface,Expr}{Cuda,Vulkan}) | empty | empty |
+| `testUsdGenNoPxrLink_<t>` for every library with a source under libs/base or libs/core (11.8: usdGenSurface, usdGenExpr, usdGenCurves, usdGenCurves{Cuda,Vulkan}, usdGen{Surface,Expr}{Cuda,Vulkan}; 14: usdGenScales) | empty | empty |
 | `testUsdGenNoPxrUsdImagingBelowHosts` (10a: no `pxr/usd`, `pxr/imaging` include under libs/base, libs/core) | empty | empty |
 | `testUsdGenNoInternalIncludes` (12.2: no `usdGen/{registries,compile,exec}` include outside libs/core/usdGen and tests/internal) | usdGenVulkan `externalRetirement.cpp` 1 | empty |
-| `testUsdGenHostsNoExtIncludes` (12.2: hosts and Pomade use api/, not api/ext/) | 7 in 5 files (usdGenImaging, usdGenUsd) | empty at 13 |
+| `testUsdGenHostsNoExtIncludes` (12.2: hosts and Pomade use api/, not api/ext/) | 8 in 6 files (usdGenImaging, usdGenUsd; unchanged since a3d83204) | empty |
 | `testUsdGenApiSelfContained` (12.2: api/ includes only api/, the usdGenMath headers and the standard library) and `usdGenApiHeaderProbe` (every api header compiles alone) | empty, builds | stays |
 | `testUsdGenInstallOnlyApi` (12.5: only `include/usdGen/api` and the usdGenMath headers install; `usdGen::usdGen` is the only exported target) | green | stays |
+| `testUsdGenNoCtypes` (13: ctypes in `*.py` under plugin, bin, tools, tests, libs; usdNoodles excluded) | empty (13.7) | empty |
+| `testUsdGenNoCAbi` (13: `extern "C"` in libs/hosts, libs/app except `usdGenRegister`) | empty (13.7) | empty |
+| `testUsdGenNoRawThreads` (13: `std::thread` in libs outside the scheduler, worker pool, execution retirement and usdGenVulkan) | empty (13.5) | empty |
+| `testUsdGenStep14Done` (14.3, D22: libs/core/usdGen unchanged since `step14Base.txt`, at most one new Hydra adapter folder; CI job `step14-done`, STRICT) | green (base 089751c4) | retire or re-pin when step 14 merges |
 
 To refresh a baseline, use the `cmake -DWRITE=ON ... -P cmake/gates/RatchetScan.cmake` line in the header of `Gates.cmake`.
 
@@ -146,7 +150,7 @@ Left over, none of it blocking 4:
 | `UsdGenWorkerPool` and `UsdGenTaskScheduler` are two pools | merge during step 5 |
 | Ops outside the bench graph still make a fresh capture on re-capture (no `Recyclable()`) | step 5, ElementSet arenas |
 | No cook-lane epoch drain; idle scheduler workers drain | step 5 |
-| Pomade lanes keep their own threads | step 13 |
+| ~~Pomade lanes keep their own threads~~ | done in M13 (13.5) |
 | Cache domains, Ptex cache and op registry are made on first use, not in `Engine::Create` | step 5 (step 4 freezes the registries at the first compile) |
 
 ### 4 and 4a. Done
@@ -385,7 +389,7 @@ Left over (steps 8 and 9):
 | GPU-path cooks allocate: 852 per warm CUDA Session cook (`testUsdGenCudaAsyncCook` prints it); the Vulkan test does not count (R11) | 11 (arena-backed types), with an allocation gate for the device path |
 | Synchronous CUDA `Apply`/`Finish` entry points kept only for kernel and parity tests (most of the 91 gate-8b hits) | 12 (re-home the tests, delete the hooks) |
 | Noise and root-frame validate readback and the point-override phase 1-2 gate are timeline Waits inside Begin | design call when they get an async cook caller |
-| usdGenImaging still links usdGenSurface and usdGenExpr (brush and tools APIs) | 13 |
+| usdGenImaging still links usdGenSurface (usdGenExpr dropped in 13.1 with the brush and tools APIs) | host facades |
 | `api/deformBinding.h` is installed but includes `usdGenMath/rbf.h`, which is not (as do the `ops/rbfField.h` shim and usdGenCurves/ops/deform.h); it also carries `VtVec3fArray` | 11 (usdGenMath to base types), 12 (install only api/) |
 | 9.6 zero-copy VtArray (D16): deliberately not attempted | after 11 (arena-backed CowArray), only if `hydra.publish` needs it |
 | T3 usdview pixel tests need an OpenGL 4.5 desktop session; not green on this box this run | CI / an interactive session |
@@ -550,15 +554,63 @@ Left over (step 12):
 | `testUsdGenNoInternalIncludes` baseline: usdGenVulkan `externalRetirement.cpp` | 13, or any step |
 | Owning std types still cross in api/: `UsdGenDiagnostics` (`std::vector<std::string>`), `std::shared_ptr` snapshots and `std::function` callbacks in `api/session.h` | 13 (nanobind facades) |
 | `usdGenCookStats` needs the internals | 13 (port to api/) |
-| Installed-tree CI step has `build/` on `LD_LIBRARY_PATH` | next CI touch |
+| ~~Installed-tree CI step has `build/` on `LD_LIBRARY_PATH`~~ | done (6ef702ca, merged in M13) |
 | Linux CI run: hidden ELF build, `--no-undefined`, install-check OFF, the linux-gcc goldens | when the branch is pushed |
 | T3 pixel tests need an OpenGL 4.5 desktop session | CI / an interactive session |
 | `convert/array.h` zero-copy casts are inline in a header (from 11) | 13, or a design call |
 
-### 13. nanobind
+### 13. nanobind. Done
 
 - **Goal:** the app layer moves to nanobind over the C++ API. Delete `usdGenImaging/cApi.h`, `usdGenToolsApi.h` and the ctypes layer. Pomade moves onto `Cow<>` state over usdGenCurves.
 - **Note:** Pomade's lock rows (step 3) are easiest to do here.
+
+M13 (13.0-13.7). Done:
+
+- **13.0:** nanobind v3.1.0 vendored (`thirdparty/nanobind`, robin_map; THIRD_PARTY/NOTICE rows); option `USDGEN_BUILD_PYTHON` (default: Python 3.10+ `Development.Module` found); `usdGenApp._usdGenApp` builds into `<build>/python/usdGenApp` beside the staged package and installs to `lib/python/usdGenApp` (RPATH `$ORIGIN/../..` on ELF); `testUsdGenAppImport`; RatchetScan `GLOBS`; gates `testUsdGenNoCtypes`, `testUsdGenNoCAbi`, `testUsdGenNoRawThreads`; CI build jobs install `python3-dev python3-numpy` and configure with `-DPython_EXECUTABLE=/usr/bin/python3`.
+- **13.1:** `libs/usdGenPomade` -> `libs/app/usdGenPomade`; brush, expression tools and playback status leave usdGenImaging for the SHARED `usdGenApp` library (`libs/app/usdGenApp/usdGenApp/{brush,tools,playback}`); usdGenImaging no longer links usdGenExpr.
+- **13.2:** C++ facades: `PomadeApi`, `PomadeCommitterApi`, `PomadeBakeApi` (usdGenPomade, `pomadeFacade.h`; owning objects are deleted by their own class `operator delete` in usdGenPomade) and `BrushMesh`, `BrushStroke`, `BrushPreview`, `ExprTools`, `PlaybackStatus` (usdGenApp). Statuses are `UsdGenStatus`; the C++ Pomade, brush, playback and tools tests drive the facades.
+- **13.3:** bindings, one file per group (`libs/app/usdGenApp/python/{pomade,pomadeStage,brush,exprTools}.cpp`); smoke tests `testUsdGenApp{Pomade,PomadeStage,Brush,ExprTools}` (plain python and numpy, no pxr).
+- **13.4:** the 66 Python files (pomadeLib, pomadeLibStage, pomadeSession, pomadeBridge, the rest of usdGenPomadeTools, usdGenTools, record_pomade, testenv, T3 drivers) call the module; the helpers keep their names.
+- **13.5:** `UsdGenSerialLane` gains `Idle`/`Drain`; the Pomade committer, the Pomade bake worker and usdGenSurface's attribute-bake worker are kick tasks on serial lanes over the process scheduler (no thread of their own); `noRawThreads.txt` empty.
+- **13.6:** Pomade rollback and model state on `UsdGenCow`; the undo budget counts unique bytes; `testUsdGenPomadeUndoSharing`.
+- **13.7:** the Pomade C ABI, `FromCtypesHandle`/`CtypesHandle` and every ctypes loader are gone; `noCtypes.txt` and `noCAbi.txt` empty.
+
+Deviations: arrays out of the module are numpy copies (a capsule in the module frees what the module allocated); the design's zero-copy guide/preview/tube views over a `UsdGenRef` were not built. Every PomadeApi call and the committer/bake calls that do work release the GIL, not only the waiting ones. Committer and bake objects are non-owning nanobind instances whose keep-alive payload deletes the facade (GIL released) and holds the model's Python object, so a committer or bake keeps its model alive. The lane API is the step-8 `UsdGenSerialLane` (`Kick`, constant-initialised) plus `Idle`/`Drain`, not the brief's `Post(task)`. `usdGenImaging` still links usdGenSurface.
+
+Milestone verification M13 with M14 (integration merge 089751c4, head 045090ff; Windows, RTX 4090, MSVC 14.36, CUDA 12.6, Vulkan on). Clean configure and full build (internals ON); the staged `build/python` packages equal the sources. `ctest -N`: 530 -> 545 (the five app tests, the three app gates, `testUsdGenPomadeUndoSharing`, `testUsdGenStep14Done`, `testUsdGenNoPxrLink_usdGenScales`, `testUsdGenScale{Ops,Sparse}`, `testUsdGenScalesInstancer`, `testUsdGenNonDefaultTerminal`, ...). Serial `ctest -L '^(T0|T1)$'`: 495 run, 478 pass, 14 skipped, 3 failed: `testUsdGenScenePublication` (as on main) and fixes 1 and 3; after the fixes only ScenePublication fails. That covers 93 Python-driven tests (31 Pomade, tools and app suites, the rest gate scripts). `testUsdGenCookGoldens` 163 s alone. Goldens, opContracts and cook digests: against a3d83204 the Windows files and opContracts.txt only gain rows (`git diff -U0 a3d83204 -- tests/golden/*.windows-msvc.txt tests/golden/opContracts.txt` has no removed line); warm cook and param edit 0 / 0. Pomade lanes: `testUsdGenPomade{Lanes,Commit,RegionBake,UndoSharing}`, `testUsdGenAttributeBake` and `testUsdGenTaskScheduler` 10x each, no hang, no failure. TN-4 alone, 5 alternating rounds against a3d83204 (CPU 19%): worst idle slot median 4.79 ms (4.58-6.12) against 5.27 ms (4.13-5.98), worker-side reference build 716 ms against 744 ms: the committer on scheduler workers is not worse. Exit: a probe that leaves a model, committer and bake alive (in flight, in a reference cycle, after deleting the model) exits cleanly 20 of 20 runs.
+
+T2/T3/unlabelled (`-E 'Soak$|SoakController|Perf'`, 45 tests) against a build of a3d83204, same session: here 22 pass, 7 skip, 16 fail; a3d83204 23 pass, 7 skip, 15 fail. The 15 fail on both (`testUsdviewBrushSetup`, `testUsdviewPomade{Graph,Publish,Sculpt,Tube,Selection,Pick,Workflow,Output,Reposition,Navigation}`, `testPomadeGolden` (segfault), `testUsdGenScalpShadowRender`, `testUsdGenHairRtxcrNumerics`, `testUsdGenHairStrandsRender`): HgiGL reports no OpenGL 4.5 context, Storm refuses the Hgi backend, environment. `testUsdviewPomadeBakeIsolation` (TN-7 median within 0.5 ms) failed once here; three alternating reruns: 3/3 here, 2/3 at a3d83204 (the base failed the same check, +0.66 ms): load noise.
+
+Hidden build (`USDGEN_EXPORT_INTERNALS=OFF`, CUDA and Vulkan on): builds; `-L '^(T0|T1)$'` 155 run, 142 pass, 12 skipped, 1 failed (`testUsdGenPomadeCommit` TN-4 while two other builds and the ELF compile ran; passes alone 3/3); the five app tests pass. `cmake --install` puts `_usdGenApp.cp310-win_amd64.pyd` and `__init__.py` in `lib/python/usdGenApp` beside `usdGenPomadeTools` and `usdGenTools`; with only that dir (and the prefix's pxr) on the path and the OpenUSD lib/bin on PATH, the installed module imports, builds a test tube, `ExpressionApi` finds it and pomadeSession imports. The consumer builds against the prefix alone and passes; `usdGenScales.dll` is installed and listed in the installed manifest.
+
+Fixes:
+1. `testUsdGenRegistries` expected 32 built-in ops; usdGenScales adds ScaleGrow and ScaleJitter (34, 36 with the test library).
+2. `PlaybackStatus` was bound twice (brush.cpp and exprTools.cpp): every import printed a nanobind RuntimeWarning and the second definition replaced the first. Bound once (exprTools.cpp); `testUsdGenAppImport` fails if the import warns.
+3. `testUsdGenAppPomadeStage` failed on Tf script-module tracebacks: once a stage opens, Tf imports `pxr.*` for the loaded libraries, and this box's interpreter has a broken pip usd-core in site-packages. The app tests put the prefix's own pxr first on PYTHONPATH.
+4. `pomadeViewport.frameSelection` imported pxr before checking for a view, so the pxr-free `testUsdGenPomadeToolsLoops` imported pxr on an F tap (and failed on the same broken pip pxr, also at a3d83204).
+5. `examples/tools/gen_pomade_braid_hierarchy.py` still drove the deleted C ABI through ctypes (examples/ is outside the noCtypes gate); it builds through usdGenApp now (6 tubes, 73 guides, hydrate round trip).
+6. CI t0-t1 installs `python3-numpy` (the restored build's app tests import numpy).
+
+Linux/ELF audit (no Linux machine). CUDA-off/Vulkan-off and CUDA-off/Vulkan-on trees (CI's configurations: `USDGEN_BUILD_USDNOODLES=OFF`, `USDGEN_BUILD_PYTHON=ON`), built with MSVC, plus a CUDA-off/Vulkan-off/internals-OFF tree, compiled as ELF (clang `--target=x86_64-linux-gnu`, GCC 13 headers, CPython 3.12 headers from libpython3.12-dev for the bindings and nanobind) and linked with `ld.lld` from the CMake link lines, shared libraries `--no-undefined`. Every library links in all three trees, including `libusdGenApp.so`, `libusdGenScales.so` and `_usdGenApp` (513/631/512 TUs; the only compile miss is the `tokenNoTextCtor` must-not-compile probe). The module's only undefined symbols are CPython's (173) and those its NEEDED libraries define; it links no libpython (`Python::Module` is link-free on Linux and the module is not a `usdgen_hidden_library`, so no `--no-undefined`), hidden visibility, `PyInit__usdGenApp` exported. In the OFF tree only the tests/internal executables and the two internal benches (EXCLUDE_FROM_ALL) fail on hidden symbols, as at M12. Load-time initializers: nothing new under libs/core; the scan's new rows are the Pomade scene index's Tf tokens and env settings, moved with the library (host code); bindings, usdGenApp, usdGenScales, serialLane and the Instances publisher have none. Nothing in the default build needs OpenUSD's Python. `testUsdGenAppImport` gets `USDGEN_APP_PYTHON_DIR` and `<build>/python` on PYTHONPATH, so it finds the module in the build tree on Linux.
+
+Bench: not run (no cook-path change in 13; step 14's engine fixes are covered by the goldens and warm allocations above).
+
+Left over (step 13):
+
+| What | Where it goes |
+|---|---|
+| `testUsdGenHostsNoExtIncludes`: 8 includes of api/ext in 6 host files (12's 7 in 5 plus `walk/usdGenGraphDescBuilderStage.cpp`, which was already in the a3d83204 baseline) | host facades, any step |
+| `testUsdGenNoInternalIncludes`: usdGenVulkan `externalRetirement.cpp` | any step |
+| Owning std types in `api/session.h` (`std::shared_ptr` snapshots, `std::function` callbacks) and `UsdGenDiagnostics` | a session facade, design call |
+| `usdGenCookStats` needs the internals | port to api/ |
+| `hydra.pull` allocations (481, from 11) | host facades |
+| Zero-copy numpy views for guide, preview and tube points | only if a profile shows the copies |
+| "C ABI" in comments of about 15 Python files and `USDGENPOMADE_DLL` as the build-tree hint | cleanup |
+| `examples/` is outside `testUsdGenNoCtypes` (`examples/felt/check_groom.py` calls kernel32 through ctypes) | widen the gate with that file excluded |
+| `examples/pomade-braid-hierarchy.usda` is older than the committer (no `usdGen:pomade:output:*`, `rootSampler`, `subdivider`); the generator writes them now | regenerate when the braid tests are reviewed |
+| T3 pixel tests need an OpenGL 4.5 desktop session | CI / an interactive session |
+| Linux CI run: app tests on python3.12, `--no-undefined`, the module | when the branch is pushed |
+
 
 ### 14. Second primitive. Done
 
@@ -582,14 +634,30 @@ No file under libs/core/usdGen changed in 14.1-14.3 except fix 4; no adapter fol
 
 Deviations: `UsdGenScaleJitter` inherits `UsdGenOperator`, not `UsdGenStyler` (the op declares no `usdGen:mask`). The publisher lives in `usdGenImaging/publish/`, which the ext-include gate admits like the adapters. The Done check also fails on a working-tree edit (`git diff <base>`, as D22 states), so it is red locally while libs/core/usdGen has uncommitted edits.
 
+Verified with M13 (see 13): `testUsdGenStep14Done` passes (base 089751c4, the M13/M14 merge, after re-anchoring); usdGenScales is in `usdGenExtensions.txt` (after usdGenCurves, before the GPU runtimes), in the install tree and in all three ELF link checks; `testUsdGenScale{Ops,Sparse}`, `testUsdGenScalesInstancer`, `testUsdGenNonDefaultTerminal`, `testUsdGenWarmAllocations` and the three golden tests pass; the Windows golden files gain rows only (`chain/scales/{grow,jitter}` and `example/scales-plane.usda`). The merge left `testUsdGenRegistries` counting 32 built-in ops (fix 1 of M13).
+
+What the next Linux CI run shows: the linux-gcc golden files lack the scales rows, so in `t0-t1` `testUsdGenOutputGoldens` and `testUsdGenCookGoldens` fail with "output differs from tests/golden/{cpuOutput,cookDigests}.linux-gcc.txt". Each prints its summary first: OutputGoldens per graph, where the scales graphs show only `new:` planes and the line ends "N changed, 0 missing, M new" (`(additions only)` when nothing else moved); CookGoldens "new rows in chain/scales/..." and the same count line. Any `changed` or `missing` row there is a real Linux difference, not the missing seed. Both write `<build>/**/*.actual.txt`, are retried once (`--repeat until-pass:2`, so CookGoldens runs twice) and fail the job; the `Upload golden actuals` step (if: always) publishes `golden-actuals-Linux-X64`. Commit those two files as the linux-gcc goldens after checking the summary says additions only.
+
 Left over (step 14):
 
 | What | Where it goes |
 |---|---|
-| `cookDigests.linux-gcc.txt`/`cpuOutput.linux-gcc.txt` lack the `chain/scales` rows (no Linux build) | next CI run (golden actuals artifact) |
+| `cookDigests.linux-gcc.txt`/`cpuOutput.linux-gcc.txt` lack the `chain/scales` and `example/scales-plane.usda` rows (no Linux build); CI t0-t1 is red on the two golden tests until they are refreshed | next CI run (golden actuals artifact, see above) |
 | The run after a generator repartitions re-sweeps every node: `Repartition` re-dirties all chunks, including nodes already swept in that run, and the re-sweep moves Scatter's value version, so ScaleGrow and ScaleJitter re-capture | engine, a later step (it is an engine change; the Done check's base moves with it) |
 | ScaleJitter re-captures (and sweeps every chunk) whenever its input's values move, so a sparse edit upstream of it is not sparse below it | usdGenScales, if sparse scale edits matter |
 | The Done check pins a commit hash: a squash or rebase of the step-14 commits drops the base (CI then fails, ctest skips) | retire the gate or re-pin the base when step 14 merges |
+
+## What is still open (after M13/M14)
+
+Steps 2-14 are done. Nothing in the plan is blocking, but these are open, in rough order of weight:
+
+1. **No Linux CI run since step 11.** Steps 11-14 were checked on Windows and by the ELF cross-compile and cross-link only. The next push must show: the linux-gcc goldens (they lack the step-14 rows, so `t0-t1` is red until the actuals are committed, see 14), GCC math parity, `--no-undefined` on real ld, the hidden install-check, and the app tests on python3.12.
+2. **8.10:** `UsdGenWorkerPool` is still a second pool beside `UsdGenTaskScheduler` (bench first).
+3. **API ownership (12/13):** `api/session.h` still hands out `std::shared_ptr` snapshots and takes `std::function` callbacks; `UsdGenDiagnostics` holds `std::vector<std::string>`. Gates `testUsdGenHostsNoExtIncludes` (8) and `testUsdGenNoInternalIncludes` (1) are not empty; `usdGenCookStats` needs the internals.
+4. **Allocation work outside the gate:** GPU-path cooks (852 per warm CUDA cook when last measured, M8b), re-capture allocations of Clump and GuideInterpolate, non-`Recyclable` captures, `hydra.pull` 481.
+5. **Engine follow-ups the second primitive found:** a repartition re-sweeps every node in the next run; ScaleJitter is not sparse below a moving input (14).
+6. **Design calls left open:** usdGenCuda targets in CUDA-off builds, the empty-GraphSpec compile error, timeline Waits inside Begin for noise/root frames/point override, `convert/array.h` inline zero-copy casts, zero-copy numpy views.
+7. **Verification gaps:** TSan (Linux), ARM64, T3 pixel tests (need an OpenGL 4.5 desktop session; 15 fail here as at a3d83204), `testUsdGenScenePublication` (fails on main too).
 
 ## Order and parallelism
 
