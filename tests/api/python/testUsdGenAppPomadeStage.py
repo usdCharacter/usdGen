@@ -24,19 +24,18 @@ STAGE_METHODS = (
     "GetTubeFillParams", "IsTubeFillSuspended", "GetTubeParent",
     "IsTubePersistent", "RemoveTubes", "GetTubeSectionFrame",
     "SculptStrokeShaped", "SubdivideTubeEdge", "SetLevelDrawMode",
-    "GetLevelDrawMode", "CtypesHandle", "FromCtypesHandle")
+    "GetLevelDrawMode")
 COMMITTER_METHODS = (
     "CommitterCreate", "CommitterEnqueue", "CommitterSwap",
     "CommitterTakeDiagnostic", "CommitterFailedVersion",
     "CommitterCommittedVersion", "CommitterPendingVersion",
     "CommitterLastSwapMs", "CommitterPartialMode", "CommitterCancelCooks",
     "CommitterSetSwapBudgetMs", "CommitterDetach", "CommitterReattach",
-    "CommitterSetScalpPath", "CommitterSetScalpTarget", "CtypesHandle",
-    "FromCtypesHandle")
+    "CommitterSetScalpPath", "CommitterSetScalpTarget")
 BAKE_METHODS = (
     "BakeCreate", "BakeSetOptions", "BakeEnqueue", "BakeEnqueueLevels",
     "BakeTakeCompleted", "BakeSwap", "BakePendingVersion",
-    "BakeCompletedVersion", "CtypesHandle", "FromCtypesHandle")
+    "BakeCompletedVersion")
 
 _failures = []
 
@@ -72,17 +71,6 @@ def testSurface(m):
 
 def testModel(m, groomFile):
     api = m.PomadeApi.Create()
-    # PomadeApi's FromCtypesHandle borrows (testUsdGenAppPomade): a second
-    # object over the same model.
-    check(m.PomadeApi.FromCtypesHandle(api.CtypesHandle()).CtypesHandle()
-          == api.CtypesHandle(),
-          "PomadeApi.FromCtypesHandle addresses the same model")
-    try:
-        m.PomadeApi.FromCtypesHandle(0)
-        check(False, "FromCtypesHandle(0) raises")
-    except ValueError:
-        pass
-
     # Errors carry the facade status text.
     raises(lambda: api.GetLevelDrawMode(0), "level must be >= 1",
            "GetLevelDrawMode(0)")
@@ -145,8 +133,6 @@ def testModel(m, groomFile):
 
 def testBake(m, api, outDir):
     bake = m.PomadeBakeApi.BakeCreate(api, outDir)
-    check(m.PomadeBakeApi.FromCtypesHandle(bake.CtypesHandle()) is bake,
-          "PomadeBakeApi.FromCtypesHandle returns the same object")
     raises(lambda: bake.BakeSetOptions(-1, 0), "levelCount", "BakeSetOptions(levelCount 0)")
     check(bake.BakeTakeCompleted() is None, "nothing completed before an enqueue")
     bake.BakeSetOptions(-1, 3)
@@ -175,8 +161,6 @@ def testCommitter(m, api):
     raises(lambda: C.CommitterCreate(api, "relative", None), "absolute",
            "CommitterCreate(relative path)")
     cc = C.CommitterCreate(api, GROOM)
-    check(C.FromCtypesHandle(cc.CtypesHandle()) is cc,
-          "PomadeCommitterApi.FromCtypesHandle returns the same object")
     check(cc.CommitterCommittedVersion() == 0, "nothing committed yet")
     check(cc.CommitterTakeDiagnostic() == "", "no diagnostic yet")
     raises(lambda: cc.CommitterSwap("anon:missing", 0), "unknown live layer",

@@ -8,8 +8,6 @@
 // hover, the gizmo/brush records and the geometry they build, the gesture
 // bracket (one undo step per drag, bit-exact cancel), redo, undo labels
 // and graph edits on the same undo stack.
-#include "usdGenPomade/pomadeApi.h"
-#include "usdGenPomade/pomadeApiStage.h"
 #include "usdGenPomade/pomadeFacade.h"
 #include "usdGenPomade/pomadeGizmo.h"
 #include "usdGenPomade/pomadeModel.h"
@@ -81,21 +79,15 @@ void Check(bool ok, std::string const &what)
 int
 main()
 {
-    Check(Pomade_Create(nullptr) == POMADE_ERROR,
-          "Pomade_Create rejects null out-param");
     usdGenPomade::PomadeApi *ctx = nullptr;
     Check(CreateApi(&ctx) == POMADE_OK && ctx != nullptr,
           "Pomade_Create succeeds");
-    Check(Pomade_Destroy(nullptr) == POMADE_OK,
-          "Pomade_Destroy(null) is a no-op success");
     if (!ctx) {
         std::printf("%d failure(s)\n", g_failures);
         return 1;
     }
     Check(ctx->GetVersion() == 0, "fresh model version is 0");
     Check(ctx->GetVertexCount() == 0, "no tube before build");
-    Check(Pomade_BuildTestTube(nullptr, 0, 0, 0.0f, 0.0f) == POMADE_ERROR,
-          "Pomade_BuildTestTube rejects null context");
 
     // Non-positive arguments select the defaults (5 x 8, r=0.5, len=4).
     Check(ctx->BuildTestTube(0, 0, 0.0f, 0.0f).ok(),
@@ -171,7 +163,7 @@ main()
     Check(std::abs(xyz[16 * 3] - 1.5f) < 1e-5f &&
               std::abs(xyz[16 * 3 + 1] - 2.0f) < 1e-6f,
           "staged ring-2 slot-0 moved to (1.5, 2, 0)");
-    Check(std::string(Pomade_GetLastError()).size() >= 0,
+    Check(std::string(usdGenPomade::PomadeApi::LastError()).size() >= 0,
           "GetLastError returns a string");
 
     // A 1-ring build is rejected; the model keeps the previous tube.
@@ -185,13 +177,6 @@ main()
     Check(DestroyApi(ctx) == POMADE_OK, "Pomade_Destroy succeeds");
 
     // -- P6 undo ----------------------------------------------------------
-    Check(Pomade_Undo(nullptr, nullptr) == POMADE_ERROR, "undo rejects null context");
-    Check(Pomade_GetUndoDepth(nullptr) == 0, "undo depth is 0 on null");
-    Check(Pomade_GetUndoBytes(nullptr) == 0, "undo bytes are 0 on null");
-    Check(Pomade_SetUndoBudget(nullptr, 4, 1024) == POMADE_ERROR,
-          "undo budget rejects null context");
-    Check(Pomade_ClearUndo(nullptr) == POMADE_ERROR,
-          "undo clear rejects null context");
     {
         usdGenPomade::PomadeApi *uc = nullptr;
         Check(CreateApi(&uc) == POMADE_OK && uc != nullptr,
@@ -333,8 +318,6 @@ main()
     // A healthy model reports no reason (null context too). The forced
     // injection drops the mirror deterministically on CUDA builds while
     // the op still succeeds on the host mirror.
-    Check(std::string(Pomade_GetDeviceFallbackReason(nullptr)).empty(),
-          "fallback reason is empty on null context");
     {
         usdGenPomade::PomadeApi *healthy = nullptr;
         Check(CreateApi(&healthy) == POMADE_OK && healthy != nullptr,
@@ -405,12 +388,6 @@ main()
     {
         usdGenPomade::PomadeRegistry &registry =
             usdGenPomade::PomadeRegistry::Get();
-        Check(Pomade_GetModelId(nullptr) == 0,
-              "V0: Pomade_GetModelId(null) is 0");
-        Check(Pomade_Activate(nullptr) == POMADE_ERROR,
-              "V0: Pomade_Activate rejects null");
-        Check(Pomade_Publish(nullptr, 0) == -1,
-              "V0: Pomade_Publish reports -1 on null, not a count");
         usdGenPomade::PomadeApi *a = nullptr;
         usdGenPomade::PomadeApi *b = nullptr;
         Check(CreateApi(&a) == POMADE_OK && CreateApi(&b) == POMADE_OK,
@@ -493,8 +470,7 @@ main()
                       "V8: setting the same scale again publishes nothing");
                 Check(!a->SetDisplayScale(-0.5f).ok(),
                       "V8: a negative scale is refused");
-                Check(Pomade_SetDisplayScale(nullptr, 0.01f) == POMADE_ERROR &&
-                          !a->GetDisplayScale(nullptr).ok(),
+                Check(!a->GetDisplayScale(nullptr).ok(),
                       "V8: null arguments are refused, not crashed on");
                 Check(a->SetDisplayScale(0.0f).ok() &&
                           a->GetDisplayScale(&scale).ok() &&
@@ -1851,8 +1827,7 @@ main()
               "surface region: same face picks its distinct subface regions");
         Check(rc->RegionAtSurface(0, 0.50f, 0.50f) == -1,
               "surface region: same-face gap is not assigned a region");
-        Check(rc->RegionAtSurface(99, 0.20f, 0.50f) == -1 &&
-                  Pomade_RegionAtSurface(nullptr, 0, 0.20f, 0.50f) == -1,
+        Check(rc->RegionAtSurface(99, 0.20f, 0.50f) == -1,
               "surface region: invalid surface hits miss");
         Check(DestroyApi(rc) == POMADE_OK,
               "surface region: model destroys");
@@ -2118,12 +2093,6 @@ main()
     // version as failed and leaves the reason for TakeDiagnostic. No stage
     // is needed for any of it, and the swap-error half needs no layer.
     {
-        Check(Pomade_CommitterTakeDiagnostic(nullptr, nullptr, 0) == -1,
-              "SS-05: TakeDiagnostic rejects a null committer");
-        Check(Pomade_CommitterFailedVersion(nullptr) == 0,
-              "SS-05: FailedVersion(null) answers 0");
-        Check(Pomade_CommitterSwap(nullptr, "x", 0) == PomadeCommitter_Error,
-              "SS-05: Swap(null) answers PomadeCommitter_Error");
         Check(PomadeCommitter_Error != PomadeCommitter_PartialProgress &&
                   PomadeCommitter_Error < 0,
               "SS-05: the swap error code cannot read as partial progress");
@@ -2191,7 +2160,7 @@ main()
                   "buffer truncates with a NUL and reports the full length");
             Check(fcc->CommitterSwap("no-such-layer", 0) ==
                       PomadeCommitter_Error &&
-                      std::strstr(Pomade_GetLastError(), "no-such-layer") !=
+                      std::strstr(usdGenPomade::PomadeApi::LastError(), "no-such-layer") !=
                           nullptr,
                   "SS-05: a swap into an unknown live layer answers "
                   "PomadeCommitter_Error and names the layer");

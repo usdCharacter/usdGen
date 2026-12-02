@@ -174,21 +174,6 @@ def testLifetimeAndInterop(app):
     check(stroke.StrokeDab(1, 0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 0, 0, 0, False,
                            0.25) >= 1, "a stroke keeps its mesh alive")
 
-    owner = app.BrushMesh.MeshCreate(pts, faces)
-    handle = owner.CtypesHandle()
-    check(isinstance(handle, int) and handle != 0, "CtypesHandle")
-    borrowed = app.BrushMesh.FromCtypesHandle(handle)
-    check(borrowed.CtypesHandle() == handle and borrowed.MeshFaceCount() == 2,
-          "FromCtypesHandle round trip")
-    s2 = app.BrushStroke.StrokeCreate(borrowed, 2, 4, 1)
-    del borrowed
-    gc.collect()
-    check(owner.MeshFaceCount() == 2, "a borrowed wrapper does not delete")
-    sh = s2.CtypesHandle()
-    check(app.BrushStroke.FromCtypesHandle(sh).StrokeFaceCount() == 2,
-          "stroke FromCtypesHandle")
-    raises(ValueError, app.BrushMesh.FromCtypesHandle, 0)
-
 
 def testPreviewAndPlayback(app):
     P = app.BrushPreview

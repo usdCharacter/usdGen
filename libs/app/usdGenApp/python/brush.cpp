@@ -37,7 +37,7 @@ namespace usdGenApp {
 
 namespace {
 
-// usdGenBrushApi.h's mode, falloff and colour-map codes.
+// brushFacade.h's mode, falloff and colour-map codes.
 enum class BrushMode : int { Set = 0, Add = 1, Smooth = 2, Erase = 3 };
 enum class BrushFalloff : int { Constant = 0, Linear = 1, Smooth = 2 };
 enum class BrushColorMap : int { Heat = 0, Gray = 1 };
@@ -52,7 +52,6 @@ using NpArray = nb::ndarray<nb::numpy, T, nb::ndim<1>>;
 // The Python object owns its facade through this holder: the delete runs
 // BrushMesh/BrushStroke's own operator delete in usdGenApp, whereas
 // nanobind's take_ownership would free with this module's global delete.
-// A holder from FromCtypesHandle does not own (migration only, 13.4).
 template <class T>
 class Holder {
 public:
@@ -260,17 +259,7 @@ void BindMesh(nb::module_ &m)
                 if (res < 0) Fail("BrushMesh.MeshSuggestResolution", res);
                 return std::make_tuple(res, std::string(info));
             },
-            "budgetTexels"_a)
-        // Migration only (13.4, deleted in 13.7): a C handle is the facade
-        // object itself. FromCtypesHandle borrows: the handle's creator must
-        // keep it alive while the returned object is used.
-        .def("CtypesHandle", [](MeshHolder const &self) {
-            return reinterpret_cast<std::uintptr_t>(self.operator->());
-        })
-        .def_static("FromCtypesHandle", [](std::uintptr_t handle) {
-            if (!handle) throw nb::value_error("FromCtypesHandle: null handle");
-            return MeshHolder(reinterpret_cast<BrushMesh *>(handle), false);
-        }, "handle"_a);
+            "budgetTexels"_a);
 }
 
 void BindStroke(nb::module_ &m)
@@ -384,14 +373,7 @@ void BindStroke(nb::module_ &m)
                 return result;
             },
             "channel"_a, "colorMap"_a, "lo"_a, "hi"_a,
-            "out"_a.none() = nb::none())
-        .def("CtypesHandle", [](StrokeHolder const &self) {
-            return reinterpret_cast<std::uintptr_t>(self.operator->());
-        })
-        .def_static("FromCtypesHandle", [](std::uintptr_t handle) {
-            if (!handle) throw nb::value_error("FromCtypesHandle: null handle");
-            return StrokeHolder(reinterpret_cast<BrushStroke *>(handle), false);
-        }, "handle"_a);
+            "out"_a.none() = nb::none());
 }
 
 void BindPreview(nb::module_ &m)

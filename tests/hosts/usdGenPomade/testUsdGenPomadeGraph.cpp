@@ -24,7 +24,6 @@
 //   * TN-6 parity (CUDA builds with a device only): K1/K2/K3 device lanes
 //     match their CPU twins (K1 over a face subset too).
 
-#include "usdGenPomade/pomadeApi.h"
 #include "usdGenPomade/pomadeFacade.h"
 #include "usdGenPomade/pomadeGraph.h"
 #include "usdGenPomade/pomadeModel.h"
@@ -658,9 +657,6 @@ void CheckCApi(Grid &grid)
 {
     usdGenPomade::PomadeApi *ctx = nullptr;
     Check(CreateApi(&ctx) == POMADE_OK && ctx, "C ABI: model creates");
-    Check(Pomade_BindScalp(nullptr, nullptr, 0, nullptr, 0, nullptr, 0) ==
-              POMADE_ERROR,
-          "C ABI: bind rejects nulls");
     std::vector<float> const &pts = grid.mesh.points;
     std::vector<int> const &counts = grid.mesh.faceVertexCounts;
     std::vector<int> const &indices = grid.mesh.faceVertexIndices;
@@ -723,12 +719,9 @@ void CheckCApi(Grid &grid)
           "C ABI: links of absent regions fail honestly");
     Check(ctx->GraphSnapNode(p, 10.0f) >= 0,
           "C ABI: snap finds a node");
-    Check(Pomade_GraphSnapNode(nullptr, p, 10.0f) == -1,
-          "C ABI: snap of a null context is -1");
     unsigned long long const mv = ctx->GetMapVersion();
     Check(mv > 0, "C ABI: the map version advances on graph edits");
     Check(DestroyApi(ctx) == POMADE_OK, "C ABI: model destroys");
-    Check(Pomade_Destroy(nullptr) == POMADE_OK, "C ABI: null destroy is a noop");
 }
 
 // A loop around the subset's hole: corners on faces 0, 12, 15 and 3, every

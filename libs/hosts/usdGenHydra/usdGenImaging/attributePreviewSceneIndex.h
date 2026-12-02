@@ -18,7 +18,7 @@
 //
 // Two sources feed one index. The per-index Set* calls below serve the T1
 // tests and in-process callers. The brush tool reaches the index from Python
-// through the C ABI (usdGenBrushApi.h UsdGenBrush_PreviewSet/Clear), which
+// through usdGenApp (brushFacade.h BrushPreview::PreviewSet/Clear), which
 // writes the process-global UsdGenAttributePreviewRegistry; every index the
 // UsdGenAttributePreviewSceneIndexPlugin puts in a render chain attaches to
 // that registry on construction (detaches on destruction) and overlays its
@@ -146,7 +146,7 @@ private:
     bool _attached = false;
 };
 
-// The process-global overlay table the brush C ABI writes. Deliberately
+// The process-global overlay table the brush facade writes. Deliberately
 // leaked (like PomadeRegistry): scene indices may be destroyed during static
 // destruction and must still be able to detach.
 class USDGEN_HYDRA_API UsdGenAttributePreviewRegistry {

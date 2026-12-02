@@ -20,9 +20,7 @@
 //   * the Clump wiring offer fires only for unconnected usdGen:clump:map.
 
 #include "utils/pxrInterop.h"
-#include "usdGenPomade/pomadeApi.h"
 #include "usdGenCurves/types/curveSet.h"
-#include "usdGenPomade/pomadeApiStage.h"
 #include "usdGenPomade/pomadeFacade.h"
 #include "usdGenPomade/pomadeBake.h"
 #include "usdGenPomade/pomadeCommit.h"
@@ -1118,8 +1116,6 @@ void CheckBakeLevelsAbi()
                           int(grid.counts.size()), grid.indices.data(),
                           int(grid.indices.size())).ok(),
           "levels ABI: the scalp binds");
-    Check(Pomade_BakeEnqueueLevels(nullptr) == POMADE_ERROR,
-          "levels ABI: a null bake context is refused");
     usdGenPomade::PomadeBakeApi *bake = nullptr;
     std::error_code ec;
     fs::path const dir =

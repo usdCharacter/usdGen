@@ -40,8 +40,6 @@
 //     one).
 
 #include "usdGenPomade/imaging/pomadeSceneIndex.h"
-#include "usdGenPomade/pomadeApi.h"
-#include "usdGenPomade/pomadeApiStage.h"
 #include "usdGenPomade/pomadeFacade.h"
 #include "usdGenPomade/pomadeGizmo.h"
 #include "usdGenPomade/pomadeModel.h"

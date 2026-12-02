@@ -28,8 +28,6 @@
 // _usdgen_m1_env environment like every adapter-dependent T1 test.
 
 #include "utils/pxrInterop.h"
-#include "usdGenPomade/pomadeApi.h"
-#include "usdGenPomade/pomadeApiStage.h"
 #include "usdGenPomade/pomadeFacade.h"
 #include "usdGenPomade/pomadeCommit.h"
 #include "usdGenPomade/pomadeModel.h"
@@ -1876,9 +1874,6 @@ main()
 
     // -- committer C ABI ----------------------------------------------------
     {
-        Check(Pomade_CommitterCreate(nullptr, "/G", nullptr, nullptr) ==
-                  POMADE_ERROR,
-              "C ABI create rejects nulls");
         usdGenPomade::PomadeApi *ctx = nullptr;
         Check(CreateApi(&ctx) == POMADE_OK, "C ABI model creates");
         Check(ctx->BuildTestTube(0, 0, 0.0f, 0.0f).ok(),
@@ -2092,10 +2087,6 @@ main()
               "P6: Detach drops the unswapped shelf layer");
 
         // The C ABI pair: nulls rejected, Detached code flows over the swap.
-        Check(Pomade_CommitterDetach(nullptr) == POMADE_ERROR,
-              "P6: C Detach rejects null");
-        Check(Pomade_CommitterReattach(nullptr) == POMADE_ERROR,
-              "P6: C Reattach rejects null");
         usdGenPomade::PomadeApi *cctx = nullptr;
         Check(CreateApi(&cctx) == POMADE_OK, "P6: C reload model creates");
         Check(cctx->BuildTestTube(0, 0, 0.0f, 0.0f).ok(),
@@ -2850,8 +2841,6 @@ main()
                   "G7: Pomade_CommitterCancelCooks cancels the same one");
             Check(oursSession->CookToken() == ourBefore + 2,
                   "G7: through the ABI the token moves again");
-            Check(Pomade_CommitterCancelCooks(nullptr) == -1,
-                  "G7: a null committer is an error, not a crash");
             DestroyCommitter(cookCc);
             DestroyApi(cookCtx);
         }

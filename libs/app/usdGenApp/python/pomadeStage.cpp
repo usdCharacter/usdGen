@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 //
 // usdGenApp._usdGenApp bindings for the Pomade stage half (13.3 B2): the
-// pomadeApiStage.h methods of PomadeApi, PomadeCommitterApi and
+// stage methods of PomadeApi, PomadeCommitterApi and
 // PomadeBakeApi. Method name = facade name; out-parameters come back as
 // return values; a failed UsdGenStatus raises RuntimeError with its text.
 // The GIL is released around calls that hydrate, cook, bake or commit.
@@ -15,8 +15,6 @@
 
 #include "pomade.h"
 
-#include "usdGenPomade/pomadeApi.h"
-#include "usdGenPomade/pomadeApiStage.h"
 #include "usdGenPomade/pomadeFacade.h"
 
 #include <nanobind/nanobind.h>
@@ -120,16 +118,6 @@ _Own(std::unique_ptr<T> obj, nb::handle model)
         delete h;
     });
     return self;
-}
-
-template <class T>
-nb::object
-_FromHandle(uintptr_t handle)
-{
-    if (!handle) {
-        throw nb::value_error("FromCtypesHandle: null handle");
-    }
-    return nb::cast(T::FromCtypesHandle(handle), nb::rv_policy::reference);
 }
 
 char const *
@@ -262,7 +250,7 @@ _BindStageMethods(nb::handle cls)
         PomadeApi const &self = selfRef.Get();
         int const r = self.IsTubeFillSuspended(tubeId);
         if (r < 0) {
-            _Raise(Pomade_StageGetLastError(), "IsTubeFillSuspended");
+            _Raise(PomadeApi::StageLastError(), "IsTubeFillSuspended");
         }
         return r;
     }, nb::arg("tubeId"));
@@ -278,7 +266,7 @@ _BindStageMethods(nb::handle cls)
         PomadeApi const &self = selfRef.Get();
         int const r = self.IsTubePersistent(tubeId);
         if (r < 0) {
-            _Raise(Pomade_StageGetLastError(), "IsTubePersistent");
+            _Raise(PomadeApi::StageLastError(), "IsTubePersistent");
         }
         return r;
     }, nb::arg("tubeId"));
@@ -372,8 +360,6 @@ _BindCommitter(nb::module_ &m)
             return _Own(std::move(cc), model);
         },
         nb::arg("model"), nb::arg("groomPath"), nb::arg("descPath") = nb::none());
-    cls.def("CtypesHandle", &PomadeCommitterApi::CtypesHandle);
-    cls.def_static("FromCtypesHandle", &_FromHandle<PomadeCommitterApi>, nb::arg("handle"));
 
     cls.def("CommitterEnqueue",
         [](PomadeCommitterApi &self, int createOp, int setGuides, int setRegion,
@@ -390,7 +376,7 @@ _BindCommitter(nb::module_ &m)
             int const r = _Released(
                 [&] { return self.CommitterSwap(liveIdentifier.c_str(), gestureActive); });
             if (r == PomadeCommitter_Error) {
-                _Raise(Pomade_GetLastError(), "CommitterSwap");
+                _Raise(PomadeApi::LastError(), "CommitterSwap");
             }
             return r;
         },
@@ -400,7 +386,7 @@ _BindCommitter(nb::module_ &m)
         std::vector<char> buf(size_t(1) << 16, '\0');
         int const n = self.CommitterTakeDiagnostic(buf.data(), int(buf.size()));
         if (n < 0) {
-            _Raise(Pomade_GetLastError(), "CommitterTakeDiagnostic");
+            _Raise(PomadeApi::LastError(), "CommitterTakeDiagnostic");
         }
         return std::string(buf.data());
     });
@@ -412,7 +398,7 @@ _BindCommitter(nb::module_ &m)
     cls.def("CommitterCancelCooks", [](PomadeCommitterApi &self) {
         int const r = _Released([&] { return self.CommitterCancelCooks(); });
         if (r < 0) {
-            _Raise(Pomade_GetLastError(), "CommitterCancelCooks");
+            _Raise(PomadeApi::LastError(), "CommitterCancelCooks");
         }
         return r;
     });
@@ -453,8 +439,6 @@ _BindBake(nb::module_ &m)
             return _Own(std::move(bake), model);
         },
         nb::arg("model"), nb::arg("outDir"), nb::arg("baseName") = nb::none());
-    cls.def("CtypesHandle", &PomadeBakeApi::CtypesHandle);
-    cls.def_static("FromCtypesHandle", &_FromHandle<PomadeBakeApi>, nb::arg("handle"));
 
     cls.def("BakeSetOptions", [](PomadeBakeApi &self, int resOverride, int levelCount) {
         _Check(self.BakeSetOptions(resOverride, levelCount), "BakeSetOptions");

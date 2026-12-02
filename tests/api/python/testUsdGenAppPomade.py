@@ -137,17 +137,6 @@ def testTube(app):
     model.SetBrushRing(None, None, 0.0)
     check(model.GetBrushRing()[0] == 0, "a zero radius clears the ring")
 
-    # The ctypes bridge (13.4 migration): the handle is an int.
-    handle = model.CtypesHandle()
-    alias = app.PomadeApi.FromCtypesHandle(handle)
-    check(isinstance(handle, int) and handle != 0
-          and alias.GetVersion() == model.GetVersion()
-          and alias.CtypesHandle() == handle, "FromCtypesHandle borrows")
-    check(raises(ValueError, app.PomadeApi.FromCtypesHandle, 0) is not None,
-          "a null handle is a ValueError")
-    alias.Destroy()
-    check(model.alive and model.GetVertexCount() == 40,
-          "destroying a borrowed alias leaves the model")
     model.Destroy()
     check(not model.alive
           and raises(RuntimeError, model.GetVersion) is not None,

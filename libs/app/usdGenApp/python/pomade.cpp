@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: MIT
 //
 // Bindings for usdGenPomade::PomadeApi, the Pomade model facade (step 13.3,
-// B1): the pomadeApi.h half of its methods. pomadeStage.cpp (B2) adds the
-// pomadeApiStage.h half to the same class.
+// B1): the model half of its methods. pomadeStage.cpp (B2) adds the stage
+// half to the same class.
 //
 // Python names are the facade's, keyword names its parameters. Out-
 // parameters come back as return values (a tuple when there are several,
 // None on a pick or ray miss). A failed UsdGenStatus raises RuntimeError
 // with the status text; a wrongly sized argument raises ValueError. Arrays
-// in are C-contiguous CPU buffers (numpy, ctypes, DLPack), read in place;
+// in are C-contiguous CPU buffers (numpy, array, DLPack), read in place;
 // arrays out are numpy arrays the facade writes into directly. Every facade
-// call runs without the GIL, as under the ctypes CDLL.
+// call runs without the GIL.
 
 #include "pomade.h"
 
@@ -314,19 +314,6 @@ auto SelectItems(Select fn)
 
 using PickItemHit = std::optional<std::tuple<unsigned int, int, int, int>>;
 
-uintptr_t HandleValue(nb::handle h)
-{
-    // An int, or a ctypes.c_void_p (its .value; None when null).
-    nb::object v = nb::borrow(h);
-    if (!nb::isinstance<nb::int_>(v) && nb::hasattr(v, "value")) {
-        v = v.attr("value");
-    }
-    if (v.is_none()) {
-        return 0;
-    }
-    return nb::cast<uintptr_t>(v);
-}
-
 }  // namespace
 
 void BindPomade(nb::module_ &m)
@@ -370,7 +357,7 @@ void BindPomade(nb::module_ &m)
     nb::class_<PomadeApiRef> c(m, "PomadeApi",
         "One Pomade model (usdGenPomade::PomadeApi).");
 
-    // -- lifetime and the ctypes bridge (13.4 migration only) ------------
+    // -- lifetime ---------------------------------------------------------
     c.def_static("Create", [] {
         PomadeApiRef ref;
         ref.owned = Unlocked([] { return PomadeApi::Create(); });
@@ -381,7 +368,7 @@ void BindPomade(nb::module_ &m)
         return ref;
     });
     c.def("Destroy", [](PomadeApiRef &self) {
-        // Pomade_Destroy: a borrowed model is only let go.
+        // Explicit release; the object stays, dead.
         self.api = nullptr;
         std::unique_ptr<PomadeApi> owned = std::move(self.owned);
         Unlocked([&] { owned.reset(); });
@@ -389,17 +376,6 @@ void BindPomade(nb::module_ &m)
     c.def_prop_ro("alive", [](PomadeApiRef const &self) {
         return self.api != nullptr;
     });
-    c.def("CtypesHandle", [](PomadeApiRef &self) {
-        return self.Get().CtypesHandle();
-    });
-    c.def_static("FromCtypesHandle", [](nb::handle handle) {
-        PomadeApiRef ref;
-        ref.api = PomadeApi::FromCtypesHandle(HandleValue(handle));
-        if (!ref.api) {
-            throw std::invalid_argument("FromCtypesHandle: null handle");
-        }
-        return ref;
-    }, "handle"_a);
 
     // -- model, undo ------------------------------------------------------
     c.def("BuildTestTube", St(&PomadeApi::BuildTestTube),

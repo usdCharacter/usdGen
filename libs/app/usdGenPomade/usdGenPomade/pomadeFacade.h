@@ -1,13 +1,12 @@
 // Copyright (c) 2026 Nick Burkard
 // SPDX-License-Identifier: MIT
-// usdGenPomade/pomadeFacade.h — the C++ facades behind the Pomade C ABI
-// (step 13.2). One method per C entry point in pomadeApi.h and
-// pomadeApiStage.h, named as the C function minus "Pomade_", same
-// arguments minus the handle; the C declarations document the contracts.
-// Entry points that returned POMADE_OK/POMADE_ERROR return a UsdGenStatus
-// whose message is what Pomade_GetLastError (Pomade_StageGetLastError for
-// the stage half) reported. The C functions are one-line forwarders, and a
-// C handle is the facade object itself.
+// usdGenPomade/pomadeFacade.h — the Pomade model, committer and bake
+// facades the usdGenApp bindings (usdGenApp._usdGenApp) and the C++ tests
+// drive. Fallible calls return a UsdGenStatus carrying the reason; the few
+// int-returning calls that fail with a negative value (or
+// PomadeCommitter_Error) leave the reason in LastError() (StageLastError()
+// for the stage half). Control and scalars only: no array crosses per
+// element, and no method throws.
 #ifndef USDGEN_POMADE_FACADE_H
 #define USDGEN_POMADE_FACADE_H
 
@@ -19,6 +18,26 @@
 #include <cstdint>
 #include <memory>
 #include <new>
+
+// Status codes some C++ callers still compare against (0 = success).
+#define POMADE_OK               0
+#define POMADE_ERROR            1  /* bad args / engine error */
+#define POMADE_NOT_IMPLEMENTED  2  /* no C++ target on this build */
+
+// CommitterSwap results. PomadeCommitter_Error (reason in LastError()) is
+// negative so it never reads as PartialProgress.
+#define PomadeCommitter_Swapped 0
+#define PomadeCommitter_PartialProgress 1
+#define PomadeCommitter_NothingPending 2
+#define PomadeCommitter_SkippedGesture 3
+#define PomadeCommitter_SkippedStale 4
+#define PomadeCommitter_Detached 5
+#define PomadeCommitter_Error (-1)
+
+// How a select call combines with what is already selected.
+#define POMADE_SELECT_SET     0  /* replace the kinds being set */
+#define POMADE_SELECT_ADD     1  /* union */
+#define POMADE_SELECT_TOGGLE  2  /* symmetric difference */
 
 namespace usdGenPomade {
 
@@ -49,11 +68,13 @@ public:
 
     PomadeModel &Model() noexcept;
     PomadeModel const &Model() const noexcept;
-    /// Migration only (13.4): the ctypes handle is this object's address.
-    uintptr_t CtypesHandle() const noexcept;
-    static PomadeApi *FromCtypesHandle(uintptr_t handle) noexcept;
+    /// The calling thread's reason for the last int-returning call that
+    /// failed (Publish, the committer's Swap, TakeDiagnostic, CancelCooks).
+    static char const *LastError() noexcept;
+    /// Same, for the stage half (IsTubeFillSuspended, IsTubePersistent).
+    static char const *StageLastError() noexcept;
 
-    // pomadeApi.h
+    // model
     usdGen::UsdGenStatus BuildTestTube(int rings, int ringVerts, float radius,
         float length);
     usdGen::UsdGenStatus MoveCenterRing(int ring, float dx, float dz);
@@ -319,7 +340,7 @@ public:
     int GetRedoDepth() const;
     usdGen::UsdGenStatus GetUndoLabel(int depth, char *out, int cap) const;
 
-    // pomadeApiStage.h
+    // stage half
     usdGen::UsdGenStatus Hydrate(const char *layerOrStage,
         const char *groomPath, int *outTubeCount, int *outGuideCount,
         int *outImportedCount);
@@ -389,8 +410,6 @@ public:
     USDGEN_POMADE_FACADE_ALLOC;
 
     PomadeCommitter &Committer() noexcept;
-    uintptr_t CtypesHandle() const noexcept;
-    static PomadeCommitterApi *FromCtypesHandle(uintptr_t handle) noexcept;
 
     usdGen::UsdGenStatus CommitterEnqueue(int createOp, int setGuides,
         int setRegion, const char *opPath);
@@ -429,9 +448,6 @@ public:
     PomadeBakeApi &operator=(PomadeBakeApi const &) = delete;
     USDGEN_POMADE_FACADE_ALLOC;
 
-    uintptr_t CtypesHandle() const noexcept;
-    static PomadeBakeApi *FromCtypesHandle(uintptr_t handle) noexcept;
-
     usdGen::UsdGenStatus BakeSetOptions(int resOverride, int levelCount);
     usdGen::UsdGenStatus BakeEnqueue();
     int BakeTakeCompleted(unsigned long long *outVersion, char *outPath,
@@ -442,7 +458,7 @@ public:
     unsigned long long BakePendingVersion() const;
     unsigned long long BakeCompletedVersion() const;
 
-    // pomadeApiStage.h
+    // stage half
     usdGen::UsdGenStatus BakeEnqueueLevels();
 
 private:

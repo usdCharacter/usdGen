@@ -16,8 +16,7 @@
 
 namespace usdGenApp {
 
-/// The Python PomadeApi. It owns the facade it made (Create) and borrows
-/// one a ctypes caller made (FromCtypesHandle, migration only). Owning goes
+/// The Python PomadeApi. It owns the facade it made (Create). Owning goes
 /// through std::unique_ptr so the delete runs PomadeApi's own operator
 /// delete in usdGenPomade, never nanobind's global one.
 struct PomadeApiRef {

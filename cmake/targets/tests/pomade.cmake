@@ -3,8 +3,8 @@
 #
 # Tests: Pomade, usdGenTools and usdview-driven tests. Included from the root CMakeLists.txt inside if(USDGEN_BUILD_TESTS).
 
-# usdGenTools C ABI (usdGenApp/tools/usdGenToolsApi.h): the compile/list entry
-# points the usdview expression editor calls through ctypes. Pure C ABI over
+# usdGenTools expression facade (usdGenApp/tools/exprTools.h): the compile/list
+# calls the usdview expression editor makes through usdGenApp. Pure C++ over
 # the engine frontend, so it is an ordinary T1 with no stage and no Hydra.
 add_executable(testUsdGenToolsApi tests/hosts/usdGenHydra/testUsdGenToolsApi.cpp)
 target_link_libraries(testUsdGenToolsApi PRIVATE usdGenApp)
@@ -16,7 +16,7 @@ set_tests_properties(testUsdGenToolsApi PROPERTIES
 # section 2.6). Portable T1s (no stage, no renderer, no Unix-only APIs): the
 # index test drives UsdGenPomadeSceneIndex over an empty retained scene index
 # and asserts the registry join, the per-level publication and leaf-exact
-# dirties; the API test drives pomadeApi.h, including the V0 registry and
+# dirties; the API test drives the PomadeApi facade, including the V0 registry and
 # level-display entries with no index attached.
 add_executable(testUsdGenPomadeIndex tests/hosts/usdGenPomade/testUsdGenPomadeIndex.cpp)
 target_link_libraries(testUsdGenPomadeIndex PRIVATE usdGenPomade hd)

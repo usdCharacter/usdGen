@@ -31,8 +31,6 @@
 // TN-1/TN-2 probes print measured move/pick times at scale (informational:
 // the gates run on the reference scene, not this fixture).
 
-#include "usdGenPomade/pomadeApi.h"
-#include "usdGenPomade/pomadeApiStage.h"
 #include "usdGenPomade/pomadeFacade.h"
 #include "usdGenPomade/pomadeModel.h"
 #include "usdGenPomade/pomadeTube.h"
@@ -1659,10 +1657,6 @@ void CheckCApi()
     Check(ctx->Pick(vp, 800, 600, 400.0f, 300.0f, 5.0f, 0x1Fu, &hit,
                      &kind, &index, &sub, &dist, &depth).ok(),
           "C ABI: pick runs");
-    Check(Pomade_Pick(nullptr, vp, 800, 600, 400.0f, 300.0f, 5.0f, 0x1Fu,
-                     &hit, &kind, &index, &sub, &dist, &depth) ==
-              POMADE_ERROR,
-          "C ABI: null pick fails");
     Check(DestroyApi(ctx) == POMADE_OK, "C ABI: context destroys");
 }
 
@@ -2782,8 +2776,6 @@ void CheckPerTubeAbi()
           "per-tube ABI: GetTubeParent reports the link");
     Check(ctx->IsTubePersistent(child) == 0,
           "per-tube ABI: a subdivided child is not an on-the-fly parent");
-    Check(Pomade_MoveTubeSectionRing(nullptr, 0, 0, 0.0f, 0.0f) == POMADE_ERROR,
-          "per-tube ABI: a null context is refused");
     Check(DestroyApi(ctx) == POMADE_OK, "per-tube ABI: the model destroys");
 }
 
