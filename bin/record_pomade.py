@@ -115,11 +115,11 @@ class LiveGroom:
         elif not self.session.hydrate(groomPath=groomPath, stage=stage):
             raise RuntimeError("hydrate %s failed: %s"
                                % (groomPath, "; ".join(self.messages)))
-        dll = self.session.dll
         model = self.session.model
-        if dll.Pomade_SetFocusLevel(model, int(level)) != 0:
-            raise RuntimeError("Pomade_SetFocusLevel(%d): %s"
-                               % (level, self.session.lastError()))
+        try:
+            model.SetFocusLevel(int(level))
+        except RuntimeError as exc:
+            raise RuntimeError("SetFocusLevel(%d): %s" % (level, exc))
         # Usually 0 here, and that is correct: FrameRecorder builds its
         # render index (and with it the Pomade scene index) inside
         # Record(), and a scene index publishes whatever is already
@@ -137,7 +137,7 @@ class LiveGroom:
             return False
         try:
             ids = pomadeBridge.importCurvesAsLockedTubes(
-                self.session.dll, self.session.model, 0, curves)
+                self.session.model, 0, curves)
         except RuntimeError as exc:
             self.messages.append(str(exc))
             return False
@@ -146,53 +146,53 @@ class LiveGroom:
 
     def counts(self):
         """(tubes, guides) the live model holds."""
-        import ctypes
-        dll = self.session.dll
-        guides = ctypes.c_int(0)
-        dll.Pomade_GetGuideCounts(self.session.model, ctypes.byref(guides),
-                                 None)
-        return (int(dll.Pomade_GetTubeCount(self.session.model)),
-                int(guides.value))
+        model = self.session.model
+        try:
+            guides, _cv = model.GetGuideCounts()
+        except RuntimeError:
+            guides = 0
+        return (int(model.GetTubeCount()), int(guides))
 
     def bounds(self):
         """World (min, max) of every tube the model holds, or None.
 
-        Read through the selection, which is what Pomade_GetSelectionBounds
+        Read through the selection, which is what GetSelectionBounds
         answers for: select every tube, take the box, put the selection
         back. Done before the model is published, so no frame ever shows
         the selection highlight this borrows.
         """
-        import ctypes
+        import array
         from usdGenPomadeTools import pomadeBridge, pomadeLib
-        dll = self.session.dll
         model = self.session.model
-        ids = pomadeBridge.readTubeIds(dll, model)
+        ids = pomadeBridge.readTubeIds(model)
         if not ids:
             return None
-        array = (ctypes.c_int * len(ids))(*[int(i) for i in ids])
-        if dll.Pomade_SelectSet(model, pomadeLib.POMADE_PICK_TUBE_VERT, array,
-                               None, None, len(ids)) != 0:
+        try:
+            model.SelectSet(pomadeLib.POMADE_PICK_TUBE_VERT,
+                            array.array("i", [int(i) for i in ids]))
+        except RuntimeError:
             return None
-        lo = (ctypes.c_float * 3)()
-        hi = (ctypes.c_float * 3)()
-        status = dll.Pomade_GetSelectionBounds(model, lo, hi)
-        dll.Pomade_SelectClear(model, 0)
-        if status != 0:
+        try:
+            lo, hi = model.GetSelectionBounds()
+        except RuntimeError:
+            lo = hi = None
+        try:
+            model.SelectClear(0)
+        except RuntimeError:
+            pass
+        if lo is None:
             return None
         return ((float(lo[0]), float(lo[1]), float(lo[2])),
                 (float(hi[0]), float(hi[1]), float(hi[2])))
 
     def publishedLevel(self, level):
         """(faces, points, tubes) an attached index staged, or None."""
-        import ctypes
-        faces = ctypes.c_int(0)
-        points = ctypes.c_int(0)
-        tubes = ctypes.c_int(0)
-        if self.session.dll.Pomade_GetPublishedLevelInfo(
-                self.session.model, int(level), ctypes.byref(faces),
-                ctypes.byref(points), ctypes.byref(tubes)) != 0:
+        try:
+            faces, points, tubes = self.session.model.GetPublishedLevelInfo(
+                int(level))
+        except RuntimeError:
             return None
-        return (int(faces.value), int(points.value), int(tubes.value))
+        return (int(faces), int(points), int(tubes))
 
     def close(self):
         self.session.deactivate()

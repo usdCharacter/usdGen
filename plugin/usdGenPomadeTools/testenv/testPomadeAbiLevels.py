@@ -28,7 +28,7 @@
 #     parent shape bit-exactly when the children are untouched; merge
 #     selected folds siblings; group builds a transient parent and
 #     make-persistent keeps it.
-import ctypes
+import array
 import importlib.util
 import os
 import sys
@@ -60,8 +60,18 @@ def locate(x, z):
     return (ix * 4 + iz, float(z - iz), float(x - ix))
 
 
-def strokeRect(dll, model, corners, snap):
-    """Stroke a closed rectangle; returns (rc, chain, closed)."""
+def succeeds(call, *args):
+    """True when the binding call returns instead of raising."""
+    try:
+        call(*args)
+    except RuntimeError:
+        return False
+    return True
+
+
+def strokeRect(model, corners, snap):
+    """Stroke a closed rectangle; returns (rc, chain, closed), rc 0 when the
+    stroke was accepted."""
     samples = []
     per = 5
     for k in range(len(corners)):
@@ -71,24 +81,19 @@ def strokeRect(dll, model, corners, snap):
             t = float(i) / float(per)
             samples.append((x0 + (x1 - x0) * t, z0 + (z1 - z0) * t))
     samples.append(corners[0])
-    faces = (ctypes.c_int * len(samples))()
-    uvs = (ctypes.c_float * (2 * len(samples)))()
+    faces = array.array("i", [0] * len(samples))
+    uvs = array.array("f", [0.0] * (2 * len(samples)))
     for i, (x, z) in enumerate(samples):
         face, u, v = locate(x, z)
         faces[i] = face
         uvs[2 * i] = u
         uvs[2 * i + 1] = v
-    out = (ctypes.c_int * 4096)()
-    count = ctypes.c_int(0)
-    closed = ctypes.c_int(0)
-    weldStart = ctypes.c_int(0)
-    weldEnd = ctypes.c_int(0)
-    rc = dll.Pomade_GraphStroke(model, faces, uvs, len(samples),
-                               ctypes.c_float(snap), ctypes.c_float(0.05),
-                               out, 4096, ctypes.byref(count),
-                               ctypes.byref(closed), ctypes.byref(weldStart),
-                               ctypes.byref(weldEnd))
-    return (rc, [out[i] for i in range(count.value)], bool(closed.value))
+    try:
+        nodes, closed, _weldStart, _weldEnd = model.GraphStroke(
+            faces, uvs, snap, 0.05)
+    except RuntimeError:
+        return (1, [], False)
+    return (0, [int(n) for n in nodes], bool(closed))
 
 
 def _loadFile(here, name):
@@ -109,7 +114,7 @@ def _arcLength(centers):
     return total
 
 
-def _tubeSections(dll, model, tubeId):
+def _tubeSections(model, tubeId):
     """The complete authored section descriptor for one tube.
 
     Keep this reader in the ABI test instead of extending the public Python
@@ -117,38 +122,18 @@ def _tubeSections(dll, model, tubeId):
     conservative parent support envelope, so the relevant authored change is
     often its UV loops rather than the parent's center cage.
     """
-    entry = dll.Pomade_GetTubeSection
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_float),
-                      ctypes.POINTER(ctypes.c_float), ctypes.c_int,
-                      ctypes.POINTER(ctypes.c_int),
-                      ctypes.POINTER(ctypes.c_float),
-                      ctypes.POINTER(ctypes.c_float)]
-    entry.restype = ctypes.c_int
-    count = int(dll.Pomade_GetTubeSectionCount(model, int(tubeId)))
+    count = int(model.GetTubeSectionCount(int(tubeId)))
     if count < 0:
-        raise RuntimeError("Pomade_GetTubeSectionCount: unknown tube %d"
+        raise RuntimeError("GetTubeSectionCount: unknown tube %d"
                            % int(tubeId))
     sections = []
     for ring in range(count):
-        t = ctypes.c_float(0.0)
-        scale = ctypes.c_float(0.0)
-        twist = ctypes.c_float(0.0)
-        uvCount = ctypes.c_int(0)
-        if entry(model, int(tubeId), ring, ctypes.byref(t), None, 0,
-                 ctypes.byref(uvCount), ctypes.byref(scale),
-                 ctypes.byref(twist)) != 0 or uvCount.value < 3:
-            raise RuntimeError("Pomade_GetTubeSection census failed for "
+        t, uv, scale, twist = model.GetTubeSection(int(tubeId), ring)
+        if uv.shape[0] < 3:
+            raise RuntimeError("GetTubeSection census failed for "
                                "tube %d ring %d" % (int(tubeId), ring))
-        uv = (ctypes.c_float * (2 * uvCount.value))()
-        if entry(model, int(tubeId), ring, ctypes.byref(t), uv,
-                 len(uv), ctypes.byref(uvCount), ctypes.byref(scale),
-                 ctypes.byref(twist)) != 0:
-            raise RuntimeError("Pomade_GetTubeSection read failed for "
-                               "tube %d ring %d" % (int(tubeId), ring))
-        sections.append((float(t.value),
-                         tuple(float(uv[i]) for i in range(2 * uvCount.value)),
-                         float(scale.value), float(twist.value)))
+        sections.append((float(t), tuple(float(x) for x in uv.ravel()),
+                         float(scale), float(twist)))
     return tuple(sections)
 
 
@@ -209,15 +194,6 @@ def run(stage):
         print("testPomadeAbiLevels: %d failure(s), %d skip(s)"
               % (failures, skips))
         return 1 if failures else 0
-    dll = lib.dll
-    missing = hier.missingEntries(dll) + sculpt.missingEntries(dll)
-    if missing:
-        for planned in _C_STEPS:
-            skip("%s: the C ABI lacks %s" % (planned, ", ".join(missing)))
-        print("testPomadeAbiLevels: %d failure(s), %d skip(s)"
-              % (failures, skips))
-        return 1 if failures else 0
-
     scalp = stage.GetPrimAtPath("/Scalp")
     check(scalp, "the stage carries /Scalp")
     if not scalp:
@@ -226,128 +202,133 @@ def run(stage):
     counts = scalp.GetAttribute("faceVertexCounts").Get()
     indices = scalp.GetAttribute("faceVertexIndices").Get()
     flat = [float(c) for p in points for c in (p[0], p[1], p[2])]
-    pts = (ctypes.c_float * len(flat))(*flat)
-    cnt = (ctypes.c_int * len(counts))(*[int(c) for c in counts])
-    idx = (ctypes.c_int * len(indices))(*[int(i) for i in indices])
+    pts = array.array("f", flat)
+    cnt = array.array("i", [int(c) for c in counts])
+    idx = array.array("i", [int(i) for i in indices])
 
-    model = ctypes.c_void_p(None)
-    check(dll.Pomade_Create(ctypes.byref(model)) == 0, "model creates")
-    check(dll.Pomade_BindScalp(model, pts, len(flat), cnt, len(counts),
-                              idx, len(indices)) == 0, "scalp binds")
+    model = None
+    try:
+        model = lib.app.PomadeApi.Create()
+    except RuntimeError:
+        pass
+    check(model is not None, "model creates")
+    if model is None:
+        return 1
+    check(succeeds(model.BindScalp, pts, cnt, idx), "scalp binds")
     rc, _, closed = strokeRect(
-        dll, model, [(0.0, 1.0), (4.0, 1.0), (4.0, 3.0), (0.0, 3.0)], 0.1)
+        model, [(0.0, 1.0), (4.0, 1.0), (4.0, 3.0), (0.0, 3.0)], 0.1)
     check(rc == 0 and closed, "the region stroke closes")
-    check(dll.Pomade_Rasterise(model) == 0, "K3 rasterises")
-    check(dll.Pomade_BuildTubeFromRegion(model, 0, 5, 8, ctypes.c_float(2.0))
-          == 0, "the L1 tube builds")
+    check(succeeds(model.Rasterise), "K3 rasterises")
+    check(succeeds(model.BuildTubeFromRegion, 0, 5, 8, 2.0),
+          "the L1 tube builds")
     tube0 = 0
 
     # L1 -> L2: four children, zero deltas, groom identical at the split.
-    l2 = hier.subdivide(dll, model, tube0, 4, "kmeans", seed=11)
+    l2 = hier.subdivide(model, tube0, 4, "kmeans", seed=11)
     check(len(l2) == 4, "subdivide yields 4 L2 children (got %r)" % (l2,))
-    check(all(hier.tubeLevel(dll, model, c) == 2 for c in l2),
+    check(all(hier.tubeLevel(model, c) == 2 for c in l2),
           "the children sit at L2")
-    check(all(hier.tubeDeltaNorm(dll, model, c) == 0.0 for c in l2),
+    check(all(hier.tubeDeltaNorm(model, c) == 0.0 for c in l2),
           "fresh children carry zero deltas")
-    check(hier.tubeChildren(dll, model, tube0) == list(l2),
+    check(hier.tubeChildren(model, tube0) == list(l2),
           "the parent lists its four children")
 
     # Enter L2, edit a child (K7 refreshes the parent bottom-up).
     hier.focusLevel(state, 2)
-    parentBefore = hier.tubeCenters(dll, model, tube0)
-    parentSectionsBefore = _tubeSections(dll, model, tube0)
-    siblingSectionsBefore = _tubeSections(dll, model, l2[1])
-    hier.moveTubeCenterCV(dll, model, l2[0], 2, 0.2, 0.0, 0.0)
-    check(hier.tubeDeltaNorm(dll, model, l2[0]) > 0.0,
+    parentBefore = hier.tubeCenters(model, tube0)
+    parentSectionsBefore = _tubeSections(model, tube0)
+    siblingSectionsBefore = _tubeSections(model, l2[1])
+    hier.moveTubeCenterCV(model, l2[0], 2, 0.2, 0.0, 0.0)
+    check(hier.tubeDeltaNorm(model, l2[0]) > 0.0,
           "the L2 edit lands (nonzero deltas)")
-    parentAfter = hier.tubeCenters(dll, model, tube0)
-    parentSectionsAfter = _tubeSections(dll, model, tube0)
+    parentAfter = hier.tubeCenters(model, tube0)
+    parentSectionsAfter = _tubeSections(model, tube0)
     check(parentAfter != parentBefore or
           parentSectionsAfter != parentSectionsBefore,
           "the child edit refreshes parent holding geometry (K7)")
     check(parentSectionsAfter != parentSectionsBefore,
           "K7 grows the parent section support envelope for the child edit")
-    check(_tubeSections(dll, model, l2[1]) == siblingSectionsBefore,
+    check(_tubeSections(model, l2[1]) == siblingSectionsBefore,
           "K7 keeps an unedited sibling's authored geometry exact")
 
     # L2 -> L3 on the edited child; walk L1 -> L3 and back, editing each.
-    l3 = hier.subdivide(dll, model, l2[0], 2, "kmeans", seed=12)
+    l3 = hier.subdivide(model, l2[0], 2, "kmeans", seed=12)
     check(len(l3) == 2
-          and all(hier.tubeLevel(dll, model, c) == 3 for c in l3),
+          and all(hier.tubeLevel(model, c) == 3 for c in l3),
           "one L2 subdivides into two L3 children")
     hier.focusLevel(state, 1)
-    hier.moveTubeCenterCV(dll, model, tube0, 1, -0.1, 0.0, 0.0)
+    hier.moveTubeCenterCV(model, tube0, 1, -0.1, 0.0, 0.0)
     hier.focusLevel(state, 3)
-    hier.moveTubeCenterCV(dll, model, l3[0], 1, 0.0, 0.1, 0.0)
+    hier.moveTubeCenterCV(model, l3[0], 1, 0.0, 0.1, 0.0)
     hier.focusLevel(state, 2)
     check(state.activeLevel == 2
-          and hier.tubeDeltaNorm(dll, model, tube0) >= 0.0
-          and hier.tubeDeltaNorm(dll, model, l3[0]) > 0.0,
+          and hier.tubeDeltaNorm(model, tube0) >= 0.0
+          and hier.tubeDeltaNorm(model, l3[0]) > 0.0,
           "the walk edits L1, L3 and returns to L2")
 
     # K6: a sculpted parent re-derives descendants length-preserving
     # (1e-4 relative) with child sculpt kept.
-    kidLen = _arcLength(hier.tubeCenters(dll, model, l2[1]))
-    kidDeltas = hier.tubeDeltaNorm(dll, model, l2[1])
-    sculpt.stroke(dll, model, tube0, "grab", [1, 2],
+    kidLen = _arcLength(hier.tubeCenters(model, l2[1]))
+    kidDeltas = hier.tubeDeltaNorm(model, l2[1])
+    sculpt.stroke(model, tube0, "grab", [1, 2],
                   [0.3, 0.0, 0.0, 0.3, 0.0, 0.0],
                   preserveLength=True, mirrorX=False)
-    kidLenAfter = _arcLength(hier.tubeCenters(dll, model, l2[1]))
+    kidLenAfter = _arcLength(hier.tubeCenters(model, l2[1]))
     check(abs(kidLenAfter - kidLen) / kidLen <= 1e-4,
           "the parent stroke preserves child length to 1e-4 (K6)")
-    check(hier.tubeDeltaNorm(dll, model, l2[1]) >= kidDeltas,
+    check(hier.tubeDeltaNorm(model, l2[1]) >= kidDeltas,
           "the child keeps its sculpt through the re-derive")
 
     # The lock switches gate each direction.
-    hier.setLockParentsEntry(dll, model, -1, True)
-    frozen = hier.tubeCenters(dll, model, tube0)
-    hier.moveTubeCenterCV(dll, model, l2[2], 0, 0.0, 0.0, 0.4)
-    check(hier.tubeCenters(dll, model, tube0) == frozen,
+    hier.setLockParentsEntry(model, -1, True)
+    frozen = hier.tubeCenters(model, tube0)
+    hier.moveTubeCenterCV(model, l2[2], 0, 0.0, 0.0, 0.4)
+    check(hier.tubeCenters(model, tube0) == frozen,
           "lock parents freezes the K7 refresh bit-exactly")
-    hier.setLockParentsEntry(dll, model, -1, False)
-    hier.setLockChildrenEntry(dll, model, -1, True)
-    childDeltas = hier.tubeDeltaNorm(dll, model, l2[3])
-    sculpt.stroke(dll, model, tube0, "grab", [3],
+    hier.setLockParentsEntry(model, -1, False)
+    hier.setLockChildrenEntry(model, -1, True)
+    childDeltas = hier.tubeDeltaNorm(model, l2[3])
+    sculpt.stroke(model, tube0, "grab", [3],
                   [0.0, 0.2, 0.0],
                   preserveLength=True, mirrorX=False)
-    check(hier.tubeDeltaNorm(dll, model, l2[3]) == childDeltas,
+    check(hier.tubeDeltaNorm(model, l2[3]) == childDeltas,
           "lock children freezes child deltas through K6")
-    hier.setLockChildrenEntry(dll, model, -1, False)
+    hier.setLockChildrenEntry(model, -1, False)
 
     # Merge round-trips the parent bit-exactly when children are untouched.
-    fresh = [c for c in l2[1:] if hier.tubeDeltaNorm(dll, model, c) == 0.0]
+    fresh = [c for c in l2[1:] if hier.tubeDeltaNorm(model, c) == 0.0]
     if fresh:
-        grand = hier.subdivide(dll, model, fresh[0], 2, "kmeans", seed=13)
+        grand = hier.subdivide(model, fresh[0], 2, "kmeans", seed=13)
         check(len(grand) == 2, "the untouched child subdivides")
-        shape = hier.tubeCenters(dll, model, fresh[0])
-        hier.mergeChildren(dll, model, fresh[0])
-        check(hier.tubeCenters(dll, model, fresh[0]) == shape
-              and hier.tubeChildren(dll, model, fresh[0]) == [],
+        shape = hier.tubeCenters(model, fresh[0])
+        hier.mergeChildren(model, fresh[0])
+        check(hier.tubeCenters(model, fresh[0]) == shape
+              and hier.tubeChildren(model, fresh[0]) == [],
               "merge children round-trips an untouched parent bit-exactly")
     else:
         skip("merge round-trip: every L2 child was edited above")
 
     # Merge selected folds a subset of siblings into one child.
-    sibs = hier.tubeChildren(dll, model, l2[0])
+    sibs = hier.tubeChildren(model, l2[0])
     if len(sibs) >= 2:
-        before = hier.tubeCount(dll, model)
-        kept = hier.mergeSelected(dll, model, sibs[:2])
-        check(hier.tubeCount(dll, model) == before - 1
-              and hier.tubeLevel(dll, model, kept) == 3,
+        before = hier.tubeCount(model)
+        kept = hier.mergeSelected(model, sibs[:2])
+        check(hier.tubeCount(model) == before - 1
+              and hier.tubeLevel(model, kept) == 3,
               "merge selected folds two L3 siblings into one L3")
     else:
         skip("merge selected: fewer than two L3 siblings remain")
 
     # Group builds a transient parent; make-persistent keeps it.
-    parent = hier.groupTubes(dll, model, l2[:2], transient=True)
-    check(hier.tubeLevel(dll, model, parent) == 1,
+    parent = hier.groupTubes(model, l2[:2], transient=True)
+    check(hier.tubeLevel(model, parent) == 1,
           "group builds a transient L1 parent over two L2 tubes")
-    hier.makePersistent(dll, model, parent)
-    check(hier.tubeLevel(dll, model, parent) == 1,
+    hier.makePersistent(model, parent)
+    check(hier.tubeLevel(model, parent) == 1,
           "make-persistent keeps the on-the-fly parent")
 
     hier.focusLevel(state, 1)
-    dll.Pomade_Destroy(model)
+    model.Destroy()
     print("testPomadeAbiLevels: %d failure(s), %d skip(s)"
           % (failures, skips))
     return 1 if failures else 0

@@ -27,7 +27,6 @@
 # The widths and the x-ray primvar those flags produce are derived in
 # pomadePublish.cpp and covered at T1; what a T3 can prove is that the real
 # keys set the real flags and that the level really got published.
-import ctypes
 import os
 import sys
 
@@ -37,6 +36,10 @@ failures = 0
 # square, which is where the tube will stand.
 RECT = ((1.0, 1.0), (3.0, 1.0), (3.0, 3.0), (1.0, 3.0))
 CENTRE = (2.0, 2.0)
+
+
+def _isTubeVisible(model, tubeId):
+    return bool(model.IsTubeVisible(int(tubeId)))
 
 
 def check(ok, what):
@@ -133,59 +136,57 @@ def clickAction(workspace, actionId):
 # The model, read back
 # ---------------------------------------------------------------------------
 
+def succeeds(call, *args):
+    """True when the bound call returns without raising."""
+    try:
+        call(*args)
+    except RuntimeError:
+        return False
+    return True
+
+
 def levelInfo(session, level):
     """(faces, points, tubes) the scene index published for `level`."""
-    faces = ctypes.c_int(0)
-    points = ctypes.c_int(0)
-    tubes = ctypes.c_int(0)
-    rc = session.dll.Pomade_GetPublishedLevelInfo(
-        session.model, int(level), ctypes.byref(faces), ctypes.byref(points),
-        ctypes.byref(tubes))
-    if rc != 0:
+    try:
+        faces, points, tubes = session.model.GetPublishedLevelInfo(int(level))
+    except RuntimeError:
         return None
-    return (faces.value, points.value, tubes.value)
+    return (faces, points, tubes)
 
 
 def levelDisplay(session, level):
-    visible = ctypes.c_int(1)
-    xray = ctypes.c_int(0)
-    session.dll.Pomade_GetLevelDisplay(session.model, int(level),
-                                      ctypes.byref(visible),
-                                      ctypes.byref(xray))
-    return (bool(visible.value), bool(xray.value))
+    try:
+        visible, xray = session.model.GetLevelDisplay(int(level))
+    except RuntimeError:
+        visible, xray = 1, 0
+    return (bool(visible), bool(xray))
 
 
 def centerCV(session, tubeId, cv):
-    out = (ctypes.c_float * 3)()
-    if session.dll.Pomade_GetTubeCenterCV(session.model, int(tubeId), int(cv),
-                                         out) != 0:
+    try:
+        out = session.model.GetTubeCenterCV(int(tubeId), int(cv))
+    except RuntimeError:
         return None
     return (float(out[0]), float(out[1]), float(out[2]))
 
 
 def deltaNorm(session, tubeId):
     """The L2 norm of a tube's stored center deltas (its own edit)."""
-    got = ctypes.c_int(0)
-    if session.dll.Pomade_ReadTubeDeltas(session.model, int(tubeId), None, 0,
-                                        ctypes.byref(got)) != 0:
+    try:
+        deltas = session.model.ReadTubeDeltas(int(tubeId))
+    except RuntimeError:
         return None
-    n = int(got.value)
-    if n <= 0:
+    values = [float(v) for v in deltas.reshape(-1)]
+    if not values:
         return 0.0
-    out = (ctypes.c_float * n)()
-    if session.dll.Pomade_ReadTubeDeltas(session.model, int(tubeId), out, n,
-                                        ctypes.byref(got)) != 0:
-        return None
-    return sum(float(out[i]) * float(out[i]) for i in range(n)) ** 0.5
+    return sum(v * v for v in values) ** 0.5
 
 
 def childrenOf(session, tubeId):
-    out = (ctypes.c_int * 64)()
-    got = ctypes.c_int(0)
-    if session.dll.Pomade_GetTubeChildren(session.model, int(tubeId), out, 64,
-                                         ctypes.byref(got)) != 0:
+    try:
+        return [int(i) for i in session.model.GetTubeChildren(int(tubeId))]
+    except RuntimeError:
         return []
-    return [int(out[i]) for i in range(int(got.value))]
 
 
 def frameScalp(stage, view):
@@ -338,8 +339,7 @@ def run(appController):
     mouse.release(path[-1])
     check(session.graphCounts() == (4, 4, 1),
           "the drag stroked one closed region (%r)" % (session.graphCounts(),))
-    check(session.dll.Pomade_BuildTubeFromRegion(
-        session.model, 0, 5, 8, ctypes.c_float(3.0)) == 0,
+    check(succeeds(session.model.BuildTubeFromRegion, 0, 5, 8, 3.0),
         "a tube builds from the stroked region")
     session.publish()
 
@@ -393,7 +393,7 @@ def run(appController):
     kids = childrenOf(session, 0)
     check(len(kids) == 4, "and the model holds four child tubes (%r)"
           % (kids,))
-    focus = int(session.dll.Pomade_GetFocusLevel(session.model))
+    focus = int(session.model.GetFocusLevel())
     check(focus == 2 and state.activeLevel == 2,
           "Subdivide selects and focuses the new L2 children (focus %d)"
           % focus)
@@ -404,21 +404,21 @@ def run(appController):
 
     # -- Ctrl+Up / Ctrl+Down navigate with the corresponding selection -----
     typeKey(view, "up", ("ctrl",))
-    check(int(session.dll.Pomade_GetFocusLevel(session.model)) == 1,
+    check(int(session.model.GetFocusLevel()) == 1,
           "Ctrl+Up returns to the selected L1 parent")
     check([item[0] for item in
            session.readSelection(pomadeLib.POMADE_PICK_TUBE_VERT)] == [0],
           "and selects that parent")
     typeKey(view, "down", ("ctrl",))
-    focus = int(session.dll.Pomade_GetFocusLevel(session.model))
+    focus = int(session.model.GetFocusLevel())
     check(focus == 2 and state.activeLevel == 2,
           "Ctrl+Down returns to L2 (focus %d)" % focus)
     selectedIds = [item[0] for item in
                    session.readSelection(pomadeLib.POMADE_PICK_TUBE_VERT)]
     check(sorted(selectedIds) == sorted(kids),
           "and returns to its children (%r)" % selectedIds)
-    check(pomadeHierarchy.isTubeVisible(session.dll, session.model, 0) is False
-          and all(pomadeHierarchy.isTubeVisible(session.dll, session.model,
+    check(_isTubeVisible(session.model, 0) is False
+          and all(_isTubeVisible(session.model,
                                                 child)
                   for child in kids),
           "the active cut replaces the L1 parent with its visible L2 children")
@@ -446,8 +446,8 @@ def run(appController):
         clickWidget(crumbs[0])
         wait(20)
         check(state.activeLevel == 1 and
-              int(session.dll.Pomade_GetFocusLevel(session.model)) == 1 and
-              pomadeHierarchy.isTubeVisible(session.dll, session.model, 0)
+              int(session.model.GetFocusLevel()) == 1 and
+              _isTubeVisible(session.model, 0)
               is True,
               "clicking the first crumb returns to L1 with the parent on "
               "screen (state L%d)" % state.activeLevel)
@@ -479,9 +479,8 @@ def run(appController):
         return 1
     child = kids[0]
     childBefore = centerCV(session, child, 3)
-    check(session.dll.Pomade_MoveTubeCenterCV(
-        session.model, child, 3, ctypes.c_float(0.2), ctypes.c_float(0.0),
-        ctypes.c_float(0.0)) == 0, "an L2 CV takes an edit")
+    check(succeeds(session.model.MoveTubeCenterCV, child, 3, 0.2, 0.0, 0.0),
+          "an L2 CV takes an edit")
     childEdited = centerCV(session, child, 3)
     check(childEdited is not None and childBefore is not None and
           abs(childEdited[0] - childBefore[0]) > 1e-4,
@@ -491,15 +490,14 @@ def run(appController):
           "and recorded it as the child's own delta (%r)" % (editNorm,))
 
     typeKey(view, "up", ("ctrl",))
-    check(int(session.dll.Pomade_GetFocusLevel(session.model)) == 1,
+    check(int(session.model.GetFocusLevel()) == 1,
           "Ctrl+Up comes back to L1")
     # The translate gizmo that drags a parent from the mouse is Tube
     # mode's (V4); what this asserts is the propagation the level walk has
     # to survive, so the parent edit goes through the same entry the gizmo
     # calls.
-    check(session.dll.Pomade_MoveTubeCenterCV(
-        session.model, 0, 3, ctypes.c_float(0.0), ctypes.c_float(0.0),
-        ctypes.c_float(0.5)) == 0, "the L1 parent takes a drag")
+    check(succeeds(session.model.MoveTubeCenterCV, 0, 3, 0.0, 0.0, 0.5),
+          "the L1 parent takes a drag")
     session.publish()
     childAfter = centerCV(session, child, 3)
     check(childAfter is not None and
@@ -577,14 +575,14 @@ def run(appController):
     check(len(restored) == 4, "Ctrl+Z restores the four children (%r)"
           % (restored,))
     check(levelInfo(session, 2) is None and
-          pomadeHierarchy.isTubeVisible(session.dll, session.model, 0) is True,
+          _isTubeVisible(session.model, 0) is True,
           "undo restores topology but keeps the merged parent collapsed")
     check(clickAction(container.workspace, "enterLevel"),
           "an explicit Enter returns the restored branch to the frontier")
     wait(20)
     check(levelInfo(session, 2) is not None and
-          pomadeHierarchy.isTubeVisible(session.dll, session.model, 0) is False
-          and all(pomadeHierarchy.isTubeVisible(session.dll, session.model,
+          _isTubeVisible(session.model, 0) is False
+          and all(_isTubeVisible(session.model,
                                                 child)
                   for child in restored),
           "and explicitly entering publishes the restored L2 children"
@@ -678,30 +676,29 @@ def run(appController):
         session.publish(pomadeLib.POMADE_DIRTY_SELECTION)
         typeKey(view, "backspace")
         wait(20)
-        check(pomadeHierarchy.isTubeVisible(session.dll, session.model, 0)
+        check(_isTubeVisible(session.model, 0)
               is True and
-              not any(pomadeHierarchy.isTubeVisible(session.dll,
-                                                   session.model, child)
+              not any(_isTubeVisible(session.model, child)
                       for child in edgeKids),
               "Backspace collapses the branch: parent visible, children "
               "hidden")
-        check(int(session.dll.Pomade_GetFocusLevel(session.model)) == 1 and
+        check(int(session.model.GetFocusLevel()) == 1 and
               int(state.activeLevel) == 1,
               "and focuses level 1 (focus %d, state %d)"
-              % (int(session.dll.Pomade_GetFocusLevel(session.model)),
+              % (int(session.model.GetFocusLevel()),
                  int(state.activeLevel)))
         check([item[0] for item in session.readSelection(TUBE)] == [0],
               "with the parent selected (%r)" % (session.readSelection(TUBE),))
 
         typeKey(view, "down", ("ctrl",))
         wait(20)
-        check(all(pomadeHierarchy.isTubeVisible(session.dll, session.model,
+        check(all(_isTubeVisible(session.model,
                                                child) for child in edgeKids),
               "Ctrl+Down enters the branch again")
         victim, survivor = edgeKids
         session.select(TUBE, [victim])
         session.publish(pomadeLib.POMADE_DIRTY_SELECTION)
-        undoDepth = int(session.dll.Pomade_GetUndoDepth(session.model))
+        undoDepth = int(session.model.GetUndoDepth())
         typeKey(view, "delete")
         wait(20)
         remaining = childrenOf(session, 0)
@@ -711,7 +708,7 @@ def run(appController):
         check(victim not in [item[0] for item in
                              session.readSelection(TUBE)],
               "and the deleted tube leaves the selection")
-        check(int(session.dll.Pomade_GetUndoDepth(session.model)) ==
+        check(int(session.model.GetUndoDepth()) ==
               undoDepth + 1,
               "as exactly one undo step")
         typeKey(view, "z", ("ctrl",))
@@ -755,7 +752,7 @@ def run(appController):
         session.publish(pomadeLib.POMADE_DIRTY_SELECTION)
         typeKey(view, "down", ("ctrl",))
         wait(20)
-        check(all(pomadeHierarchy.isTubeVisible(session.dll, session.model,
+        check(all(_isTubeVisible(session.model,
                                                child) for child in edgeKids),
               "MD-04: Ctrl+Down shows the L2 children for the Levels click")
         check(frameTube(stage, view, (root[0], 0.5 * tip[1], root[2])),
@@ -796,7 +793,7 @@ def run(appController):
         session.publish(pomadeLib.POMADE_DIRTY_SELECTION)
         typeKey(view, "up", ("ctrl",))
         wait(20)
-        check(pomadeHierarchy.isTubeVisible(session.dll, session.model, 0)
+        check(_isTubeVisible(session.model, 0)
               is True, "Ctrl+Up puts the parent back on screen")
         typeKey(view, "m")
         check(viewport.loop is not None and
@@ -807,13 +804,13 @@ def run(appController):
         spot = clickablePixel(0)
         check(spot is not None, "the parent has a clickable pixel")
         if spot is not None:
-            undoDepth = int(session.dll.Pomade_GetUndoDepth(session.model))
+            undoDepth = int(session.model.GetUndoDepth())
             mouse.click(spot)
             wait(20)
             check(not childrenOf(session, 0),
                   "a Merge click on the parent folds its children (%r, %r)"
                   % (childrenOf(session, 0), messages[-1:]))
-            check(int(session.dll.Pomade_GetUndoDepth(session.model)) ==
+            check(int(session.model.GetUndoDepth()) ==
                   undoDepth + 1, "as exactly one undo step")
             check(messages and
                   "Merge children (Shift+M)" in str(messages[-1]),

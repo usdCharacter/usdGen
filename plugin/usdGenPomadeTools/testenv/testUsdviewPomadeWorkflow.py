@@ -32,7 +32,6 @@
 #     roots under Tubes/, each carrying its regionId, plus Guides whose
 #     per-curve tube and region ids agree with the tubes -- and the
 #     committer reports a version.
-import ctypes
 import math
 import os
 import sys
@@ -120,56 +119,48 @@ def wait(ms=30):
 
 def levelInfo(session, level):
     """(faces, points, tubes) the scene index published for `level`."""
-    faces = ctypes.c_int(0)
-    points = ctypes.c_int(0)
-    tubes = ctypes.c_int(0)
-    rc = session.dll.Pomade_GetPublishedLevelInfo(
-        session.model, int(level), ctypes.byref(faces), ctypes.byref(points),
-        ctypes.byref(tubes))
-    if rc != 0:
+    try:
+        faces, points, tubes = session.model.GetPublishedLevelInfo(int(level))
+    except RuntimeError:
         return None
-    return (faces.value, points.value, tubes.value)
+    return (faces, points, tubes)
 
 
 def tubeCenters(session, tubeId, limit=64):
     """Every center CV of one tube, stopping at the first miss."""
     points = []
     for cv in range(limit):
-        out = (ctypes.c_float * 3)()
-        if session.dll.Pomade_GetTubeCenterCV(session.model, int(tubeId),
-                                             int(cv), out) != 0:
+        try:
+            out = session.model.GetTubeCenterCV(int(tubeId), int(cv))
+        except RuntimeError:
             break
         points.append((float(out[0]), float(out[1]), float(out[2])))
     return points
 
 
 def guideCount(session):
-    guides = ctypes.c_int(0)
-    session.dll.Pomade_GetGuideCounts(session.model, ctypes.byref(guides),
-                                     None)
-    return int(guides.value)
+    try:
+        guides, _cv = session.model.GetGuideCounts()
+    except RuntimeError:
+        return 0
+    return int(guides)
 
 
 def l1TubeIds(session):
     """The L1 root ids, ascending (two-call probe)."""
-    got = ctypes.c_int(0)
-    session.dll.Pomade_ReadL1TubeIds(session.model, None, 0,
-                                    ctypes.byref(got))
-    out = (ctypes.c_int * max(int(got.value), 1))()
-    if session.dll.Pomade_ReadL1TubeIds(session.model, out, len(out),
-                                       ctypes.byref(got)) != 0:
+    try:
+        return [int(i) for i in session.model.ReadL1TubeIds()]
+    except RuntimeError:
         return []
-    return [int(out[i]) for i in range(int(got.value))]
 
 
 def tubeForRegion(session, regionId):
     """The tube rooted in `regionId`, or -1 when it has no stub yet."""
-    return int(session.dll.Pomade_TubeForRegion(session.model,
-                                               int(regionId)))
+    return int(session.model.TubeForRegion(int(regionId)))
 
 
 def tubeLevel(session, tubeId):
-    return int(session.dll.Pomade_GetTubeLevel(session.model, int(tubeId)))
+    return int(session.model.GetTubeLevel(int(tubeId)))
 
 
 def quadTint(view, camera, x, z, halfPx=8):
@@ -200,17 +191,11 @@ def gizmoKind(session, viewport=None):
     gizmo = getattr(loop, "_gizmo", None)
     if gizmo is not None and gizmo.visible:
         return (int(gizmo.kind), tuple(float(value) for value in gizmo.origin))
-    kind = ctypes.c_int(0)
-    origin = (ctypes.c_float * 3)()
-    frameArr = (ctypes.c_float * 9)()
-    size = ctypes.c_float(0.0)
-    handle = ctypes.c_int(0)
-    if session.dll.Pomade_GetGizmo(session.model, ctypes.byref(kind), origin,
-                                  frameArr, ctypes.byref(size),
-                                  ctypes.byref(handle)) != 0:
+    try:
+        kind, origin, _frame, _size, _handle = session.model.GetGizmo()
+    except RuntimeError:
         return (0, None)
-    return (int(kind.value),
-            (float(origin[0]), float(origin[1]), float(origin[2])))
+    return (int(kind), (float(origin[0]), float(origin[1]), float(origin[2])))
 
 
 def arcLength(points):
@@ -419,11 +404,11 @@ def run(appController):
     check(session.graphCounts() == (4, 4, 1),
           "the drag stroked the outer closed region (%r)"
           % (session.graphCounts(),))
-    cvCount = int(session.dll.Pomade_GetCenterCVCount(session.model))
+    cvCount = int(session.model.GetCenterCVCount())
     check(cvCount == 5,
           "G14: the closed region got a tube stub on the graph release "
           "(%d center CVs)" % cvCount)
-    check(int(session.dll.Pomade_GetTubeRegionId(session.model)) == 0,
+    check(int(session.model.GetTubeRegionId()) == 0,
           "and the stub is rooted in that region")
 
     # Place the four edge midpoints (each click splits its edge and welds
@@ -433,7 +418,7 @@ def run(appController):
     check(state.graphSubMode == "place",
           "the P hotkey selects the Place sub-mode (%r)"
           % state.graphSubMode)
-    session.dll.Pomade_SetLevelDisplay(session.model, 1, 0, 0)
+    session.model.SetLevelDisplay(1, 0, 0)
     session.publishAll()
     for mid in list(MIDS) + [CENTER]:
         mouse.click(pixel(*mid))
@@ -490,10 +475,10 @@ def run(appController):
 
     # The region map regions the tube interiors: with the tubes hidden,
     # each quadrant tints in its own clump colour, all four distinct.
-    session.dll.Pomade_SetLevelDisplay(session.model, 1, 0, 0)
+    session.model.SetLevelDisplay(1, 0, 0)
     session.publishAll()
     tints = [quadTint(view, camera, x, z) for (x, z) in QUADS]
-    session.dll.Pomade_SetLevelDisplay(session.model, 1, 1, 0)
+    session.model.SetLevelDisplay(1, 1, 0)
     session.publishAll()
     chroma = [max(t) - min(t) for t in tints]
     check(all(c > 40.0 for c in chroma),
@@ -521,7 +506,7 @@ def run(appController):
     check(state.tubeSubMode == "center",
           "which opens in the Center sub-mode (%r)" % state.tubeSubMode)
     cvsA = tubeCenters(session, tubeA)
-    handlesA = pomadeBridge.tubeCenterHandles(session.dll, session.model, tubeA)
+    handlesA = pomadeBridge.tubeCenterHandles(session.model, tubeA)
     check(len(cvsA) > 1, "sibling %d has center CVs (%d)"
           % (tubeA, len(cvsA)))
     check(len(handlesA) == len(cvsA),
@@ -562,7 +547,7 @@ def run(appController):
         mouse.move((tipPixel[0] + travelPx * step / 6.0, tipPixel[1]))
     mouse.release((tipPixel[0] + travelPx, tipPixel[1]))
     movedA = tubeCenters(session, tubeA)
-    movedHandlesA = pomadeBridge.tubeCenterHandles(session.dll, session.model,
+    movedHandlesA = pomadeBridge.tubeCenterHandles(session.model,
                                                   tubeA)
     check(bool(movedA) and len(movedA) == len(cvsA),
           "the sibling survived the drag (%d CVs)" % len(movedA))
@@ -614,7 +599,7 @@ def run(appController):
     state.sculptMirrorX = False
     state.brushTRadius = 0.0
     baseB = tubeCenters(session, tubeB)
-    handlesB = pomadeBridge.tubeCenterHandles(session.dll, session.model, tubeB)
+    handlesB = pomadeBridge.tubeCenterHandles(session.model, tubeB)
     baseLength = arcLength(baseB)
     start = pixelOf(handlesB[-2]) if len(handlesB) == len(baseB) else None
     if start is None:

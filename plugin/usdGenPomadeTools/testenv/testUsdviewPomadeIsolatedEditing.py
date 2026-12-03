@@ -5,7 +5,6 @@
 # center CV, and move its real translate manipulator.  Reads use the public
 # per-tube ABI so the assertions cover authored and world-space geometry,
 # rather than any viewport cache.
-import ctypes
 import math
 import os
 import sys
@@ -13,6 +12,26 @@ import sys
 
 failures = 0
 RECT = ((1.0, 1.0), (3.0, 1.0), (3.0, 3.0), (1.0, 3.0))
+
+
+def _tubeLevel(model, tubeId):
+    return int(model.GetTubeLevel(int(tubeId)))
+
+
+def _tubeChildren(model, tubeId):
+    return [int(i) for i in model.GetTubeChildren(int(tubeId))]
+
+
+def _activeCutEnabled(model):
+    return bool(model.GetActiveCutEnabled())
+
+
+def _tubeExpanded(model, tubeId):
+    return bool(model.GetTubeExpanded(int(tubeId)))
+
+
+def _isTubeVisible(model, tubeId):
+    return bool(model.IsTubeVisible(int(tubeId)))
 
 
 def check(ok, what):
@@ -40,26 +59,21 @@ def testenvDir():
 def sectionCV(session, tubeId, ring, slot):
     """World point of an authored section CV through Pomade's public ABI."""
     from usdGenPomadeTools import pomadeBridge
-    section = pomadeBridge.tubeSection(session.dll, session.model, tubeId,
+    section = pomadeBridge.tubeSection(session.model, tubeId,
                                       ring)
     if slot < 0 or slot >= len(section[1]):
         return None
-    entry = session.dll.Pomade_GetTubeSectionFrame
-    cfloat3 = ctypes.POINTER(ctypes.c_float)
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, cfloat3,
-                      cfloat3, cfloat3, cfloat3]
-    entry.restype = ctypes.c_int
-    origin = (ctypes.c_float * 3)()
-    frame = (ctypes.c_float * 9)()
-    scale = ctypes.c_float(1.0)
-    twist = ctypes.c_float(0.0)
-    if entry(session.model, int(tubeId), int(ring), origin, frame,
-             ctypes.byref(scale), ctypes.byref(twist)) != 0:
+    try:
+        origin, frame, scale, twist = session.model.GetTubeSectionFrame(
+            int(tubeId), int(ring))
+    except RuntimeError:
         return None
-    ct, st = math.cos(twist.value), math.sin(twist.value)
+    origin = [float(v) for v in origin]
+    frame = [float(v) for v in frame.reshape(-1)]
+    ct, st = math.cos(twist), math.sin(twist)
     placed = []
     for u, v in section[1]:
-        u, v = u * scale.value, v * scale.value
+        u, v = u * scale, v * scale
         placed.append((u * ct - v * st, u * st + v * ct))
     # Pomade_GetTubeSectionFrame returns the ring centroid as origin.  The
     # authored UVs are not centroid-recentered, so reconstruct around that
@@ -76,13 +90,12 @@ def snapshotTube(session, tubeId):
     from usdGenPomadeTools import pomadeBridge
     centers = tuple(tuple(float(v) for v in point)
                     for point in pomadeBridge.tubeCenters(
-                        session.dll, session.model, tubeId))
+                        session.model, tubeId))
     sections = []
     world = []
-    for ring in range(pomadeBridge.tubeSectionCount(session.dll,
-                                                    session.model, tubeId)):
+    for ring in range(pomadeBridge.tubeSectionCount(session.model, tubeId)):
         t, uv, scale, twist = pomadeBridge.tubeSection(
-            session.dll, session.model, tubeId, ring)
+            session.model, tubeId, ring)
         sections.append((float(t), tuple(tuple(float(v) for v in pair)
                                          for pair in uv), float(scale),
                          float(twist)))
@@ -148,10 +161,11 @@ def parentBoundarySpan(snapshots):
 
 
 def guideCount(session):
-    guides = ctypes.c_int(0)
-    session.dll.Pomade_GetGuideCounts(session.model, ctypes.byref(guides),
-                                     None)
-    return int(guides.value)
+    try:
+        guides, _cv = session.model.GetGuideCounts()
+    except RuntimeError:
+        return 0
+    return int(guides)
 
 
 def run(appController):
@@ -297,7 +311,7 @@ def run(appController):
         path.append(first)
     mouse.drag(path)
     check(session.graphCounts() == (4, 4, 1) and
-          pomadeBridge.readTubeIds(session.dll, session.model) == [0],
+          pomadeBridge.readTubeIds(session.model) == [0],
           "a real Graph stroke creates one root tube")
 
     # Select the displayed tube and invoke the dock's Subdivide action.  The
@@ -311,8 +325,7 @@ def run(appController):
     check(selectedRoot == [(0, -1, -1)],
           "a visible root surface click selects the root for subdivision")
     check(clickControl("subdivide"), "the hierarchy dock exposes Subdivide")
-    children = [tube for tube in pomadeBridge.readTubeIds(session.dll,
-                                                         session.model)
+    children = [tube for tube in pomadeBridge.readTubeIds(session.model)
                 if tube != 0]
     childSelection = session.readSelection(pomadeLib.POMADE_PICK_TUBE_VERT)
     check(len(children) >= 2 and childSelection ==
@@ -325,9 +338,8 @@ def run(appController):
         return 1
 
     target, sibling = int(children[0]), int(children[1])
-    targetCv = min(1, len(pomadeBridge.tubeCenters(session.dll,
-                                                   session.model, target)) - 1)
-    targetPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+    targetCv = min(1, len(pomadeBridge.tubeCenters(session.model, target)) - 1)
+    targetPoint = pomadeBridge.tubeCenterHandle(session.model,
                                                target, targetCv)
     targetPixel = pixel(targetPoint)
     check(targetPixel is not None and targetCv > 0,
@@ -369,7 +381,7 @@ def run(appController):
         selection so the gizmo hides and the dot itself is clickable.
         """
         handleCamera = liveCamera()
-        point = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+        point = pomadeBridge.tubeCenterHandle(session.model,
                                              tube, cv)
         centre = pixel(point)
         if centre is None:
@@ -405,8 +417,8 @@ def run(appController):
     # CV.  This changes only the transient overlay; the component targets and
     # all model geometry remain untouched until the actual direct press.
     conflictCv = min(targetCv, len(pomadeBridge.tubeCenters(
-        session.dll, session.model, sibling)) - 1)
-    conflictPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+        session.model, sibling)) - 1)
+    conflictPoint = pomadeBridge.tubeCenterHandle(session.model,
                                                  sibling, conflictCv)
     conflictPixel = pixel(conflictPoint)
     oldGizmo = viewport.loop._gizmo
@@ -476,7 +488,7 @@ def run(appController):
                                conflictBefore[tube]) for tube in children),
               "the selection click leaves both child geometries exact")
         conflictPixel = pixel(pomadeBridge.tubeCenterHandle(
-            session.dll, session.model, sibling, conflictCv))
+            session.model, sibling, conflictCv))
 
         # The newly selected child owns the next real transform; its sibling
         # and the previous gizmo owner must stay fixed.
@@ -496,7 +508,7 @@ def run(appController):
         # workflow, resolving its current public-model position after the
         # independent sibling edit.
         # The sibling's gizmo may cover the target dot, so aim off-handle.
-        targetPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+        targetPoint = pomadeBridge.tubeCenterHandle(session.model,
                                                    target, targetCv)
         targetClick = componentClickPixel(target, targetCv)
         if targetClick is not None:
@@ -646,14 +658,14 @@ def run(appController):
     # Redo restores the selected component at its moved location.  Resolve
     # fresh pixels from the public model before building a selection band;
     # the original screen coordinate is deliberately stale after the drag.
-    targetPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+    targetPoint = pomadeBridge.tubeCenterHandle(session.model,
                                                target, targetCv)
     targetPixel = pixel(targetPoint)
 
     # Both selection bands intentionally cross visible child curves and
     # surfaces.  Center mode must emit components only, never stale tubes or
     # section entries underneath them.
-    otherPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+    otherPoint = pomadeBridge.tubeCenterHandle(session.model,
                                               sibling, targetCv)
     otherPixel = pixel(otherPoint)
     if targetPixel is not None and otherPixel is not None:
@@ -742,7 +754,7 @@ def run(appController):
         workspace.button("comp", "center").click()
     choiceControl("transformTool", "move")
     viewport.loop._placeGizmo(liveCamera())
-    targetPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+    targetPoint = pomadeBridge.tubeCenterHandle(session.model,
                                                target, targetCv)
     targetPixel = pixel(targetPoint)
     session.clearSelection()
@@ -785,8 +797,8 @@ def run(appController):
     secondPath.append(pixel((second[0][0], 0.0, second[0][1])))
     mouse.drag(secondPath)
     levelOne = [tube for tube in pomadeBridge.readTubeIds(
-        session.dll, session.model)
-                if pomadeHierarchy.tubeLevel(session.dll, session.model,
+        session.model)
+                if _tubeLevel(session.model,
                                             tube) == 1]
     rootsOk = 0 in levelOne and len(levelOne) >= 2
     check(rootsOk,
@@ -794,17 +806,18 @@ def run(appController):
           % (levelOne,))
     rootA = 0
     rootB = next((tube for tube in levelOne if tube != rootA), -1)
-    childrenA = pomadeHierarchy.tubeChildren(session.dll, session.model,
+    childrenA = _tubeChildren(session.model,
                                              rootA)
     check(rootB >= 0 and len(childrenA) >= 2,
           "root A retains its subdivided branch beside root B (%r/%r)"
           % (rootA, rootB))
 
-    activeCut = pomadeHierarchy.supportsActiveCut(session.dll)
+    activeCut = all(hasattr(session.model, name) for name in (
+        "SetActiveCutEnabled", "SetTubeExpanded", "GetTubeExpanded",
+        "IsTubeVisible"))
     check(activeCut, "the model exposes per-branch active-cut visibility")
     if activeCut:
-        active = pomadeHierarchy.getActiveCutEnabled(session.dll,
-                                                    session.model)
+        active = _activeCutEnabled(session.model)
         check(active is True,
               "the real hierarchy UI enables model-owned active-cut state")
 
@@ -813,8 +826,7 @@ def run(appController):
     # The first branch may still be expanded after the preceding child edit.
     # Exit it through the current child selection before picking its parent;
     # this keeps the test on the same branch-local UI path as an artist.
-    if activeCut and pomadeHierarchy.getTubeExpanded(session.dll,
-                                                    session.model, rootA):
+    if activeCut and _tubeExpanded(session.model, rootA):
         exitPoint = sectionCV(session, childrenA[0], 1, 0)
         exitPixel = pixel(exitPoint) if exitPoint is not None else None
         if exitPixel is not None:
@@ -824,7 +836,7 @@ def run(appController):
               "the current child is selected before branch exit")
         check(clickControl("exitLevel"),
               "the Hierarchy dock exits the already expanded branch")
-        check(pomadeHierarchy.getTubeExpanded(session.dll, session.model,
+        check(_tubeExpanded(session.model,
                                               rootA) is False,
               "explicit branch exit collapses only root A")
     rootPoint = sectionCV(session, rootA, 1, 0)
@@ -838,15 +850,14 @@ def run(appController):
     check(clickControl("enterLevel"),
           "the Hierarchy dock exposes explicit branch entry")
     if activeCut:
-        check(pomadeHierarchy.getTubeExpanded(session.dll, session.model,
+        check(_tubeExpanded(session.model,
                                               rootA) is True,
               "Enter level expands only root A's branch")
-        visibleA = [pomadeHierarchy.isTubeVisible(
-            session.dll, session.model, tube) for tube in childrenA]
-        check(pomadeHierarchy.isTubeVisible(session.dll, session.model,
+        visibleA = [_isTubeVisible(session.model, tube) for tube in childrenA]
+        check(_isTubeVisible(session.model,
                                            rootA) is False and
               all(visibleA) and
-              pomadeHierarchy.isTubeVisible(session.dll, session.model,
+              _isTubeVisible(session.model,
                                            rootB) is True,
               "the mixed frontier shows A children while B remains at L1")
 
@@ -854,8 +865,8 @@ def run(appController):
     # through the Hierarchy dock and verify parent selection is restored.
     childA = childrenA[0]
     childCv = min(1, len(pomadeBridge.tubeCenters(
-        session.dll, session.model, childA)) - 1)
-    childPoint = pomadeBridge.tubeCenterHandle(session.dll, session.model,
+        session.model, childA)) - 1)
+    childPoint = pomadeBridge.tubeCenterHandle(session.model,
                                               childA, childCv)
     childPixel = pixel(childPoint)
     childBefore = snapshotTube(session, childA)

@@ -48,7 +48,6 @@
 #     rollback) are artist-handled -- undo and carry on -- and capped at
 #     25 per cent of iterations, as in testPomadeSoak.py.
 import collections
-import ctypes
 import gc
 import glob
 import os
@@ -118,22 +117,8 @@ def testenvDir():
 
 
 def deviceMemUsed():
-    """Device bytes in use, or None when unmeasurable."""
-    for cuda in ("cudart64_12.dll", "cudart64_11.dll"):
-        try:
-            runtime = ctypes.CDLL(cuda)
-            break
-        except OSError:
-            runtime = None
-    if runtime is not None:
-        try:
-            free = ctypes.c_size_t(0)
-            total = ctypes.c_size_t(0)
-            if runtime.cudaMemGetInfo(ctypes.byref(free),
-                                      ctypes.byref(total)) == 0:
-                return total.value - free.value
-        except (OSError, AttributeError):
-            pass
+    """Device bytes in use (nvidia-smi, MiB granularity), or None when
+    unmeasurable."""
     try:
         out = subprocess.run(
             ["nvidia-smi", "--query-gpu=memory.used",
@@ -253,16 +238,14 @@ def sendKey(view, name, modifiers=()):
 
 
 def childrenOf(session, tubeId):
-    out = (ctypes.c_int * 64)()
-    got = ctypes.c_int(0)
-    if session.dll.Pomade_GetTubeChildren(session.model, int(tubeId), out, 64,
-                                         ctypes.byref(got)) != 0:
+    try:
+        return [int(i) for i in session.model.GetTubeChildren(int(tubeId))[:64]]
+    except RuntimeError:
         return []
-    return [int(out[i]) for i in range(int(got.value))]
 
 
 def tubeCount(session):
-    return int(session.dll.Pomade_GetTubeCount(session.model))
+    return int(session.model.GetTubeCount())
 
 
 def pct(data, quantile):
@@ -281,35 +264,16 @@ def pct(data, quantile):
 # prints them as a row: whatever climbs with the curve is the cause.
 
 def processPrivateBytes():
-    """Windows private working set, or 0 where unavailable."""
+    """Windows private bytes of this process (PowerShell), or 0 where
+    unavailable. Called on the progress cadence, outside any timed op."""
     try:
-        class _Counters(ctypes.Structure):
-            _fields_ = [("cb", ctypes.c_uint32),
-                        ("PageFaultCount", ctypes.c_uint32),
-                        ("PeakWorkingSetSize", ctypes.c_size_t),
-                        ("WorkingSetSize", ctypes.c_size_t),
-                        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
-                        ("QuotaPagedPoolUsage", ctypes.c_size_t),
-                        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
-                        ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
-                        ("PagefileUsage", ctypes.c_size_t),
-                        ("PeakPagefileUsage", ctypes.c_size_t),
-                        ("PrivateUsage", ctypes.c_size_t)]
-        counters = _Counters()
-        counters.cb = ctypes.sizeof(_Counters)
-        psapi = ctypes.WinDLL("psapi.dll")
-        kernel32 = ctypes.WinDLL("kernel32.dll")
-        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
-        psapi.GetProcessMemoryInfo.argtypes = [ctypes.c_void_p,
-                                               ctypes.c_void_p,
-                                               ctypes.c_uint32]
-        handle = kernel32.GetCurrentProcess()
-        if psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters),
-                                      counters.cb):
-            return int(counters.PrivateUsage)
-    except (AttributeError, OSError, ValueError):
-        pass
-    return 0
+        out = subprocess.run(
+            ["powershell", "-NoProfile", "-Command",
+             "(Get-Process -Id %d).PrivateMemorySize64" % os.getpid()],
+            capture_output=True, text=True, timeout=30, check=True)
+        return int(out.stdout.strip())
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return 0
 
 
 def layerSpecCount(layer):
@@ -637,7 +601,7 @@ def run(appController):
     mouse.release(path[-1])
     check(session.graphCounts()[2] == 1,
           "the drag stroked one closed region (%r)" % (session.graphCounts(),))
-    check(int(session.dll.Pomade_GetCenterCVCount(session.model)) > 0,
+    check(int(session.model.GetCenterCVCount()) > 0,
           "and the release left a tube stub in it (G14)")
 
     # A two-level groom: the soak's subdivide/merge pair churns L2 under
@@ -646,9 +610,10 @@ def run(appController):
     state.subdivideCount = 4
     typeKey(view, "4")
     tipHeight = 0.0
-    cvOut = (ctypes.c_float * 3)()
-    if session.dll.Pomade_GetCenterCV(session.model, 4, cvOut) == 0:
-        tipHeight = float(cvOut[1])
+    try:
+        tipHeight = float(session.model.GetCenterCV(4)[1])
+    except RuntimeError:
+        pass
     tubePixel = pixel(CENTRE[0], CENTRE[1], tipHeight * 0.5)
     mouse.click(tubePixel)
     typeKey(view, "d", ("shift",))
@@ -761,7 +726,7 @@ def run(appController):
         try:
             ops[name]()
         except RuntimeError:
-            if session.dll.Pomade_GetUndoDepth(session.model) > 0:
+            if session.model.GetUndoDepth() > 0:
                 session.undo()
     # The warm-up's topology op may have left the L1 childless; put the
     # fanout back and PROVE it, because a soak that starts degraded proves
@@ -888,7 +853,7 @@ def run(appController):
                  "worst-so-far %7.3f ms (%s)  device %s"
                  % (now - start, iterations, throughput[-1],
                     tubeCount(session),
-                    int(session.dll.Pomade_GetUndoDepth(session.model)),
+                    int(session.model.GetUndoDepth()),
                     max(worst.values()),
                     max(worst, key=lambda k: worst[k]),
                     "%.1f MB" % (deviceMemUsed() / (1024.0 * 1024.0))
@@ -940,7 +905,7 @@ def run(appController):
         except RuntimeError as exc:
             # Engine rejection: artist handling is undo-and-continue, and
             # its cost belongs to this op's frame.
-            if int(session.dll.Pomade_GetUndoDepth(session.model)) <= 0:
+            if int(session.model.GetUndoDepth()) <= 0:
                 hard.append("%s: %s (no undo to recover)" % (name, exc))
                 continue
             session.undo()

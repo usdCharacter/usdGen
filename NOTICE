@@ -29,7 +29,7 @@ oneTBB
 RTXCR hair evaluator
 --------------------
 
-usdGenShaders/resources/shaders/usdGenHairStrandsRtxcr.glslfx adapts the
+libs/hosts/usdGenHydra/primitives/curves/shaders/resources/shaders/usdGenHairStrandsRtxcr.glslfx adapts the
 far-field evaluator and helpers from NVIDIA-RTX/RTXCR-Material-Library,
 revision eb184f9637f81a58a620d0e3cb4356acbc45cbe6.
 Copyright (c) 2024-2026, NVIDIA CORPORATION. All rights reserved.
@@ -62,6 +62,14 @@ zlib (thirdparty/zlib)
   zlib License.
   Copyright (C) 1995-2022 Jean-loup Gailly and Mark Adler.
   See thirdparty/zlib/LICENSE.
+
+nanobind (thirdparty/nanobind), v3.1.0
+  Copyright (c) 2022 Wenzel Jakob. All rights reserved.
+  BSD-3-Clause. See thirdparty/nanobind/LICENSE.
+
+robin_map (thirdparty/nanobind/ext/robin_map)
+  Copyright (c) 2017 Thibaut Goetghebuer-Planchon.
+  MIT License. See thirdparty/nanobind/ext/robin_map/LICENSE.
 
 usdNoodles/ (vendored node-graph library)
 -----------------------------------------

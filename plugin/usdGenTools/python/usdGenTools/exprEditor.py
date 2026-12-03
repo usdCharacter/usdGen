@@ -12,7 +12,7 @@
 # of the binding, and connect/disconnect for the selected operator.
 #
 # Everything the editor knows about the language comes from the engine through
-# the usdGenImaging C ABI (usdGenToolsApi.h, bound in exprApi.py). Nothing
+# usdGenApp.ExprTools (exprTools.h, bound in exprApi.py). Nothing
 # about SeExpr is written down in this package.
 #
 # Writes go through the stage's current edit target, so they are undoable in
@@ -378,7 +378,7 @@ class ExpressionEditorDock(QtWidgets.QDockWidget):
     # ---- the engine's vocabulary ---------------------------------------
 
     def _loadReference(self):
-        """Fill the browsers and the highlighter from the C ABI, once."""
+        """Fill the browsers and the highlighter from usdGenApp, once."""
         api = exprApi.GetApi()
         self._functions = api.functions()
         self._allVariables = api.variables(0)

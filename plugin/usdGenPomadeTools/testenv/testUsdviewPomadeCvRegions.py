@@ -10,7 +10,6 @@
 # its actual widget, and feeds mouse/key events through the installed
 # viewport filter.  The two closed triangles are both inside face 0: graph
 # regions are sub-face polygons, not one region per mesh face.
-import ctypes
 import math
 import os
 import sys
@@ -145,63 +144,49 @@ def frameTiltedZoomScalp(stage, view):
 
 def graphNode(session, nodeId):
     """Canonical authored graph data for an existing stable node id."""
-    face = ctypes.c_int(-1)
-    uv = (ctypes.c_float * 2)()
-    point = (ctypes.c_float * 3)()
-    if session.dll.Pomade_GraphGetNode(session.model, int(nodeId),
-                                      ctypes.byref(face), uv, point) != 0:
+    try:
+        face, uv, point = session.model.GraphGetNode(int(nodeId))
+    except RuntimeError:
         return None
-    return (int(face.value), (float(uv[0]), float(uv[1])),
+    return (int(face), (float(uv[0]), float(uv[1])),
             (float(point[0]), float(point[1]), float(point[2])))
 
 
 def graphHover(session):
     """The Graph CV affordance published by a real pointer move."""
-    kind = ctypes.c_uint(0)
-    ident = ctypes.c_int(-1)
-    sub = ctypes.c_int(-1)
-    subsub = ctypes.c_int(-1)
-    if session.dll.Pomade_GetHover(session.model, ctypes.byref(kind),
-                                  ctypes.byref(ident), ctypes.byref(sub),
-                                  ctypes.byref(subsub)) != 0:
+    try:
+        kind, ident, sub, subsub = session.model.GetHover()
+    except RuntimeError:
         return None
-    return (int(kind.value), int(ident.value), int(sub.value),
-            int(subsub.value))
+    return (int(kind), int(ident), int(sub), int(subsub))
 
 
 def guideCount(session):
-    """The live guide count (Pomade_GetGuideCounts), -1 on an error."""
-    guides = ctypes.c_int(0)
-    if session.dll.Pomade_GetGuideCounts(session.model, ctypes.byref(guides),
-                                        None) != 0:
+    """The live guide count (GetGuideCounts), -1 on an error."""
+    try:
+        guides, _cv = session.model.GetGuideCounts()
+    except RuntimeError:
         return -1
-    return int(guides.value)
+    return int(guides)
 
 
 def l1TubeIds(session):
-    got = ctypes.c_int(0)
-    session.dll.Pomade_ReadL1TubeIds(session.model, None, 0,
-                                    ctypes.byref(got))
-    out = (ctypes.c_int * max(1, int(got.value)))()
-    rc = session.dll.Pomade_ReadL1TubeIds(session.model, out, len(out),
-                                         ctypes.byref(got))
-    return ([int(out[i]) for i in range(int(got.value))]
-            if rc == 0 else [])
+    try:
+        return [int(i) for i in session.model.ReadL1TubeIds()]
+    except RuntimeError:
+        return []
 
 
 def stagedTubePoints(session):
     """Published tube mesh positions, in ring-major order (public ABI)."""
-    count = int(session.dll.Pomade_GetVertexCount(session.model))
+    count = int(session.model.GetVertexCount())
     if count < 0:
         return None
-    entry = session.dll.Pomade_ReadTubePoints
-    entry.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_float),
-                      ctypes.c_int]
-    entry.restype = ctypes.c_int
-    values = (ctypes.c_float * max(3, count * 3))()
-    if entry(session.model, values, len(values)) != 0:
+    try:
+        values = session.model.ReadTubePoints()
+    except RuntimeError:
         return None
-    return [tuple(float(values[index * 3 + axis]) for axis in range(3))
+    return [tuple(float(values[index][axis]) for axis in range(3))
             for index in range(count)]
 
 
@@ -223,21 +208,13 @@ def samePointSet(actual, expected, tolerance=3e-4):
 
 def regionLoops(session):
     """Closed regions as their stable graph-node id loops."""
-    regionCount = ctypes.c_int(0)
-    indexCount = ctypes.c_int(0)
-    session.dll.Pomade_ReadRegionLoops(
-        session.model, None, 0, None, 0, ctypes.byref(regionCount),
-        ctypes.byref(indexCount))
-    counts = (ctypes.c_int * max(int(regionCount.value), 1))()
-    indices = (ctypes.c_int * max(int(indexCount.value), 1))()
-    rc = session.dll.Pomade_ReadRegionLoops(
-        session.model, counts, len(counts), indices, len(indices),
-        ctypes.byref(regionCount), ctypes.byref(indexCount))
-    if rc != 0:
+    try:
+        counts, indices = session.model.ReadRegionLoops()
+    except RuntimeError:
         return []
     offset = 0
     loops = []
-    for region in range(int(regionCount.value)):
+    for region in range(len(counts)):
         size = int(counts[region])
         loops.append(tuple(int(indices[offset + i]) for i in range(size)))
         offset += size
@@ -716,7 +693,7 @@ def run(appController):
     # through public ABI queries.
     from usdGenPomadeTools import pomadeBridge
     firstArtistLoops = regionLoops(session)
-    rootRing = (pomadeBridge.tubeSection(session.dll, session.model,
+    rootRing = (pomadeBridge.tubeSection(session.model,
                                         firstRoots[0], 0)[1]
                 if firstRoots else [])
     staged = stagedTubePoints(session)
@@ -777,14 +754,14 @@ def run(appController):
     # never lands in the model as 1.0 world unit.
     firstLoops = regionLoops(session)
     firstCounts = session.graphCounts()
-    nativeBefore = float(session.dll.Pomade_GetSnapRadius(session.model))
+    nativeBefore = float(session.model.GetSnapRadius())
     snapDescriptor = next((descriptor for descriptor in
                            pomadePanels.descriptors("graph", state)
                            if descriptor.id == "snapRadiusPx"), None)
     if snapDescriptor is not None:
         snapDescriptor.set(state, session, 1.0)
     workspace.refresh()
-    nativeSnap = float(session.dll.Pomade_GetSnapRadius(session.model))
+    nativeSnap = float(session.model.GetSnapRadius())
     check(snapDescriptor is not None and
           abs(float(state.snapRadiusPx) - 1.0) < 1e-5 and
           abs(nativeSnap - nativeBefore) < 1e-7,
@@ -809,9 +786,9 @@ def run(appController):
         return best[1] if best[0] < 2.5e-3 else -1
 
     def displayedPixel(nodeId):
-        point = (ctypes.c_float * 3)()
-        entry = getattr(session.dll, "Pomade_GraphGetNodeDisplayPosition", None)
-        if (entry is None or entry(session.model, int(nodeId), point) != 0):
+        try:
+            point = session.model.GraphGetNodeDisplayPosition(int(nodeId))
+        except RuntimeError:
             return None
         return camera.worldToPixels((float(point[0]), float(point[1]),
                                      float(point[2])))
@@ -851,7 +828,7 @@ def run(appController):
     secondCounts = session.graphCounts()
     secondRoots = l1TubeIds(session)
     secondLoops = regionLoops(session)
-    secondRegions = [int(session.dll.Pomade_RegionForTube(session.model, tube))
+    secondRegions = [int(session.model.RegionForTube(tube))
                      for tube in secondRoots]
     sharedNodes = (set(secondLoops[0]) & set(secondLoops[1])
                    if len(secondLoops) == 2 else set())

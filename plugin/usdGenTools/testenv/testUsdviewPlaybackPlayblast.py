@@ -10,7 +10,6 @@ readiness is never replaced. The file picker and one capture-error injection
 are controlled so the callback can complete unattended.
 """
 import hashlib
-import ctypes
 import json
 import os
 from pathlib import Path
@@ -117,17 +116,13 @@ def testUsdviewInputFunction(controller):
         return originalCapture()
 
     def curveCount():
-        stats = owner.native.lib.UsdGenBrush_GroomCurveStats
-        stats.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_longlong),
-                          ctypes.POINTER(ctypes.c_double)]
-        stats.restype = ctypes.c_int
-        curves, length = ctypes.c_longlong(), ctypes.c_double()
-        found = stats(groomPath.encode("utf-8"), ctypes.byref(curves), ctypes.byref(length))
-        assert found == 1, "No native published curve statistics for %s" % groomPath
-        assert curves.value > 0, "Published groom is empty."
+        found = owner.native.lib.BrushPreview.GroomCurveStats(groomPath)
+        assert found is not None, "No native published curve statistics for %s" % groomPath
+        curves, length = found
+        assert curves > 0, "Published groom is empty."
         if expectedCount:
-            assert curves.value == expectedCount, (owner.frame(), curves.value, expectedCount)
-        return int(curves.value)
+            assert curves == expectedCount, (owner.frame(), curves, expectedCount)
+        return int(curves)
 
     try:
         settings.showHUD = False

@@ -16,7 +16,7 @@
 # handlers scale event coordinates into.
 from __future__ import annotations
 
-import ctypes
+import array
 
 
 def matMul(a, b):
@@ -121,8 +121,8 @@ class PomadeCamera:
         return self._inv is not None
 
     def viewProjArray(self):
-        """The matrix as a ctypes float[16], ready for Pomade_Pick."""
-        return (ctypes.c_float * 16)(*self._m)
+        """The matrix as a float32 buffer of 16, ready for the model's Pick."""
+        return array.array("f", self._m)
 
     def worldToPixels(self, point):
         """(x, y, ndcZ) for a world point, or None when it is behind.

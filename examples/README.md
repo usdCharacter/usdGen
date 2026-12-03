@@ -14,6 +14,7 @@ and render headlessly:
 |---|---|---|
 | `scatter-grow-plane.usda` | CPU | the smallest groom: Scatter -> Grow |
 | `styled-fur-plane.usda` | CPU | Grow -> Noise -> Length -> Width |
+| `scales-plane.usda` | CPU | scales, not curves: Scatter -> ScaleGrow -> ScaleJitter, published as a Hydra instancer of two prototype meshes |
 | `expression-width-plane.usda` | CPU | connected SeExpr parameters: a root-to-tip width and a frizz mask |
 | `guide-interpolate-plane.usda` | CPU | a guide-curve groom: strands interpolated between sparse guides, parted by a region field. The `region` variant set picks a `geoSampler` voronoi over the guide roots (`voronoi`), a Ptex region map (`ptexMap`) or no regions (`smooth`) |
 | `clump-ptex-plane.usda` | CPU | clumping from Ptex maps: a region map decides clump membership, a second map the clump tightness; two clump levels |

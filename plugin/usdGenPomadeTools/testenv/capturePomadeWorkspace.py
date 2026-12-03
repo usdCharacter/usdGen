@@ -21,7 +21,6 @@
 # the status strip. The frame comes from the T3 harness's own frame grab
 # (the StageView renders offscreen under testusdview, so the widget's own
 # paint can be empty) composited into a grab of the whole main window.
-import ctypes
 import os
 import sys
 
@@ -229,9 +228,8 @@ def run(appController):
     # shows Tube's parameter rows, and the viewport shows the gizmo.
     typeKey(view, "2")
     state.snapRadiusPx = 200.0
-    cvCount = int(session.dll.Pomade_GetCenterCVCount(session.model))
-    tipOut = (ctypes.c_float * 3)()
-    session.dll.Pomade_GetCenterCV(session.model, max(cvCount - 1, 0), tipOut)
+    cvCount = int(session.model.GetCenterCVCount())
+    tipOut = session.model.GetCenterCV(max(cvCount - 1, 0))
     tip = (float(tipOut[0]), float(tipOut[1]), float(tipOut[2]))
     mouse.click(pixel(tip[0], tip[2], tip[1]))
     session.publish()

@@ -5,7 +5,6 @@
 # bind a scalp, draw a closed region, subdivide its root from the dock, and
 # sculpt a visible child with a real StageView drag.  Output is then built by
 # the public session action, not by authoring USD attributes in the test.
-import ctypes
 import os
 import sys
 
@@ -110,26 +109,29 @@ def waitForAutomaticIdle(viewport, session, predicate=lambda: True,
     return False
 
 
+def succeeds(call, *args):
+    """True when the bound call returns without raising."""
+    try:
+        call(*args)
+    except RuntimeError:
+        return False
+    return True
+
+
 def tubeIds(session):
-    count = ctypes.c_int(0)
-    if session.dll.Pomade_ReadTubeIds(session.model, None, 0,
-                                    ctypes.byref(count)) != 0:
+    try:
+        return [int(value) for value in session.model.ReadTubeIds()]
+    except RuntimeError:
         return []
-    values = (ctypes.c_int * max(int(count.value), 1))()
-    if session.dll.Pomade_ReadTubeIds(session.model, values, len(values),
-                                    ctypes.byref(count)) != 0:
-        return []
-    return [int(values[index]) for index in range(int(count.value))]
 
 
 def centers(session, tubeId):
-    count = int(session.dll.Pomade_GetTubeCenterCount(session.model,
-                                                     int(tubeId)))
+    count = int(session.model.GetTubeCenterCount(int(tubeId)))
     result = []
     for cv in range(max(count, 0)):
-        point = (ctypes.c_float * 3)()
-        if session.dll.Pomade_GetTubeCenterCV(session.model, int(tubeId), cv,
-                                             point) != 0:
+        try:
+            point = session.model.GetTubeCenterCV(int(tubeId), cv)
+        except RuntimeError:
             return []
         result.append(tuple(float(point[axis]) for axis in range(3)))
     return result
@@ -587,7 +589,7 @@ def parameterWidgets(workspace, session, viewport, state, view, child):
         hidden = stableImage(view)
         row = paramRow(workspace, "showAmplifiedHair")
         check(row is not None and not row.isChecked() and
-              not bool(session.dll.Pomade_GetAmplifiedHair(session.model)),
+              not bool(session.model.GetAmplifiedHair()),
               "the Output 'Show amplified hair' row starts unticked with the "
               "model off")
         if row is not None:
@@ -598,7 +600,7 @@ def parameterWidgets(workspace, session, viewport, state, view, child):
             shown = waitForImage(
                 view, lambda image: imageDifferenceCount(hidden, image) >=
                 max(24, len(image) // 500))
-            check(bool(session.dll.Pomade_GetAmplifiedHair(session.model)) and
+            check(bool(session.model.GetAmplifiedHair()) and
                   publishes[0] > before,
                   "ticking the Output row switches the model's amplified "
                   "hair on and publishes (%d publish(es))"
@@ -611,7 +613,7 @@ def parameterWidgets(workspace, session, viewport, state, view, child):
             workspace._amplifiedCheck.setChecked(False)
             workspace.refresh()
             check(not row.isChecked() and
-                  not bool(session.dll.Pomade_GetAmplifiedHair(session.model)),
+                  not bool(session.model.GetAmplifiedHair()),
                   "unticking the Display checkbox unticks the Output row")
 
         # -- the hierarchy page is not rebuilt by a level change ----------
@@ -801,8 +803,7 @@ def run(appController):
     # latches partial mode, so the scalp-over (UsdGenRestAPI) regression in
     # the partial path used to pass or fail by machine load alone.
     check(session.committer is not None and
-          session.dll.Pomade_CommitterSetSwapBudgetMs(
-              session.committer, ctypes.c_double(0.0)) == 0,
+          succeeds(session.committer.CommitterSetSwapBudgetMs, 0.0),
           "the committer takes a zero swap budget (partial swaps forced)")
 
     def shutdown():
@@ -863,7 +864,7 @@ def run(appController):
     camera = pomadeCamera.resolve(view)
     workspace.button("mode", "hierarchy").click()
     wait(20)
-    rootHandle = pomadeBridge.tubeCenterHandle(session.dll, session.model, 0, 1)
+    rootHandle = pomadeBridge.tubeCenterHandle(session.model, 0, 1)
     rootPixel = camera.worldToPixels(rootHandle) if camera is not None else None
     if rootPixel is not None:
         mouse.click(rootPixel)
@@ -885,7 +886,7 @@ def run(appController):
     wait(20)
     camera = pomadeCamera.resolve(view)
     beforeChild = centers(session, child)
-    handle = pomadeBridge.tubeCenterHandle(session.dll, session.model, child,
+    handle = pomadeBridge.tubeCenterHandle(session.model, child,
                                           max(len(beforeChild) - 2, 1))
     start = camera.worldToPixels(handle) if camera is not None else None
     state.brushRadiusPx = 60.0
@@ -972,7 +973,7 @@ def run(appController):
     # Output sampling is independent of the preview cache.  Clear guides
     # after the description exists, commit again, and retain source data.
     beforeClear = sparseSource
-    check(session.dll.Pomade_ClearGeneratedCurves(session.model) == 0 and
+    check(succeeds(session.model.ClearGeneratedCurves) and
           session.enqueueCommit() and pump(viewport, session),
           "guides clear and the Output description recommits")
     sparseSource = cagePayload(stage.GetPrimAtPath("/PomadeGroom/OutputCurves"))
@@ -1064,7 +1065,7 @@ def run(appController):
     camera = pomadeCamera.resolve(view)
     beforeOutput = cagePayload(source)
     beforeChild = centers(session, child)
-    handle = pomadeBridge.tubeCenterHandle(session.dll, session.model, child,
+    handle = pomadeBridge.tubeCenterHandle(session.model, child,
                                           max(len(beforeChild) - 2, 1))
     start = camera.worldToPixels(handle) if camera is not None else None
     if start is not None:
@@ -1096,7 +1097,7 @@ def run(appController):
     shownImage = waitForImage(
         view, lambda image: imageDifferenceCount(hiddenImage, image) >=
         minimumHairPixels)
-    check(bool(session.dll.Pomade_GetAmplifiedHair(session.model)) and
+    check(bool(session.model.GetAmplifiedHair()) and
           shownImage is not None,
           "Show amplified hair changes the real usdGen imaging output")
     saveFrame(view, "pomade-output-shown.png")
@@ -1111,7 +1112,7 @@ def run(appController):
              "Testing/Temporary/pomade-output-{hidden,shown,restored}.png" %
              (changedSamples, len(hiddenImage), totalDelta, maximumDelta))
         saveFrame(view, "pomade-output-restored.png")
-    check(not bool(session.dll.Pomade_GetAmplifiedHair(session.model)) and
+    check(not bool(session.model.GetAmplifiedHair()) and
           restoredImage is not None,
           "hiding amplified hair restores the scene without exposing source")
     visibility = source.GetAttribute("visibility").Get() if source else None

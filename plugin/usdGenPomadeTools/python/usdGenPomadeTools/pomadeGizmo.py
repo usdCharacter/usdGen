@@ -937,60 +937,34 @@ class GizmoState:
 
     def push(self, session):
         """Write the record the scene index draws from."""
-        import ctypes
+        import array
         model = getattr(session, "model", None)
         if model is None:
             return False
-        # The interactive viewport owns an unoccluded transparent Qt layer.
-        # Explicitly clear a formerly published Hydra gizmo rather than
-        # merely skipping this call, so fallback geometry never doubles it.
-        if getattr(session, "qtGizmoOverlay", False):
-            origin = (ctypes.c_float * 3)(*self.origin)
-            frame = (ctypes.c_float * 9)(*self.frame)
-            return session.dll.Pomade_SetGizmo(
-                model, int(GIZMO_NONE), origin, frame,
-                ctypes.c_float(self.sizeWorld), int(HANDLE_NONE)) == \
-                pomadeLib.POMADE_OK
-        origin = (ctypes.c_float * 3)(*self.origin)
-        frame = (ctypes.c_float * 9)(*self.frame)
-        # GZ-06: a restricted placement hands its whitelist to the Hydra
-        # fallback, so a ring's inert handles are hidden there too.  An
-        # unrestricted one keeps the original entry (and a DLL that
-        # predates Pomade_SetGizmoEx still draws every handle).
-        mask = self.allowedMask()
-        entry = (_setGizmoEx(session.dll) if mask != 0xFFFFFFFF else None)
-        if entry is not None:
-            return entry(model, int(self.kind), origin, frame,
-                         ctypes.c_float(self.sizeWorld),
-                         int(self.abiHandle()),
-                         ctypes.c_uint(mask)) == pomadeLib.POMADE_OK
-        return session.dll.Pomade_SetGizmo(
-            model, int(self.kind), origin, frame,
-            ctypes.c_float(self.sizeWorld),
-            int(self.abiHandle())) == pomadeLib.POMADE_OK
-
-
-def _setGizmoEx(dll):
-    """Pomade_SetGizmoEx with its argtypes bound, or None when absent.
-
-    Bound here rather than in pomadeLib so an older staged DLL (no Ex
-    entry) degrades to Pomade_SetGizmo instead of failing to load.
-    """
-    import ctypes
-    try:
-        entry = getattr(dll, "Pomade_SetGizmoEx")
-    except AttributeError:
-        return None
-    if getattr(entry, "argtypes", None) is None:
+        origin = [float(v) for v in self.origin]
+        frame = array.array("f", [float(v) for v in self.frame])
         try:
-            entry.argtypes = [ctypes.c_void_p, ctypes.c_int,
-                              ctypes.POINTER(ctypes.c_float),
-                              ctypes.POINTER(ctypes.c_float),
-                              ctypes.c_float, ctypes.c_int, ctypes.c_uint]
-            entry.restype = ctypes.c_int
-        except (AttributeError, TypeError):
-            pass
-    return entry
+            # The interactive viewport owns an unoccluded transparent Qt
+            # layer. Explicitly clear a formerly published Hydra gizmo
+            # rather than merely skipping this call, so fallback geometry
+            # never doubles it.
+            if getattr(session, "qtGizmoOverlay", False):
+                model.SetGizmo(int(GIZMO_NONE), origin, frame,
+                               float(self.sizeWorld), int(HANDLE_NONE))
+                return True
+            # GZ-06: a restricted placement hands its whitelist to the Hydra
+            # fallback, so a ring's inert handles are hidden there too.
+            mask = self.allowedMask()
+            if mask != 0xFFFFFFFF:
+                model.SetGizmoEx(int(self.kind), origin, frame,
+                                 float(self.sizeWorld), int(self.abiHandle()),
+                                 int(mask))
+            else:
+                model.SetGizmo(int(self.kind), origin, frame,
+                               float(self.sizeWorld), int(self.abiHandle()))
+        except RuntimeError:
+            return False
+        return True
 
 
 def screenFrame(camera, origin):

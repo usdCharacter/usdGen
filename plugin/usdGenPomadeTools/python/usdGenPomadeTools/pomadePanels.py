@@ -8,17 +8,16 @@
 # module that turns them into widgets, and testUsdGenPomadeToolsPanels.py
 # exercises every closure against a fake session.
 #
-# A descriptor's get(state, dll) / set(state, dll, value) take a second
-# argument shaped like PomadeSession (plan/18 section 3.1): `.dll` is the raw
-# ctypes handle (pomadeLib.Library.dll) and `.ctx` is the PomadeModelContext*
-# the C ABI calls need (None before Bind scalp). Every get/set degrades to
-# reading and writing `state` alone when `.dll`/`.ctx` are unavailable, so
+# A descriptor's get(state, session) / set(state, session, value) take a
+# second argument shaped like PomadeSession (plan/18 section 3.1): `.ctx` is
+# the model's PomadeApi (None before Bind scalp). Every get/set degrades to
+# reading and writing `state` alone when `.ctx` is unavailable, so
 # the panel is inert but harmless with no scalp bound -- exactly the state
 # testUsdGenPomadeToolsPanels.py exercises with a fake session and the state
 # pomadeWorkspace.refresh() sees for real once `container.session` exists.
 # An action's handler(container) gets the whole container so it can reach
 # both `container.pomadeState` (the params just edited) and
-# `container.session` (dll, ctx, publish()).
+# `container.session` (ctx, publish()).
 #
 # Sibling helper modules are imported with a package/file-path fallback (the
 # same trick testUsdGenPomadeToolsHierarchy.py's _load() needs on the far
@@ -26,8 +25,8 @@
 # test load pre-registers their bare names in sys.modules.
 from __future__ import annotations
 
+import array
 import collections
-import ctypes
 
 try:
     from . import pomadeFill, pomadeHierarchy, pomadeSculpt, pomadeTube
@@ -107,7 +106,7 @@ ACTION_ICONS = {
 }
 
 # The maximum length-profile floats a Fill descriptor round-trips in one
-# Pomade_GetFillParams call (32 (position, value) knots is generous for a
+# GetFillParams call (32 (position, value) knots is generous for a
 # hand-authored ramp).
 MAX_FILL_PROFILE_FLOATS = 64
 # Selection-read and per-tube-op scratch caps (plan/18 section 2.3: a
@@ -161,16 +160,16 @@ RAMP_PLACEHOLDER = "pos:val, pos:val ... (empty = full length)"
 
 
 def guideCount(session):
-    """The live guide count (Pomade_GetGuideCounts), or None when unbound."""
-    dll, ctx = _dll(session), _ctx(session)
-    entry = (getattr(dll, "Pomade_GetGuideCounts", None)
-             if dll is not None and ctx is not None else None)
+    """The live guide count (GetGuideCounts), or None when unbound."""
+    ctx = _ctx(session)
+    entry = getattr(ctx, "GetGuideCounts", None) if ctx is not None else None
     if entry is None:
         return None
-    guides = ctypes.c_int(0)
-    if int(entry(ctx, ctypes.byref(guides), None)) != 0:
+    try:
+        guides, _cv = entry()
+    except RuntimeError:
         return None
-    return int(guides.value)
+    return int(guides)
 
 
 def guideCountText(session):
@@ -198,8 +197,13 @@ def _descriptor(id, label, kind, get, set, min=0.0, max=0.0, step=0.0,
 
 # ---- session access (defensive: every call works with session=None) ------
 
-def _dll(session):
-    return getattr(session, "dll", None) if session is not None else None
+def _quiet(fn, *args):
+    """fn(*args); a refusal (RuntimeError) leaves the model as it was."""
+    try:
+        fn(*args)
+    except RuntimeError:
+        return False
+    return True
 
 
 def _ctx(session):
@@ -298,24 +302,20 @@ def selectedTubeIds(session):
                 except (IndexError, TypeError, ValueError):
                     continue
         return sorted(seen)
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    ctx = _ctx(session)
+    if ctx is None:
         return []
     seen = set()
     for kind in (pomadeTube.PICK_TUBE_VERT,
                  pomadeTube.PICK_CENTER_CV,
                  pomadeTube.PICK_SECTION_CV,
                  pomadeTube.PICK_SECTION_RING):
-        outIds = (ctypes.c_int * MAX_SELECTION)()
-        outSub = (ctypes.c_int * MAX_SELECTION)()
-        outSubSub = (ctypes.c_int * MAX_SELECTION)()
-        got = ctypes.c_int(0)
-        rc = dll.Pomade_ReadSelection(ctx, kind, outIds, outSub, outSubSub,
-                                     MAX_SELECTION, ctypes.byref(got))
-        if int(rc) != 0:
+        try:
+            outIds, _sub, _subSub = ctx.ReadSelection(kind)
+        except RuntimeError:
             continue
-        for i in range(got.value):
-            seen.add(int(outIds[i]))
+        for value in list(outIds)[:MAX_SELECTION]:
+            seen.add(int(value))
     return sorted(seen)
 
 
@@ -324,14 +324,14 @@ def selectedTubeIds(session):
 def _scalarDescriptor(id, label, kind, stateAttr, cast, dllGetName=None,
                       dllSetName=None, dllCast=None, **limits):
     """A descriptor over one PomadeToolState field, mirrored to the model
-    through a same-shaped Pomade_Get<X>(ctx) / Pomade_Set<X>(ctx, value) pair
-    when the session has a live context; state-only otherwise."""
+    through a same-shaped model Get<X>() / Set<X>(value) pair when the
+    session has a live context; state-only otherwise."""
     dllCast = dllCast if dllCast is not None else cast
 
     def get(state, session):
-        dll, ctx = _dll(session), _ctx(session)
-        if dllGetName and dll is not None and ctx is not None:
-            value = cast(getattr(dll, dllGetName)(ctx))
+        ctx = _ctx(session)
+        if dllGetName and ctx is not None:
+            value = cast(getattr(ctx, dllGetName)())
             setattr(state, stateAttr, value)
             return value
         return cast(getattr(state, stateAttr))
@@ -339,9 +339,9 @@ def _scalarDescriptor(id, label, kind, stateAttr, cast, dllGetName=None,
     def set(state, session, value):
         value = cast(value)
         setattr(state, stateAttr, value)
-        dll, ctx = _dll(session), _ctx(session)
-        if dllSetName and dll is not None and ctx is not None:
-            getattr(dll, dllSetName)(ctx, dllCast(value))
+        ctx = _ctx(session)
+        if dllSetName and ctx is not None:
+            _quiet(getattr(ctx, dllSetName), dllCast(value))
 
     return _descriptor(id, label, kind, get, set, **limits)
 
@@ -359,7 +359,7 @@ def _boolToInt(v):
 def _graphDescriptors(state):
     return [
         # State only: the row is screen pixels, the model's
-        # Pomade_Get/SetSnapRadius is rest units. The loops convert at the
+        # Get/SetSnapRadius is rest units. The loops convert at the
         # point of use (pomadeGraph.snapRadiusRest); mirroring the row into
         # the model would hand it pixels as world units, and every dock
         # refresh would read the world radius back into the pixel field.
@@ -370,7 +370,7 @@ def _graphDescriptors(state):
                     "has to land to weld onto an existing CV or edge."),
         _scalarDescriptor(
             "mirrorX", "Mirror X", "bool", "mirrorX", _boolCast,
-            "Pomade_GetMirrorX", "Pomade_SetMirrorX", dllCast=_boolToInt,
+            "GetMirrorX", "SetMirrorX", dllCast=_boolToInt,
             tooltip="Repeat every region edit on the other side of the "
                     "scalp (mirrored across X = 0)."),
         _texelResolutionDescriptor(),
@@ -391,8 +391,8 @@ def _viewportCamera(container):
 
 def _weldAllHandler(container):
     session = getattr(container, "session", None)
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    ctx = _ctx(session)
+    if ctx is None:
         return
     camera = _viewportCamera(container)
     viewport = getattr(container, "viewport", None)
@@ -410,8 +410,7 @@ def _weldAllHandler(container):
     except ImportError:  # file-path test load
         import pomadeGraph
     radius = pomadeGraph.snapRadiusRest(session, container.pomadeState, camera)
-    welds = ctypes.c_int(0)
-    dll.Pomade_GraphWeldAll(ctx, float(radius), ctypes.byref(welds))
+    _quiet(ctx.GraphWeldAll, float(radius))
     _publish(session)
 
 
@@ -435,23 +434,23 @@ def _graphActions(state):
 # ---- Tube -------------------------------------------------------------
 
 def _softRadiusGet(state, session):
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is not None and ctx is not None:
-        center = ctypes.c_float(0.0)
-        radius = ctypes.c_float(0.0)
-        dll.Pomade_GetSoftSelection(ctx, ctypes.byref(center),
-                                   ctypes.byref(radius))
-        state.softCenter = float(center.value)
-        state.softRadius = float(radius.value)
+    ctx = _ctx(session)
+    if ctx is not None:
+        try:
+            center, radius = ctx.GetSoftSelection()
+        except RuntimeError:
+            center, radius = 0.0, 0.0
+        state.softCenter = float(center)
+        state.softRadius = float(radius)
     return float(state.softRadius)
 
 
 def _softRadiusSet(state, session, value):
     state.softRadius = float(value)
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is not None and ctx is not None:
-        dll.Pomade_SetSoftSelection(ctx, float(state.softCenter),
-                                   float(state.softRadius))
+    ctx = _ctx(session)
+    if ctx is not None:
+        _quiet(ctx.SetSoftSelection, float(state.softCenter),
+               float(state.softRadius))
 
 
 def _selectionShapeGet(state, _session):
@@ -603,7 +602,7 @@ def _readSectionScale(session, tubeId, ring):
             from . import pomadeBridge
         except ImportError:
             import pomadeBridge
-        section = pomadeBridge.tubeSection(session.dll, session.model,
+        section = pomadeBridge.tubeSection(session.model,
                                           int(tubeId), int(ring))
         return float(section[2])
     except (ImportError, AttributeError, RuntimeError, TypeError, ValueError):
@@ -765,8 +764,8 @@ def _tubeDescriptors(state):
                            "selection moves."),
         _scalarDescriptor(
             "displaySegments", "Curve smoothness (display)", "int",
-            "displaySegments", int, "Pomade_GetDisplaySegments",
-            "Pomade_SetDisplaySegments", min=1, max=8, step=1,
+            "displaySegments", int, "GetDisplaySegments",
+            "SetDisplaySegments", min=1, max=8, step=1,
             tooltip="Segments between sparse section rings (8 by default). "
                     "Smooth along the tube, with hard section-CV rails. "
                     "Display only: the saved "
@@ -800,8 +799,8 @@ def _tubeCentersSnapshot(session, tubeIds):
     and after means the click changed nothing. None means "cannot tell",
     which keeps the undo step, as _undoStep documents.
     """
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    ctx = _ctx(session)
+    if ctx is None:
         return None
     try:
         try:
@@ -812,10 +811,10 @@ def _tubeCentersSnapshot(session, tubeIds):
             (int(tubeId),
              tuple(tuple(round(float(c), _ACTION_EPSILON_DIGITS)
                          for c in point)
-                   for point in pomadeBridge.tubeCenters(dll, ctx, tubeId)))
+                   for point in pomadeBridge.tubeCenters(ctx, tubeId)))
             for tubeId in tubeIds)
     except (ImportError, AttributeError, NotImplementedError, RuntimeError,
-            TypeError, ValueError, ctypes.ArgumentError):
+            TypeError, ValueError):
         return None
 
 
@@ -854,7 +853,7 @@ def _runTubeAction(container, label, entry, fallback, doneText,
         if callable(report):
             report(text, level)
 
-    if _dll(session) is None or _ctx(session) is None:
+    if _ctx(session) is None:
         say("Pomade: %s needs a bound scalp" % label, "warning")
         return
     selected = selectedTubeIds(session)
@@ -864,13 +863,12 @@ def _runTubeAction(container, label, entry, fallback, doneText,
 
     def write():
         stage = _stage(session)
-        dll, ctx = _dll(session), _ctx(session)
+        ctx = _ctx(session)
         if stage is None or not selected:
-            rc = getattr(dll, fallback)(ctx, *args)
-            if isinstance(rc, int) and rc != 0:
-                lastError = getattr(session, "lastError", None)
-                failures.append(lastError() if callable(lastError)
-                                else "%s returned %d" % (fallback, rc))
+            try:
+                getattr(ctx, fallback)(*args)
+            except RuntimeError as exc:
+                failures.append(str(exc))
             return
         for tubeId in selected:
             try:
@@ -900,20 +898,20 @@ def _runTubeAction(container, label, entry, fallback, doneText,
 
 def _matchSurfaceHandler(container):
     _runTubeAction(container, "Match surface", "matchSurface",
-                   "Pomade_MatchSurface",
+                   "MatchSurface",
                    "put the root CV of %s on the scalp",
                    "the root CV of %s is already on the scalp")
 
 
 def _relaxHandler(container):
-    _runTubeAction(container, "Relax", "relaxCenter", "Pomade_RelaxCenter",
+    _runTubeAction(container, "Relax", "relaxCenter", "RelaxCenter",
                    "smoothed the center curve of %s",
                    "%s has no kink to relax", 1.0, 1)
 
 
 def _snapRootHandler(container):
     _runTubeAction(container, "Snap root", "snapRootToScalp",
-                   "Pomade_SnapRootToScalp",
+                   "SnapRootToScalp",
                    "moved %s so its root sits on the scalp",
                    "%s already starts on the scalp")
 
@@ -970,26 +968,18 @@ def _readFillParams(session):
 
 
 def _readPrimaryFillParams(session):
-    """The live Pomade_GetFillParams() dict, or None with no live context."""
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    """The live GetFillParams() dict, or None with no live context."""
+    ctx = _ctx(session)
+    if ctx is None:
         return None
-    density = ctypes.c_float(0.0)
-    cvCount = ctypes.c_int(0)
-    seed = ctypes.c_int(0)
-    edgeBias = ctypes.c_float(0.0)
-    profile = (ctypes.c_float * MAX_FILL_PROFILE_FLOATS)()
-    got = ctypes.c_int(0)
-    rc = dll.Pomade_GetFillParams(
-        ctx, ctypes.byref(density), ctypes.byref(cvCount),
-        ctypes.byref(seed), ctypes.byref(edgeBias), profile,
-        MAX_FILL_PROFILE_FLOATS, ctypes.byref(got))
-    if int(rc) != 0:
+    try:
+        density, cvCount, seed, edgeBias, profile = ctx.GetFillParams()
+    except RuntimeError:
         return None
     return {
-        "density": float(density.value), "cvCount": int(cvCount.value),
-        "seed": int(seed.value), "edgeBias": float(edgeBias.value),
-        "profile": [float(profile[i]) for i in range(got.value)],
+        "density": float(density), "cvCount": int(cvCount),
+        "seed": int(seed), "edgeBias": float(edgeBias),
+        "profile": [float(v) for v in profile][:MAX_FILL_PROFILE_FLOATS],
     }
 
 
@@ -997,15 +987,15 @@ def _writeFillParams(session, values):
     """Write the params to every selected tube, then refill the guides.
 
     Guides that do not follow the density the panel shows are a lie on
-    screen, so the write ends in a full-density Pomade_RefillGuides
+    screen, so the write ends in a full-density RefillGuides
     (plan/17 section 5.3: preview during a drag, full otherwise). Freeze
     roots is left exactly as the artist set it; the refill keeps the
     frozen prefix by itself. The write and its refill are one undo step
     labelled 'Fill params' (SS-02), so Ctrl+Z puts the density and the
     guides it grew back together.
     """
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    ctx = _ctx(session)
+    if ctx is None:
         return
     tubes = selectedTubeIds(session)
     _undoStep(session, "Fill params",
@@ -1034,20 +1024,20 @@ def _fillSnapshot(session, tubes, values):
 
 
 def _applyFillParams(session, values, tubes):
-    dll, ctx = _dll(session), _ctx(session)
+    ctx = _ctx(session)
     pairs = [float(v) for v in values["profile"]]
     stage = _stage(session)
     if stage is None or not tubes:
-        arr = (ctypes.c_float * len(pairs))(*pairs) if pairs else None
-        dll.Pomade_SetFillParams(ctx, float(values["density"]),
-                                int(values["cvCount"]), int(values["seed"]),
-                                float(values["edgeBias"]), arr, len(pairs))
+        _quiet(ctx.SetFillParams, float(values["density"]),
+               int(values["cvCount"]), int(values["seed"]),
+               float(values["edgeBias"]),
+               array.array("f", pairs) if pairs else None)
     else:
         for tubeId in tubes:
             stage.setFillParams(ctx, tubeId, float(values["density"]),
                                 int(values["cvCount"]), int(values["seed"]),
                                 float(values["edgeBias"]), pairs)
-    dll.Pomade_RefillGuides(ctx, 1.0)
+    _quiet(ctx.RefillGuides, 1.0)
 
 
 def _fillField(field, cast):
@@ -1128,7 +1118,7 @@ def _fillDescriptors(state):
         _previewPercentDescriptor(),
         _scalarDescriptor(
             "freezeRoots", "Freeze roots", "bool", "freezeRoots", _boolCast,
-            "Pomade_GetFreezeRoots", "Pomade_SetFreezeRoots",
+            "GetFreezeRoots", "SetFreezeRoots",
             dllCast=_boolToInt,
             tooltip="Keep the existing guides' roots where they are when "
                     "the guides refill, so a density change adds or "
@@ -1143,18 +1133,18 @@ def _previewPercentDescriptor():
     percentage, and 'fraction' of what was never said on the row.
     """
     def get(state, session):
-        dll, ctx = _dll(session), _ctx(session)
-        if dll is not None and ctx is not None:
-            state.previewFraction = float(dll.Pomade_GetPreviewFraction(ctx))
+        ctx = _ctx(session)
+        if ctx is not None:
+            state.previewFraction = float(ctx.GetPreviewFraction())
         # Rounded so a float32 0.3 shows as 30, not 30.0000012.
         return round(float(state.previewFraction) * 100.0, 4)
 
     def set(state, session, value):
         fraction = min(max(float(value), 0.0), 100.0) / 100.0
         state.previewFraction = fraction
-        dll, ctx = _dll(session), _ctx(session)
-        if dll is not None and ctx is not None:
-            dll.Pomade_SetPreviewFraction(ctx, fraction)
+        ctx = _ctx(session)
+        if ctx is not None:
+            _quiet(ctx.SetPreviewFraction, fraction)
 
     return _descriptor(
         "previewFraction", "Preview density while dragging", "float", get,
@@ -1174,14 +1164,14 @@ def _refillHandler(container):
     if loop is not None:
         loop.refill(1.0)          # the loop commits and reports as well
         return
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    ctx = _ctx(session)
+    if ctx is None:
         return
-    generate = getattr(dll, "Pomade_GenerateGuides", None)
+    generate = getattr(ctx, "GenerateGuides", None)
     if generate is not None:
-        generate(ctx, 1.0)
+        _quiet(generate, 1.0)
     else:
-        dll.Pomade_RefillGuides(ctx, 1.0)
+        _quiet(ctx.RefillGuides, 1.0)
     _publish(session)
 
 
@@ -1263,12 +1253,12 @@ def _lockRowSet(state, session, key, value):
     else:
         setFlag = pomadeHierarchy.setLockChildren
         entry = pomadeHierarchy.setLockChildrenEntry
-    dll, ctx = _dll(session), _ctx(session)
+    ctx = _ctx(session)
     for tubeId in selectedTubeIds(session) or [None]:
         setFlag(state, value, tubeId)
-        if dll is not None and ctx is not None:
+        if ctx is not None:
             # -1 is the model's global default (HierarchyLoop._pushLocks).
-            entry(dll, ctx, -1 if tubeId is None else tubeId, value)
+            entry(ctx, -1 if tubeId is None else tubeId, value)
 
 
 def _lockParentsGet(state, session):
@@ -1370,15 +1360,15 @@ def _showMaxLevelSet(state, session, value):
 
 
 def _syncLevels(state, session):
-    """Turn Solo / Show<=n / hidden into Pomade_SetLevelDisplay calls.
+    """Turn Solo / Show<=n / hidden into SetLevelDisplay calls.
 
     The toggles were Python-only state (audit section 5.4), so a Solo that
     the panel recorded never reached the viewport. The maths lives in
     pomadeHierarchy.levelDrawStyle; this walks the levels the model holds
     and pushes the answer for each one.
     """
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    ctx = _ctx(session)
+    if ctx is None:
         return
     focus = int(state.activeLevel)
     xrayMap = state.panels.setdefault("xray", {})
@@ -1389,41 +1379,33 @@ def _syncLevels(state, session):
             level, focus, state.soloLevel, state.showMaxLevel,
             state.hiddenLevels)
         xray = bool(xrayMap.get(level, style == "x-ray"))
-        dll.Pomade_SetLevelDisplay(ctx, int(level),
-                                  _boolToInt(style != "hidden"),
-                                  _boolToInt(xray))
+        _quiet(ctx.SetLevelDisplay, int(level),
+               _boolToInt(style != "hidden"), _boolToInt(xray))
     _publish(session)
 
 
 def _modelLevels(session):
     """The levels the model's tubes sit at, ascending ([] when headless)."""
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    ctx = _ctx(session)
+    if ctx is None:
         return []
-    count = ctypes.c_int(0)
-    if int(dll.Pomade_ReadTubeIds(ctx, None, 0, ctypes.byref(count))) != 0:
+    try:
+        ids = list(ctx.ReadTubeIds())[:MAX_SELECTION]
+    except RuntimeError:
         return []
-    n = min(max(int(count.value), 0), MAX_SELECTION)
-    if n <= 0:
-        return []
-    ids = (ctypes.c_int * n)()
-    got = ctypes.c_int(0)
-    if int(dll.Pomade_ReadTubeIds(ctx, ids, n, ctypes.byref(got))) != 0:
-        return []
-    levels = {int(dll.Pomade_GetTubeLevel(ctx, ids[i]))
-              for i in range(min(n, int(got.value)))}
+    levels = {int(ctx.GetTubeLevel(int(tubeId))) for tubeId in ids}
     return sorted(level for level in levels if level >= 1)
 
 
 def _levelDisplay(session, level):
     """(visible, xray) for `level`, from the model when live else state."""
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is not None and ctx is not None:
-        visible = ctypes.c_int(1)
-        xray = ctypes.c_int(0)
-        dll.Pomade_GetLevelDisplay(ctx, int(level), ctypes.byref(visible),
-                                  ctypes.byref(xray))
-        return bool(visible.value), bool(xray.value)
+    ctx = _ctx(session)
+    if ctx is not None:
+        try:
+            visible, xray = ctx.GetLevelDisplay(int(level))
+        except RuntimeError:
+            visible, xray = 1, 0
+        return bool(visible), bool(xray)
     return None, None
 
 
@@ -1440,11 +1422,11 @@ def _levelVisibleSet(state, session, value):
         pomadeHierarchy.showLevel(state, level)
     else:
         pomadeHierarchy.hideLevel(state, level)
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is not None and ctx is not None:
+    ctx = _ctx(session)
+    if ctx is not None:
         _, xray = _levelDisplay(session, level)
-        dll.Pomade_SetLevelDisplay(ctx, level, _boolToInt(value),
-                                  _boolToInt(bool(xray)))
+        _quiet(ctx.SetLevelDisplay, level, _boolToInt(value),
+               _boolToInt(bool(xray)))
 
 
 def _levelXrayGet(state, session):
@@ -1458,13 +1440,13 @@ def _levelXrayGet(state, session):
 def _levelXraySet(state, session, value):
     level = int(state.activeLevel)
     state.panels.setdefault("xray", {})[level] = bool(value)
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is not None and ctx is not None:
+    ctx = _ctx(session)
+    if ctx is not None:
         visible, _ = _levelDisplay(session, level)
         if visible is None:
             visible = level not in state.hiddenLevels
-        dll.Pomade_SetLevelDisplay(ctx, level, _boolToInt(visible),
-                                  _boolToInt(value))
+        _quiet(ctx.SetLevelDisplay, level, _boolToInt(visible),
+               _boolToInt(value))
 
 
 def levelRowTooltip(descriptorId, state):
@@ -1563,13 +1545,13 @@ def _subdivideHandler(container):
         loop.subdivideSelection()
         return
     session = getattr(container, "session", None)
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    ctx = _ctx(session)
+    if ctx is None:
         return
     state = container.pomadeState
     seed = _subdivideSeedGet(state, session)
     for tubeId in selectedTubeIds(session):
-        pomadeHierarchy.subdivide(dll, ctx, tubeId, state.subdivideCount,
+        pomadeHierarchy.subdivide(ctx, tubeId, state.subdivideCount,
                                  state.splitMode, seed)
     _publish(session)
 
@@ -1580,11 +1562,11 @@ def _mergeChildrenHandler(container):
         loop.mergeChildrenOfSelection()
         return
     session = getattr(container, "session", None)
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    ctx = _ctx(session)
+    if ctx is None:
         return
     for tubeId in selectedTubeIds(session):
-        pomadeHierarchy.mergeChildren(dll, ctx, tubeId)
+        pomadeHierarchy.mergeChildren(ctx, tubeId)
     _publish(session)
 
 
@@ -1594,12 +1576,12 @@ def _mergeSelectedHandler(container):
         loop.mergeSelected()
         return
     session = getattr(container, "session", None)
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    ctx = _ctx(session)
+    if ctx is None:
         return
     ids = selectedTubeIds(session)
     if ids:
-        pomadeHierarchy.mergeSelected(dll, ctx, ids)
+        pomadeHierarchy.mergeSelected(ctx, ids)
     _publish(session)
 
 
@@ -1621,12 +1603,12 @@ def _groupHandler(container):
         loop.group(transient=True)
         return
     session = getattr(container, "session", None)
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    ctx = _ctx(session)
+    if ctx is None:
         return
     ids = selectedTubeIds(session)
     if ids:
-        pomadeHierarchy.groupTubes(dll, ctx, ids, transient=True)
+        pomadeHierarchy.groupTubes(ctx, ids, transient=True)
     _publish(session)
 
 
@@ -1636,11 +1618,11 @@ def _makePersistentHandler(container):
         loop.makePersistent()
         return
     session = getattr(container, "session", None)
-    dll, ctx = _dll(session), _ctx(session)
-    if dll is None or ctx is None:
+    ctx = _ctx(session)
+    if ctx is None:
         return
     for tubeId in selectedTubeIds(session):
-        pomadeHierarchy.makePersistent(dll, ctx, tubeId)
+        pomadeHierarchy.makePersistent(ctx, tubeId)
     _publish(session)
 
 
@@ -1919,11 +1901,11 @@ def _buildDescriptionHandler(container):
 
 def _amplifiedHairGet(state, session):
     """The model's amplified-hair switch when live, else the state's."""
-    dll, ctx = _dll(session), _ctx(session)
-    entry = (getattr(dll, "Pomade_GetAmplifiedHair", None)
-             if dll is not None and ctx is not None else None)
+    ctx = _ctx(session)
+    entry = (getattr(ctx, "GetAmplifiedHair", None)
+             if ctx is not None else None)
     if entry is not None:
-        state.showAmplifiedHair = bool(entry(ctx))
+        state.showAmplifiedHair = bool(entry())
     return bool(state.showAmplifiedHair)
 
 
@@ -1942,11 +1924,11 @@ def _amplifiedHairSet(state, session, value):
     if callable(setter):
         setter(value)
         return
-    dll, ctx = _dll(session), _ctx(session)
-    entry = (getattr(dll, "Pomade_SetAmplifiedHair", None)
-             if dll is not None and ctx is not None else None)
+    ctx = _ctx(session)
+    entry = (getattr(ctx, "SetAmplifiedHair", None)
+             if ctx is not None else None)
     if entry is not None:
-        if int(entry(ctx, _boolToInt(value))) != 0:
+        if not _quiet(entry, _boolToInt(value)):
             return
         state.showAmplifiedHair = value
         _publish(session)

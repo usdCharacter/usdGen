@@ -6,7 +6,7 @@
 # per gesture (plan/08 section 2.1: press reads the base arrays; per-move
 # work touches nothing but them).
 #
-# Two implementations, one answer. When the usdGenImaging brush C ABI loads
+# Two implementations, one answer. When the usdGenApp brush C ABI loads
 # (brushApi.py) the snapshot carries a native mesh handle (uniform-grid face
 # index, 3D DDA, Moller-Trumbore per quad triangle pair) and pickFace,
 # DabFootprint.expand and suggestResolution run in C++. Otherwise the
@@ -29,7 +29,7 @@
 # the snapshot is always the whole PARENT mesh with parent face ids, and
 # faceMask names the paintable faces. Every face still occludes the pick,
 # but a nearest hit on a masked face is a miss; the footprint never spills
-# onto a masked face (usdGenBrushApi.h, "Face mask").
+# onto a masked face (brushFacade.h, "Face mask").
 #
 # Qt-free. Needs pxr only for the UsdGeomMesh snapshot helper; the
 # intersection itself is arithmetic over the snapshot, so the T1 suite

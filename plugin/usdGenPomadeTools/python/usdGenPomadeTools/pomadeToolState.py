@@ -11,7 +11,7 @@ import dataclasses
 
 @dataclasses.dataclass
 class PomadeToolState:
-    lib:            object = None        # ctypes handle, pomadeLib.Library()
+    lib:            object = None        # pomadeLib.Library() (usdGenApp)
     activated:      bool = False
     stageCacheId:   int = -1
     groomRoot:      str = ""

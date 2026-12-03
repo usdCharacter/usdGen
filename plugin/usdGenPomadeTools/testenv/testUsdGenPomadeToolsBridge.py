@@ -10,7 +10,6 @@
 # under CTest (USDGENPOMADE_DLL set) but a skip for direct runs without
 # them. Modules load by file path so the package __init__ (which
 # imports pxr.Usdviewq) is never executed.
-import ctypes
 import importlib.util
 import math
 import os
@@ -60,8 +59,8 @@ def checkRaises(exc, fn, what):
         check(False, "%s (no raise)" % what)
 
 
-class _NoDll:
-    """A dll exporting nothing: every P5 entry is missing."""
+class _NoModel:
+    """A model with no methods: any model call raises AttributeError."""
 
 
 def _planeMesh(nx, ny, size=1.0):
@@ -204,29 +203,6 @@ def _partA(bridge):
     checkRaises(ValueError, lambda: bridge.centerCurvesSpec({}),
                 "exporting nothing raises")
 
-    # -- C ABI quote table ---------------------------------------------------
-    expectedEntries = ("Pomade_ReadTubeIds", "Pomade_GetTubeCenterCount",
-                       "Pomade_GetTubeCenterCV", "Pomade_GetTubeCenterHandle",
-                       "Pomade_GetTubeSectionCount", "Pomade_GetTubeSection",
-                       "Pomade_ImportLockedTube", "Pomade_ImportSweptMesh",
-                       "Pomade_IsTubeImported")
-    check(tuple(entry[0] for entry in bridge.REQUIRED_C_API) == expectedEntries,
-          "the bridge table includes the explicit displayed-center handle ABI")
-    check("float *out3" in bridge.cApiQuote("Pomade_GetTubeCenterHandle"),
-          "the displayed-center handle ABI has its complete C quote")
-    quote = bridge.cApiQuote("Pomade_ImportSweptMesh")
-    check("ringCount" in quote and bridge.cApiQuote("Pomade_Nope") == "",
-          "cApiQuote resolves known entries and blanks unknown ones")
-    check(bridge.missingEntries(_NoDll()) ==
-          [name for name, _, _ in bridge.REQUIRED_C_API],
-          "every P5 entry is missing on an empty dll")
-    try:
-        bridge.requireEntry(_NoDll(), "Pomade_ImportLockedTube")
-        check(False, "requireEntry raises on a missing entry")
-    except NotImplementedError as exc:
-        check("Pomade_ImportLockedTube" in str(exc) and "secT" in str(exc),
-              "requireEntry quotes the missing signature")
-
     # -- status line ---------------------------------------------------------
     check(bridge.roundTripStatus(4, 1e-6, 1e-3).startswith("PASS")
           and bridge.roundTripStatus(4, 1.0, 1e-3).startswith("FAIL"),
@@ -238,38 +214,39 @@ def _partB(bridge, pomadeLib):
     from pxr import Usd
 
     lib = pomadeLib.Library()
-    dll = lib.dll
-    missing = bridge.missingEntries(dll)
-    check(not missing, "the DLL exports the P5 C ABI"
-          + ("" if not missing else " (missing %s)" % ", ".join(missing)))
-    if missing:
-        return
 
-    ctx = ctypes.c_void_p(None)
-    check(lib.dll.Pomade_Create(ctypes.byref(ctx)) == 0 and ctx.value,
-          "Pomade_Create hands out a model")
-    if not ctx.value:
+    ctx = None
+    try:
+        ctx = lib.app.PomadeApi.Create()
+    except RuntimeError:
+        pass
+    check(ctx is not None, "PomadeApi.Create hands out a model")
+    if ctx is None:
         return
     try:
-        check(lib.dll.Pomade_BuildTestTube(ctx, 9, 8, 0.5, 4.0) == 0,
-              "the 9-ring test tube builds")
-        check(bridge.readTubeIds(dll, ctx) == [0],
+        try:
+            ctx.BuildTestTube(9, 8, 0.5, 4.0)
+            built = True
+        except RuntimeError:
+            built = False
+        check(built, "the 9-ring test tube builds")
+        check(bridge.readTubeIds(ctx) == [0],
               "a fresh model holds only tube 0")
-        centers = bridge.tubeCenters(dll, ctx, 0)
+        centers = bridge.tubeCenters(ctx, 0)
         check(len(centers) == 9
               and abs(centers[0][1]) < 1e-6
               and abs(centers[-1][1] - 4.0) < 1e-6,
               "tube 0 centers run 0..4 along +Y")
-        handles = bridge.tubeCenterHandles(dll, ctx, 0)
+        handles = bridge.tubeCenterHandles(ctx, 0)
         handleError = bridge.roundTripError(handles, centers)
         check(handleError < 1e-5,
               "a symmetric tube's displayed handles match its raw center cage "
               "within centroid precision (%.3g)" % handleError)
-        check(not bridge.isTubeImported(dll, ctx, 0),
+        check(not bridge.isTubeImported(ctx, 0),
               "tube 0 is not a bridge import")
 
         stage = Usd.Stage.CreateInMemory()
-        prim, spec = bridge.exportCenterCurves(stage, dll, ctx, [0],
+        prim, spec = bridge.exportCenterCurves(stage, ctx, [0],
                                               "/Bridge", radius=0.5)
         check(prim.IsValid()
               and str(prim.GetPath()) == "/Bridge/PomadeCenters",
@@ -283,18 +260,18 @@ def _partB(bridge, pomadeLib):
                     "reading a missing curves prim raises")
 
         # Curve reimport: one single-curve locked tube under tube 0.
-        [child] = bridge.importCurvesAsLockedTubes(dll, ctx, 0, curves)
-        check(child != 0 and child in bridge.readTubeIds(dll, ctx),
+        [child] = bridge.importCurvesAsLockedTubes(ctx, 0, curves)
+        check(child != 0 and child in bridge.readTubeIds(ctx),
               "the curve reimports as a new locked tube T%d" % child)
-        check(bridge.isTubeImported(dll, ctx, child),
+        check(bridge.isTubeImported(ctx, child),
               "the reimported tube reads back as imported")
-        again = bridge.tubeCenters(dll, ctx, child)
+        again = bridge.tubeCenters(ctx, child)
         error = bridge.roundTripError(centers, again)
         print("    " + bridge.roundTripStatus(child, error, 1e-3))
         check(error < 1e-3, "curve round-trip error %.3g under 1e-3" % error)
-        check(bridge.tubeSectionCount(dll, ctx, child) == 4,
+        check(bridge.tubeSectionCount(ctx, child) == 4,
               "the single-curve tube carries 4 unit sections")
-        t, ring, scale, twist = bridge.tubeSection(dll, ctx, child, 0)
+        t, ring, scale, twist = bridge.tubeSection(ctx, child, 0)
         check(abs(t) < 1e-6 and len(ring) == 8,
               "section 0 sits at t=0 with 8 ring CVs")
 
@@ -305,36 +282,37 @@ def _partB(bridge, pomadeLib):
                            cy,
                            cz + 0.5 * math.sin(2.0 * math.pi * k / 8))
                           for k in range(8)])
-        swept = bridge.importSweptMesh(dll, ctx, 0, rings)
-        check(bridge.isTubeImported(dll, ctx, swept),
+        swept = bridge.importSweptMesh(ctx, 0, rings)
+        check(bridge.isTubeImported(ctx, swept),
               "the swept mesh reimports as locked tube T%d" % swept)
-        sweptCenters = bridge.tubeCenters(dll, ctx, swept)
+        sweptCenters = bridge.tubeCenters(ctx, swept)
         sweptError = bridge.roundTripError(centers, sweptCenters)
         print("    " + bridge.roundTripStatus(swept, sweptError, 1e-3))
         check(sweptError < 1e-3,
               "swept round-trip error %.3g under 1e-3" % sweptError)
-        check(bridge.tubeSectionCount(dll, ctx, swept) == 9,
+        check(bridge.tubeSectionCount(ctx, swept) == 9,
               "the swept tube carries one section per ring")
-        params = [bridge.tubeSection(dll, ctx, swept, r)[0]
+        params = [bridge.tubeSection(ctx, swept, r)[0]
                   for r in range(9)]
         check(all(b > a for a, b in zip(params, params[1:]))
               and abs(params[0]) < 1e-6 and abs(params[-1] - 1.0) < 1e-6,
               "swept section params ascend 0..1")
         checkRaises(ValueError,
-                    lambda: bridge.importSweptMesh(dll, ctx, 0, [rings[0]]),
+                    lambda: bridge.importSweptMesh(ctx, 0, [rings[0]]),
                     "one ring is not a swept import")
         checkRaises(ValueError,
-                    lambda: bridge.importLockedTube(dll, ctx, 0, centers, []),
+                    lambda: bridge.importLockedTube(ctx, 0, centers, []),
                     "importing without sections raises")
     finally:
-        check(lib.dll.Pomade_Destroy(ctx) == 0, "Pomade_Destroy releases it")
+        ctx.Destroy()
+        check(not ctx.alive, "Destroy releases the model")
 
 
 def _partAImportValidation(bridge):
     """SS-04, pure Python: a bad curve is refused before the DLL is used.
 
-    `_NoDll` exports nothing, so reaching importLockedTube would raise
-    NotImplementedError; a ValueError proves every curve was validated
+    `_NoModel` has no methods, so reaching importLockedTube would raise
+    AttributeError; a ValueError proves every curve was validated
     before the first tube could have been added.
     """
     good = [(0.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 2.0, 0.0)]
@@ -348,7 +326,7 @@ def _partAImportValidation(bridge):
     )
     for curves, what in cases:
         try:
-            bridge.importCurvesAsLockedTubes(_NoDll(), None, 0, curves)
+            bridge.importCurvesAsLockedTubes(_NoModel(), 0, curves)
         except ValueError as exc:
             check("curve" in str(exc),
                   "import validation refuses %s up front (%s)" % (what, exc))
@@ -451,14 +429,13 @@ def _partCIn(folder):
 
 def _partCSession(folder, session, heard, pkgBridge):
     from pxr import Usd, UsdGeom
-    dll = session.dll
     model = session.model
 
     def lastLine():
         return heard[-1] if heard else ("", "")
 
     def tubes():
-        return pkgBridge.readTubeIds(dll, model)
+        return pkgBridge.readTubeIds(model)
 
     # -- export with nothing to export ------------------------------------
     del heard[:]
@@ -469,8 +446,12 @@ def _partCSession(folder, session, heard, pkgBridge):
           "export: an empty model exports nothing and says so (%r)"
           % (lastLine(),))
 
-    check(dll.Pomade_BuildTestTube(model, 0, 0, 0.0, 0.0) == 0,
-          "import: the test tube builds over the scalp")
+    try:
+        model.BuildTestTube(0, 0, 0.0, 0.0)
+        built = True
+    except RuntimeError:
+        built = False
+    check(built, "import: the test tube builds over the scalp")
     before = tubes()
     depth = session.undoDepth()
 

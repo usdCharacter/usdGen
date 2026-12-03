@@ -13,7 +13,7 @@
 # pomadeMath.brushFalloff instead of importing it.
 from __future__ import annotations
 
-import ctypes
+import array
 
 import numpy as np
 
@@ -301,78 +301,25 @@ def propagationPlan(lockParents, lockChildren):
             "bottomUp": not bool(lockParents)}
 
 
-# The Sculpt C ABI the stroke wrapper needs (name, quoted C signature,
-# kernels). Same rule as pomadeHierarchy.REQUIRED_C_API: this entry shipped
-# with the rest of the P4 ABI. Production strokes go through
-# pomadeLibStage.sculptStrokeShaped (V6, plan/17 section 5.5) instead, which
-# does the brush shaping and falloff in C++; this per-CV-delta form stays
-# bound for callers that already computed their own deltas.
-REQUIRED_C_API = (
-    ("Pomade_SculptStroke",
-     "int Pomade_SculptStroke(void *model, int tubeId, const char *brush, "
-     "const int *cvIds, const float *deltas, int cvCount, "
-     "int preserveLength, int mirrorX)",
-     "K6/K7"),
-)
-
-
-def cApiQuote(name):
-    """The quoted C signature for `name`, or "" when unknown."""
-    for entry, signature, _ in REQUIRED_C_API:
-        if entry == name:
-            return signature
-    return ""
-
-
-def requireEntry(dll, name):
-    """The C entry `name` on `dll`, or NotImplementedError quoting it."""
-    try:
-        entry = getattr(dll, name, None)
-    except AttributeError:
-        entry = None
-    if entry is None:
-        raise NotImplementedError(
-            "P4 C ABI: missing %s -- %s" % (name, cApiQuote(name)))
-    return entry
-
-
-def missingEntries(dll):
-    """The REQUIRED_C_API names `dll` does not export yet."""
-    missing = []
-    for name, _, _ in REQUIRED_C_API:
-        try:
-            found = getattr(dll, name, None) is not None
-        except AttributeError:
-            found = False
-        if not found:
-            missing.append(name)
-    return missing
-
-
-def stroke(dll, model, tubeId, brush, cvIds, deltas, preserveLength=True,
+# Production strokes go through pomadeLibStage.sculptStrokeShaped (V6,
+# plan/17 section 5.5) instead, which does the brush shaping and falloff in
+# C++; this per-CV-delta form stays for callers that already computed their
+# own deltas.
+def stroke(model, tubeId, brush, cvIds, deltas, preserveLength=True,
            mirrorX=False):
     """Apply one sculpt stroke over `tubeId`'s center CVs (K6/K7).
 
     `cvIds` selects the center CVs, `deltas` is their flattened (dx, dy,
-    dz) offsets. Length-preserving and single-sided by default.
+    dz) offsets. Length-preserving and single-sided by default. A refusal
+    raises RuntimeError with the model's reason.
     """
-    entry = requireEntry(dll, "Pomade_SculptStroke")
     brush = validateBrush(brush)
     ids = [int(v) for v in cvIds]
     flat = [float(v) for v in deltas]
     if len(flat) != 3 * len(ids):
         raise ValueError("stroke: want 3 deltas per cv id, got %d ids and "
                          "%d floats" % (len(ids), len(flat)))
-    entry.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_char_p,
-                      ctypes.POINTER(ctypes.c_int),
-                      ctypes.POINTER(ctypes.c_float), ctypes.c_int,
-                      ctypes.c_int, ctypes.c_int]
-    entry.restype = ctypes.c_int
-    arr = (ctypes.c_int * len(ids))(*ids) if ids else None
-    vec = (ctypes.c_float * len(flat))(*flat) if flat else None
-    rc = int(entry(model, int(tubeId), brush.encode("ascii"), arr, vec,
-                   len(ids), 1 if preserveLength else 0,
-                   1 if mirrorX else 0))
-    if rc != 0:
-        raise RuntimeError("Pomade_SculptStroke failed with code %d" % rc)
-    return rc
+    model.SculptStroke(int(tubeId), brush, array.array("i", ids),
+                       array.array("f", flat), 1 if preserveLength else 0,
+                       1 if mirrorX else 0)
+    return 0

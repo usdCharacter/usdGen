@@ -17,7 +17,6 @@
 # committed layers and drains finished bakes when nothing is being dragged.
 from __future__ import annotations
 
-import ctypes
 import time
 
 from . import pomadeBridge
@@ -1479,7 +1478,7 @@ class ViewportController:
         # never create this controller keep the native default (disabled).
         if (mode.id not in pomadeLoops.PANEL_ONLY_MODES and
                 self._session is not None and self._session.model is not None and
-                pomadeHierarchy.supportsActiveCut(self._session.dll)):
+                pomadeHierarchy.supportsActiveCut(self._session.model)):
             self._enableActiveCutForWorkspace()
         # A mode with no loop is a panel mode (pomadeLoops.PANEL_ONLY_MODES):
         # the shelf switches, the dock shows that mode's parameters and the
@@ -1508,12 +1507,11 @@ class ViewportController:
         """Enable the active cut once and retire only hidden selections."""
         session = self._session
         try:
-            wasEnabled = pomadeHierarchy.getActiveCutEnabled(session.dll,
-                                                             session.model)
+            wasEnabled = pomadeHierarchy.getActiveCutEnabled(session.model)
             if wasEnabled:
                 self._state.activeCutEnabled = True
                 return False
-            pomadeHierarchy.setActiveCutEnabled(session.dll, session.model,
+            pomadeHierarchy.setActiveCutEnabled(session.model,
                                                 True)
         except RuntimeError as exc:
             self._status("Pomade active cut: %s" % exc)
@@ -1536,8 +1534,7 @@ class ViewportController:
             visible = []
             for record in records:
                 try:
-                    if pomadeHierarchy.isTubeVisible(session.dll,
-                                                     session.model,
+                    if pomadeHierarchy.isTubeVisible(session.model,
                                                      int(record[0])):
                         visible.append(record)
                 except RuntimeError:
@@ -1558,7 +1555,7 @@ class ViewportController:
         session = self._session
         if (session is None or session.model is None or
                 not bool(getattr(self._state, "activeCutEnabled", False)) or
-                not pomadeHierarchy.supportsActiveCut(session.dll)):
+                not pomadeHierarchy.supportsActiveCut(session.model)):
             return False
         owner = None
         # The active Tube component mode says which selection is current;
@@ -1585,19 +1582,16 @@ class ViewportController:
             return False
         try:
             previousLevel = int(self._state.activeLevel)
-            level = pomadeHierarchy.tubeLevel(session.dll, session.model,
+            level = pomadeHierarchy.tubeLevel(session.model,
                                               owner)
-            parent = pomadeHierarchy.tubeParent(session.dll, session.model,
+            parent = pomadeHierarchy.tubeParent(session.model,
                                                 owner)
-            if (parent is not None and pomadeHierarchy.getTubeExpanded(
-                    session.dll, session.model, parent)):
+            if (parent is not None and pomadeHierarchy.getTubeExpanded(session.model, parent)):
                 focusParent = int(parent)
-                path = pomadeHierarchy.tubeAncestorPath(
-                    session.dll, session.model, focusParent)
+                path = pomadeHierarchy.tubeAncestorPath(session.model, focusParent)
             else:
                 focusParent = -1
-                path = pomadeHierarchy.tubeAncestorPath(
-                    session.dll, session.model, owner)
+                path = pomadeHierarchy.tubeAncestorPath(session.model, owner)
             pomadeHierarchy.setActiveCutFocus(
                 self._state, focusParent, path,
                 names=tuple("T%d" % tubeId for tubeId in path),
@@ -1623,16 +1617,17 @@ class ViewportController:
         session = self._session
         if session is None or session.model is None:
             return
-        entry = getattr(session.dll, "Pomade_SetDisplayPolicy", None)
+        entry = getattr(session.model, "SetDisplayPolicy", None)
         if entry is None:
             return
         mode = self._state.activeMode or ""
         if not mode:
             return
         sub = self._subModeOf(mode)
-        entry(session.model, mode.encode("utf-8"),
-              str(sub or "").encode("utf-8"),
-              int(self._state.activeLevel))
+        try:
+            entry(mode, str(sub or ""), int(self._state.activeLevel))
+        except RuntimeError:
+            pass
         session.publish(pomadeLib.POMADE_DIRTY_DISPLAY)
 
     def _subModeOf(self, modeId):
@@ -1906,20 +1901,21 @@ class ViewportController:
         if session is None or session.model is None:
             return None
         points = []
-        dll, model = session.dll, session.model
-        lo = (ctypes.c_float * 3)()
-        hi = (ctypes.c_float * 3)()
+        model = session.model
         try:
-            if dll.Pomade_GetSelectionBounds(model, lo, hi) == pomadeLib.POMADE_OK:
-                points.append((lo[0], lo[1], lo[2]))
-                points.append((hi[0], hi[1], hi[2]))
+            try:
+                lo, hi = model.GetSelectionBounds()
+                points.append(tuple(lo))
+                points.append(tuple(hi))
+            except RuntimeError:
+                pass        # nothing selected has a position
             tubes = [item[0] for item in
                      session.readSelection(pomadeLib.POMADE_PICK_TUBE_VERT)]
             if (not points and self._state.activeMode == "sculpt" and
                     self._loop is not None):
-                tubes = pomadeBridge.readTubeIds(dll, model)
+                tubes = pomadeBridge.readTubeIds(model)
             for tubeId in tubes:
-                points.extend(pomadeHierarchy.tubeCenterHandles(dll, model,
+                points.extend(pomadeHierarchy.tubeCenterHandles(model,
                                                                tubeId))
         except (AttributeError, RuntimeError, NotImplementedError) as exc:
             self._status("Pomade frame: %s" % exc)
@@ -1935,10 +1931,10 @@ class ViewportController:
         edge on) is centred at the current distance rather than zoomed onto,
         so repeated F never dives through the groom.
         """
-        from pxr import Gf
         view = self._view
         if view is None:
             return False
+        from pxr import Gf
         bounds = self.frameBounds()
         if bounds is None:
             return False
@@ -3354,8 +3350,7 @@ class ViewportController:
         failures = []
         for tubeId in tubes:
             try:
-                made += len(pomadeHierarchy.subdivide(
-                    session.dll, session.model, tubeId, count,
+                made += len(pomadeHierarchy.subdivide(session.model, tubeId, count,
                     self._state.splitMode, 0))
                 done += 1
             except (RuntimeError, NotImplementedError) as exc:
@@ -3416,14 +3411,13 @@ class ViewportController:
             # Pomade_MergeChildren on a leaf succeeds doing nothing, so a
             # success only counts when the tube had children to merge.
             try:
-                hadChildren = bool(pomadeHierarchy.tubeChildren(
-                    session.dll, session.model, tubeId))
+                hadChildren = bool(pomadeHierarchy.tubeChildren(session.model, tubeId))
             except (RuntimeError, NotImplementedError):
                 hadChildren = True      # cannot tell: let the merge decide
             if not hadChildren:
                 continue
             try:
-                pomadeHierarchy.mergeChildren(session.dll, session.model,
+                pomadeHierarchy.mergeChildren(session.model,
                                              tubeId)
                 done += 1
             except (RuntimeError, NotImplementedError) as exc:
@@ -3457,8 +3451,10 @@ class ViewportController:
         session = self._session
         if session is None or session.model is None:
             return
-        session.dll.Pomade_SetFocusLevel(session.model,
-                                        int(self._state.activeLevel))
+        try:
+            session.model.SetFocusLevel(int(self._state.activeLevel))
+        except RuntimeError:
+            pass
         session.publish(pomadeLib.POMADE_DIRTY_DISPLAY)
         # The focus level is one of the display policy's three inputs, so
         # entering or leaving a level re-resolves the whole table: the new

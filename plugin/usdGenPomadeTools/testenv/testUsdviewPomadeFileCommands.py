@@ -26,6 +26,12 @@ import tempfile
 TRIANGLE = ((-0.82, -0.56), (-0.22, -0.56), (-0.52, 0.34))
 
 
+def _tubeParent(model, tubeId):
+    """The owning parent tube id, or None for a root."""
+    parent, childIndex = model.GetTubeParent(int(tubeId))
+    return int(parent) if int(childIndex) >= 0 else None
+
+
 def testenvDir():
     try:
         return os.path.dirname(os.path.abspath(__file__))
@@ -427,7 +433,7 @@ def run(appController):
         writeCurves(badCurves, [strand, [(0.6, 0.0, -0.4)]])
         session.setStatusSink(messages)
         session.clearSelection()
-        before = pomadeBridge.readTubeIds(session.dll, session.model)
+        before = pomadeBridge.readTubeIds(session.model)
         depth = session.undoDepth()
         info("before import: tubes %r undo depth %d" % (before, depth))
         check(0 in before and container.importParentTubeId() == 0,
@@ -436,15 +442,15 @@ def run(appController):
 
         del messages[:]
         opened, box = importThroughDock(goodCurves, "cancel")
-        after = pomadeBridge.readTubeIds(session.dll, session.model)
+        after = pomadeBridge.readTubeIds(session.model)
         added = [t for t in after if t not in before]
         check(len(opened) == 1 and not box.seen,
               "the dock Import opens one dialog and raises no warning (%r)"
               % (box.texts,))
         check(len(added) == 2 and
-              all(pomadeHierarchy.tubeParent(session.dll, session.model, t)
+              all(_tubeParent(session.model, t)
                   == 0 for t in added) and
-              all(pomadeBridge.isTubeImported(session.dll, session.model, t)
+              all(pomadeBridge.isTubeImported(session.model, t)
                   for t in added),
               "two curves land as two locked tubes under the root (%r)"
               % (added,))
@@ -457,7 +463,7 @@ def run(appController):
 
         del messages[:]
         opened, box = importThroughDock(badCurves, "accept")
-        again = pomadeBridge.readTubeIds(session.dll, session.model)
+        again = pomadeBridge.readTubeIds(session.model)
         check(len(opened) == 1 and len(box.seen) == 1 and
               any("curve 1" in text for text in box.texts),
               "a bad file shows the error dialog naming the bad curve (%r)"

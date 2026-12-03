@@ -25,7 +25,6 @@
 #             times strength.
 from __future__ import annotations
 
-import ctypes
 import math
 
 from . import pomadeHierarchy
@@ -52,6 +51,14 @@ RING_NORMAL = (0.0, 1.0, 0.0)
 BRUSH_RADIUS_MIN_PX = pomadeSculpt.BRUSH_RADIUS_MIN_PX
 BRUSH_RADIUS_MAX_PX = pomadeSculpt.BRUSH_RADIUS_MAX_PX
 BRUSH_RESIZE_RADIUS_PER_PX = 0.5
+
+
+def _setBrushRing(model, centre, normal, radius):
+    """SetBrushRing; a refusal leaves the ring as it was (radius <= 0 clears)."""
+    try:
+        model.SetBrushRing(centre, normal, float(radius))
+    except RuntimeError:
+        pass
 
 
 class SculptLoop(ToolLoop):
@@ -201,8 +208,7 @@ class SculptLoop(ToolLoop):
         side-wall press is farther than its radius from the center line.
         """
         try:
-            count = pomadeHierarchy.tubeCenterCount(self.session.dll,
-                                                   self.session.model,
+            count = pomadeHierarchy.tubeCenterCount(self.session.model,
                                                    tubeId)
         except (RuntimeError, NotImplementedError):
             return max(int(preferred), 0), None
@@ -264,18 +270,15 @@ class SculptLoop(ToolLoop):
         else:
             point, normal, self._ringHover = self._ringAt(sample)
         if point is None:
-            session.dll.Pomade_SetBrushRing(session.model, None, None,
-                                           ctypes.c_float(0.0))
+            _setBrushRing(session.model, None, None, 0.0)
             self._ringShown = False
             return False
         camera = self._camera if self._active else sample.camera
         perPixel = (camera.worldPerPixel(point) if camera is not None else 0.0)
         radius = max(perPixel * self.brushRadiusPx(), 1e-6)
-        centre = (ctypes.c_float * 3)(*[float(v) for v in point])
-        nrm = (ctypes.c_float * 3)(*[float(v) for v in
-                                     (normal or RING_NORMAL)])
-        session.dll.Pomade_SetBrushRing(session.model, centre, nrm,
-                                       ctypes.c_float(radius))
+        centre = [float(v) for v in point]
+        nrm = [float(v) for v in (normal or RING_NORMAL)]
+        _setBrushRing(session.model, centre, nrm, radius)
         self._ringShown = True
         return True
 
@@ -289,7 +292,7 @@ class SculptLoop(ToolLoop):
         """
         session = self.session
         try:
-            return pomadeHierarchy.tubeCenterHandle(session.dll, session.model,
+            return pomadeHierarchy.tubeCenterHandle(session.model,
                                                    tubeId, max(cv, 0))
         except (RuntimeError, NotImplementedError):
             return None
@@ -485,8 +488,7 @@ class SculptLoop(ToolLoop):
         self._lastHoverSample = None
         if self._active or self._resizingRadius or session.model is None:
             return False
-        session.dll.Pomade_SetBrushRing(session.model, None, None,
-                                       ctypes.c_float(0.0))
+        _setBrushRing(session.model, None, None, 0.0)
         self._ringShown = False
         self._ringHover = None
         dirty = pomadeLib.POMADE_DIRTY_BRUSH
@@ -503,8 +505,7 @@ class SculptLoop(ToolLoop):
         self._lastHoverSample = None
         if session.model is None:
             return False
-        session.dll.Pomade_SetBrushRing(session.model, None, None,
-                                       ctypes.c_float(0.0))
+        _setBrushRing(session.model, None, None, 0.0)
         self._ringShown = False
         self._ringHover = None
         self._setHoverItem(None)
@@ -592,16 +593,13 @@ class SculptLoop(ToolLoop):
     # -- the stroke ------------------------------------------------------------
 
     def _bind(self):
-        """Bind the V5 stage entries onto the session's handle, once."""
-        if not self._bound:
-            pomadeLibStage.bindV5(self.session.dll)
-            self._bound = True
+        """The V5 stage entries are methods of the model: nothing to bind."""
+        self._bound = True
         return self._bound
 
     def _tOf(self, tubeId, cv):
         try:
-            count = pomadeHierarchy.tubeCenterCount(self.session.dll,
-                                                   self.session.model,
+            count = pomadeHierarchy.tubeCenterCount(self.session.model,
                                                    tubeId)
         except (RuntimeError, NotImplementedError):
             return 0.5
@@ -662,7 +660,7 @@ class SculptLoop(ToolLoop):
             y = self._strokeAnchorXY[1] + lastXY[1] - self._pressXY[1]
         try:
             moved = pomadeLibStage.sculptStrokeShaped(
-                session.dll, session.model, self._tube, self.brush(),
+                session.model, self._tube, self.brush(),
                 self._camera or sample.camera, x, y, self.brushRadiusPx(),
                 delta, amount, self._tCenter,
                 float(self.state.brushTRadius),

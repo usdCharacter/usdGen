@@ -42,27 +42,9 @@ def near(a, b, eps=1e-4):
     return abs(float(a) - float(b)) <= eps
 
 
-def _deref(ref):
-    """The object behind a ctypes.byref() the fake DLL was handed."""
-    return getattr(ref, "_obj", ref)
-
-
 def _f(v):
-    """A float argument, whether it arrived raw or as a ctypes.c_float."""
+    """A float argument, whether it arrived raw or as a c_float."""
     return float(getattr(v, "value", v))
-
-
-def _plain(method):
-    """A bound method as a PLAIN function.
-
-    pomadeHierarchy and pomadeBridge set `entry.argtypes = [...]` on the
-    entry they are about to call, the way they would on a real ctypes
-    function. A bound method refuses attributes, so the entries those two
-    modules reach have to be ordinary functions on the instance.
-    """
-    def entry(*args):
-        return method(*args)
-    return entry
 
 
 # ---------------------------------------------------------------------------
@@ -74,8 +56,21 @@ def _plain(method):
 CENTERS = [(0.0, -1.0, -5.0), (0.0, 0.0, -5.0), (0.0, 1.0, -5.0)]
 
 
+class _Rows(list):
+    """A list that answers tolist(), as the binding's numpy arrays do."""
+
+    def tolist(self):
+        return [list(row) if isinstance(row, (list, tuple)) else row
+                for row in self]
+
+
+def _refused(what):
+    return RuntimeError("%s refused by the test" % what)
+
+
 class FakeDll:
-    """Every Pomade_* entry the two loops touch, recorded."""
+    """Every model method the two loops touch, binding-shaped, recorded
+    under the former C entry names."""
 
     def __init__(self):
         self.calls = []
@@ -92,10 +87,9 @@ class FakeDll:
         self.regionId = 0
         self.rejectCenterCVs = set()
         self.centerHandles = {}
-        for name in ("Pomade_GetTubeCenterCount", "Pomade_GetTubeCenterCV",
-                     "Pomade_GetTubeCenterHandle", "Pomade_MoveTubeCenterCV", "Pomade_TranslateTube",
-                     "Pomade_GetTubeSection", "Pomade_GetTubeSectionCount"):
-            setattr(self, name, _plain(getattr(self, name)))
+        # The chart one GetTubeSection answers: (t, scale, twist) and uv.
+        self.sectionUV = lambda _tubeId, _ring: [(0.5, 0.5)] * 8
+        self.guideRootsRU = None
 
     # -- bookkeeping -------------------------------------------------------
 
@@ -116,87 +110,64 @@ class FakeDll:
 
     # -- census ------------------------------------------------------------
 
-    def Pomade_GetCenterCVCount(self, _model):
+    def GetCenterCVCount(self):
         return len(self.centers.get(0, []))
 
-    def Pomade_GetSectionCount(self, _model):
+    def GetSectionCount(self):
         return self.sectionCount
 
-    def Pomade_GetTubeRegionId(self, _model):
+    def GetTubeRegionId(self):
         return self.regionId
 
-    def Pomade_GetTubeCenterCount(self, _model, tubeId):
+    def GetTubeCenterCount(self, tubeId):
         return len(self.centers.get(int(tubeId), []))
 
-    def Pomade_GetTubeCenterCV(self, _model, tubeId, cv, out3):
-        point = self.centers[int(tubeId)][int(cv)]
-        for i in range(3):
-            out3[i] = point[i]
-        return 0
+    def GetTubeCenterCV(self, tubeId, cv):
+        return tuple(self.centers[int(tubeId)][int(cv)])
 
-    def Pomade_GetTubeCenterHandle(self, _model, tubeId, cv, out3):
+    def GetTubeCenterHandle(self, tubeId, cv):
         # Symmetric fixtures default to the authored center; a targeted test
         # can provide an off-centre displayed core without changing raw data.
-        point = self.centerHandles.get((int(tubeId), int(cv)),
-                                       self.centers[int(tubeId)][int(cv)])
-        for i in range(3):
-            out3[i] = point[i]
-        return 0
+        return tuple(self.centerHandles.get(
+            (int(tubeId), int(cv)), self.centers[int(tubeId)][int(cv)]))
 
-    def Pomade_MoveTubeCenterCV(self, _model, tubeId, cv, dx, dy, dz):
+    def MoveTubeCenterCV(self, tubeId, cv, dx, dy, dz):
         self._record("Pomade_MoveTubeCenterCV",
                      (int(tubeId), int(cv), _f(dx), _f(dy), _f(dz)))
         if int(cv) in self.rejectCenterCVs:
-            return 1
+            raise _refused("MoveTubeCenterCV")
         point = self.centers[int(tubeId)][int(cv)]
         for i, d in enumerate((dx, dy, dz)):
             point[i] += _f(d)
-        return 0
 
-    def Pomade_TranslateTube(self, _model, tubeId, dx, dy, dz):
+    def TranslateTube(self, tubeId, dx, dy, dz):
         self._record("Pomade_TranslateTube",
                      (int(tubeId), _f(dx), _f(dy), _f(dz)))
         for point in self.centers[int(tubeId)]:
             for i, d in enumerate((dx, dy, dz)):
                 point[i] += _f(d)
-        return 0
 
-    def Pomade_GetTubeSectionCount(self, _model, tubeId):
+    def GetTubeSectionCount(self, tubeId):
         # Every fixture tube carries the census's ring count; GZ-04 walks
         # them to convert a centre CV into the rings stationed on it.
         return self.sectionCount if int(tubeId) in self.centers else -1
 
-    def Pomade_GetTubeSection(self, _model, tubeId, ring, t, uv, uvLen, count,
-                             scale, twist):
+    def GetTubeSection(self, tubeId, ring):
         self._record("Pomade_GetTubeSection", (int(tubeId), int(ring)))
-        _deref(count).value = 8
-        if t is not None:
-            _deref(t).value = 0.5 * int(ring)
-            _deref(scale).value = 1.0
-            _deref(twist).value = 0.0
-            for i in range(min(uvLen, 16)):
-                uv[i] = 0.5
-        return 0
+        uv = _Rows(tuple(p) for p in self.sectionUV(int(tubeId), int(ring)))
+        return (0.5 * int(ring), uv, 1.0, 0.0)
 
     # -- selection ---------------------------------------------------------
 
     def _items(self, kind):
         return self.selection.get(int(kind), [])
 
-    def Pomade_ReadSelection(self, _model, kind, ids, subIds, subSubIds, cap,
-                            count):
+    def ReadSelection(self, kind):
         items = self._items(getattr(kind, "value", kind))
-        _deref(count).value = len(items)
-        if ids is not None:
-            for i, item in enumerate(items[:cap]):
-                ids[i] = item[0]
-                if subIds is not None:
-                    subIds[i] = item[1]
-                if subSubIds is not None:
-                    subSubIds[i] = item[2]
-        return 0
+        return ([item[0] for item in items], [item[1] for item in items],
+                [item[2] for item in items])
 
-    def Pomade_GetSelectionBounds(self, _model, lo, hi):
+    def GetSelectionBounds(self):
         points = []
         for tubeId, _s, _ss in self._items(1):          # TubeVert
             points.extend(self.centers.get(tubeId, []))
@@ -207,96 +178,80 @@ class FakeDll:
         for tubeId, _ring, _slot in self._items(1 << 2):  # SectionCV
             points.append(self.centers[tubeId][1])
         if not points:
-            return 1
-        for a in range(3):
-            lo[a] = min(p[a] for p in points)
-            hi[a] = max(p[a] for p in points)
-        return 0
+            raise _refused("GetSelectionBounds")
+        return (tuple(min(p[a] for p in points) for a in range(3)),
+                tuple(max(p[a] for p in points) for a in range(3)))
 
     # -- soft selection, preview, guides -----------------------------------
 
-    def Pomade_GetSoftSelection(self, _model, center, radius):
-        _deref(center).value = self.softCenter
-        _deref(radius).value = self.softRadius
-        return 0
+    def GetSoftSelection(self):
+        return (self.softCenter, self.softRadius)
 
-    def Pomade_SetSoftSelection(self, _model, center, radius):
+    def SetSoftSelection(self, center, radius):
         self._record("Pomade_SetSoftSelection", (_f(center), _f(radius)))
         self.softCenter = _f(center)
         self.softRadius = _f(radius)
-        return 0
 
-    def Pomade_GetPreviewFraction(self, _model):
+    def GetPreviewFraction(self):
         return self.previewFraction
 
-    def Pomade_SetPreviewFraction(self, _model, fraction):
+    def SetPreviewFraction(self, fraction):
         self._record("Pomade_SetPreviewFraction", (_f(fraction),))
         self.previewFraction = _f(fraction)
-        return 0
 
-    def Pomade_GetGuideCounts(self, _model, guides, cvs):
-        if guides is not None:
-            _deref(guides).value = self.guideCount
-        if cvs is not None:
-            _deref(cvs).value = 8
-        return 0
+    def GetGuideCounts(self):
+        return (self.guideCount, 8)
 
-    def Pomade_RefillGuides(self, _model, fraction):
+    def RefillGuides(self, fraction):
         self._record("Pomade_RefillGuides", (_f(fraction),))
-        return 0
+
+    def ReadGuideRoots(self):
+        roots = self.guideRootsRU
+        if roots is None:
+            self._record("Pomade_ReadGuideRoots", ())
+            return ([], [], [])
+        return ([0] * len(roots), [(0.0, 0.0, 0.0)] * len(roots),
+                [tuple(r) for r in roots])
 
     # -- fill params -------------------------------------------------------
 
-    def Pomade_GetFillParams(self, _model, density, cvCount, seed, edgeBias,
-                            profile, maxFloats, got):
-        _deref(density).value = self.fill["density"]
-        _deref(cvCount).value = self.fill["cvCount"]
-        _deref(seed).value = self.fill["seed"]
-        _deref(edgeBias).value = self.fill["edgeBias"]
-        values = self.fill["profile"]
-        _deref(got).value = len(values)
-        for i, value in enumerate(values[:maxFloats]):
-            profile[i] = value
-        return 0
+    def GetFillParams(self):
+        return (self.fill["density"], self.fill["cvCount"], self.fill["seed"],
+                self.fill["edgeBias"], list(self.fill["profile"]))
 
-    def Pomade_SetFillParams(self, _model, density, cvCount, seed, edgeBias,
-                            profile, count):
-        pairs = [float(profile[i]) for i in range(count)] if profile else []
+    def SetFillParams(self, density, cvCount, seed, edgeBias, profile=None):
+        pairs = [float(v) for v in profile] if profile else []
         self._record("Pomade_SetFillParams",
                      (_f(density), int(cvCount), int(seed), _f(edgeBias),
                       pairs))
         self.fill = {"density": _f(density), "cvCount": int(cvCount),
                      "seed": int(seed), "edgeBias": _f(edgeBias),
                      "profile": pairs}
-        return 0
 
     # -- overlays ----------------------------------------------------------
 
-    def Pomade_SetGizmo(self, _model, kind, origin, frame, size, handle):
+    def SetGizmo(self, kind, origin, frame, size, handle):
         self.gizmo = {"kind": int(kind),
                       "origin": tuple(origin[i] for i in range(3)),
                       "frame": tuple(frame[i] for i in range(9)),
                       "size": _f(size), "handle": int(handle),
                       "mask": 0xFFFFFFFF}
         self._record("Pomade_SetGizmo", (int(kind), int(handle)))
-        return 0
 
-    def Pomade_SetGizmoEx(self, model, kind, origin, frame, size, handle,
-                         mask):
+    def SetGizmoEx(self, kind, origin, frame, size, handle, mask):
         # GZ-06: the same record plus the Hydra fallback's handle mask;
         # recorded under the plain name so call counts stay comparable.
-        self.Pomade_SetGizmo(model, kind, origin, frame, size, handle)
+        self.SetGizmo(kind, origin, frame, size, handle)
         self.gizmo["mask"] = int(getattr(mask, "value", mask))
-        return 0
 
     # -- everything else ---------------------------------------------------
 
     def __getattr__(self, name):
-        if name.startswith("_") or not name.startswith("Pomade_"):
+        if name.startswith("_") or not name[:1].isupper():
             raise AttributeError(name)
 
         def entry(*args):
-            self._record(name, args)
+            self._record("Pomade_" + name, args)
             return 0
         return entry
 
@@ -372,7 +327,8 @@ class FakeSession:
     def __init__(self, dll, stage=None):
         self.dll = dll
         self.stageLib = stage
-        self.model = "model"
+        # The fake model: binding-shaped methods, recorded.
+        self.model = dll
         self.ctx = self.model
         self.events = []
         self.statuses = []
@@ -578,31 +534,14 @@ FILL_RING_RADIUS = 0.5
 
 def roundRings(dll, radius=FILL_RING_RADIUS):
     """Every ring of every fixture tube a circle of `radius` (chart units)."""
-    def section(_model, tubeId, ring, t, uv, uvLen, count, scale, twist):
-        dll._record("Pomade_GetTubeSection", (int(tubeId), int(ring)))
-        _deref(count).value = 8
-        if t is not None:
-            _deref(t).value = 0.5 * int(ring)
-            _deref(scale).value = 1.0
-            _deref(twist).value = 0.0
-            for i in range(min(uvLen // 2, 8)):
-                angle = 2.0 * math.pi * i / 8.0
-                uv[2 * i] = radius * math.cos(angle)
-                uv[2 * i + 1] = radius * math.sin(angle)
-        return 0
-    dll.Pomade_GetTubeSection = section
+    dll.sectionUV = lambda _tubeId, _ring: [
+        (radius * math.cos(2.0 * math.pi * i / 8.0),
+         radius * math.sin(2.0 * math.pi * i / 8.0)) for i in range(8)]
 
 
 def guideRoots(dll, rootsRU):
-    """Answer Pomade_ReadGuideRoots with these normalised (ru, rv) roots."""
-    def read(_model, faceIds, xyz, ru, maxRoots, outCount):
-        _deref(outCount).value = len(rootsRU)
-        if ru is not None:
-            for i, (u, v) in enumerate(rootsRU[:maxRoots]):
-                ru[2 * i] = u
-                ru[2 * i + 1] = v
-        return 0
-    dll.Pomade_ReadGuideRoots = read
+    """Answer ReadGuideRoots with these normalised (ru, rv) roots."""
+    dll.guideRootsRU = [tuple(r) for r in rootsRU]
     dll.guideCount = len(rootsRU)
 
 

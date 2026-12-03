@@ -177,7 +177,7 @@ def run(appController):
                                z0 + (z1 - z0) * t)))
     path.append(pixel((RECT[0][0], 0.0, RECT[0][1])))
     mouse.drag(path)
-    cvCount = int(session.dll.Pomade_GetCenterCVCount(session.model))
+    cvCount = int(session.model.GetCenterCVCount())
     check(session.graphCounts() == (4, 4, 1) and cvCount == STUB_CVS,
           "a real Graph stroke creates the five-CV root tube (%r, %d CVs)"
           % (session.graphCounts(), cvCount))
@@ -210,7 +210,7 @@ def run(appController):
     camera = pomadeCamera.resolve(view)
 
     def handles():
-        return [pomadeBridge.tubeCenterHandle(session.dll, session.model, 0,
+        return [pomadeBridge.tubeCenterHandle(session.model, 0,
                                              cv) for cv in range(STUB_CVS)]
 
     tipPixel = pixel(handles()[-1])
@@ -323,8 +323,8 @@ def run(appController):
     wait(10)
 
     def undoDepth():
-        entry = getattr(session.dll, "Pomade_GetUndoDepth", None)
-        return int(entry(session.model)) if entry is not None else -1
+        entry = getattr(session.model, "GetUndoDepth", None)
+        return int(entry()) if entry is not None else -1
 
     info("undo depth before the Ctrl+Z run: %d" % undoDepth())
     for _ in range(80):

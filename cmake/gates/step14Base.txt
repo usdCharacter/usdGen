@@ -1,0 +1,8 @@
+# Step 14 Done check (CheckStep14Done.cmake): libs/core/usdGen may not change
+# after this commit, the last engine fix the second primitive needed
+# ("step-6 leftover: size a node's planes by their own level and arity").
+# Re-anchored on the M13/M14 integration merge: step 13 changed
+# api/serialLane.h and exec/serialLane.cpp (lanes on the shared scheduler,
+# 13.5) independently of the second primitive. Step 14 itself added no
+# engine change after f03f6150fecf46c92a9c3b645c838644cad577e0.
+089751c4092b44d49b78b8f996838a37ea0129ac

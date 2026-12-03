@@ -351,6 +351,15 @@ def yellowFraction(view, camera, x, z, halfPx=2):
 # The test
 # ---------------------------------------------------------------------------
 
+def succeeds(call, *args):
+    """True when the bound call returns without raising."""
+    try:
+        call(*args)
+    except RuntimeError:
+        return False
+    return True
+
+
 def graphCounts(session):
     return session.graphCounts()
 
@@ -527,10 +536,10 @@ def run(appController):
     # is fitted to the region boundary (plan/18 section 7 G12), so the tube
     # is wide enough to project over a patch of scalp well outside its own
     # region and would read as tint that is not there.
-    session.dll.Pomade_SetLevelDisplay(session.model, 1, 0, 0)
+    session.model.SetLevelDisplay(1, 0, 0)
     session.publishAll()
     outside = scalpFraction(view, 0.5, 0.5)
-    session.dll.Pomade_SetLevelDisplay(session.model, 1, 1, 0)
+    session.model.SetLevelDisplay(1, 1, 0)
     session.publishAll()
     info("region colour outside the square: %.2f" % outside)
     check(outside < 0.2, "and only inside it (%.2f)" % outside)
@@ -570,9 +579,15 @@ def run(appController):
                                 QtCore.Qt.KeyboardModifier.NoModifier,
                                 rect.center())
         wait(30)
-        from usdGenPomadeTools import pomadeHud
-        uncoveredFaces = pomadeHud.readUncoveredFaces(session.dll,
-                                                     session.model)
+        regionOfFace = session.model.ReadFaceRegions()
+        try:
+            faceActive = session.model.ReadScalpFaceActive()
+        except RuntimeError:
+            faceActive = []
+        uncoveredFaces = [
+            i for i, region in enumerate(int(r) for r in regionOfFace)
+            if region < 0 and (len(faceActive) != len(regionOfFace) or
+                               faceActive[i])]
         highlighted = workspace.highlightedFaces()
         check(len(highlighted) == 12 and highlighted == uncoveredFaces,
               "clicking it highlights the twelve uncovered faces (%r)"
@@ -610,7 +625,7 @@ def run(appController):
     # -- the graph itself reaches the frame, not just the tint ------------
     # The stroke's L1 tube is fitted wide enough to cover the corners, so
     # it hides for these readings the way it did for the outside one.
-    session.dll.Pomade_SetLevelDisplay(session.model, 1, 0, 0)
+    session.model.SetLevelDisplay(1, 0, 0)
     session.publishAll()
     for corner in (RECT[0], RECT[2]):
         frac = dotFraction(view, camera, *corner)
@@ -632,7 +647,7 @@ def run(appController):
     mouse.move(pixel(0.5, 0.5))
     wait(10)
     mouse.direct = wasDirect
-    session.dll.Pomade_SetLevelDisplay(session.model, 1, 1, 0)
+    session.model.SetLevelDisplay(1, 1, 0)
     session.publishAll()
 
     # -- Escape cancels a live stroke --------------------------------------
@@ -657,7 +672,7 @@ def run(appController):
     check(nodes == 5, "Place added a fifth node (got %d)" % nodes)
     # The dot array grows across publishes: the new dot reads bright and
     # the old corners are still there.
-    session.dll.Pomade_SetLevelDisplay(session.model, 1, 0, 0)
+    session.model.SetLevelDisplay(1, 0, 0)
     session.publishAll()
     frac = dotFraction(view, camera, *CENTRE)
     check(frac > 0.03,
@@ -665,7 +680,7 @@ def run(appController):
     frac = dotFraction(view, camera, *RECT[0])
     check(frac > 0.03,
           "and the stroked corner survived the regrow (%.3f)" % frac)
-    session.dll.Pomade_SetLevelDisplay(session.model, 1, 1, 0)
+    session.model.SetLevelDisplay(1, 1, 0)
     session.publishAll()
 
     typeKey(view, "w")
@@ -786,9 +801,7 @@ def run(appController):
     # so the tube for the stroked region is built through the ABI here.
     # Everything around it (the graph, the enqueue, the swap) is the
     # controller's own work.
-    import ctypes
-    check(session.dll.Pomade_BuildTubeFromRegion(
-        session.model, 0, 5, 8, ctypes.c_float(3.0)) == 0,
+    check(succeeds(session.model.BuildTubeFromRegion, 0, 5, 8, 3.0),
         "a tube builds from the stroked region")
     check(session.enqueueCommit(), "a commit enqueues")
     check(pumpUntilCommitted(viewport, session),
@@ -859,27 +872,26 @@ def run(appController):
           "the scalp now carries two closed regions (got %d/%d/%d)"
           % (nodes2, edges2, regions2))
 
-    ids = (ctypes.c_int * 16)()
-    count = ctypes.c_int(0)
-    rc = session.dll.Pomade_ReadL1TubeIds(session.model, ids, 16,
-                                         ctypes.byref(count))
-    roots = [ids[i] for i in range(count.value)] if rc == 0 else []
+    try:
+        roots = [int(i) for i in session.model.ReadL1TubeIds()]
+    except RuntimeError:
+        roots = []
     check(len(roots) == 2 and len(set(roots)) == 2,
           "the release gave each region its own L1 root (%r)" % (roots,))
     check(0 in roots, "the first root is still tube 0 (%r)" % (roots,))
 
     session.publishAll()
-    faces = ctypes.c_int(0)
-    points = ctypes.c_int(0)
-    tubes = ctypes.c_int(0)
-    rc = session.dll.Pomade_GetPublishedLevelInfo(
-        session.model, 1, ctypes.byref(faces), ctypes.byref(points),
-        ctypes.byref(tubes))
-    check(rc == 0 and tubes.value == 2,
+    try:
+        faces, points, tubes = session.model.GetPublishedLevelInfo(1)
+        rc = 0
+    except RuntimeError:
+        faces = points = tubes = 0
+        rc = 1
+    check(rc == 0 and tubes == 2,
           "/__usdGenPomade/tubes/L1 publishes two tubeId values (got %d)"
-          % tubes.value)
+          % tubes)
     info("tubes/L1 after the second region: %d faces / %d points / %d tubes"
-         % (faces.value, points.value, tubes.value))
+         % (faces, points, tubes))
 
     check(session.enqueueCommit(), "the two-root groom enqueues")
     check(pumpUntilCommitted(viewport, session),

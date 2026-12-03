@@ -50,10 +50,6 @@ def checkRaises(exc, fn, what):
         check(False, "%s (no raise)" % what)
 
 
-class _NoDll:
-    """A dll exporting nothing: every P4 entry is missing."""
-
-
 def main():
     try:
         import numpy  # noqa: F401
@@ -304,34 +300,6 @@ def main():
     check(hier.intersectionWarning([4, 2]) ==
           "Roots overlap on 2 tube(s): T2, T4.",
           "flagged tubes list ascending in the warning")
-
-    # -- quoted P4 C ABI (missing until the C++ lands) -------------------
-    check(len(hier.REQUIRED_C_API) >= 10
-          and all(hier.cApiQuote(n).startswith("int Pomade_")
-                  for n, _, _ in hier.REQUIRED_C_API),
-          "every hierarchy entry quotes its C signature")
-    check(set(hier.missingEntries(_NoDll())) ==
-          set(n for n, _, _ in hier.REQUIRED_C_API),
-          "a dll without P4 symbols misses every entry")
-    checkRaises(NotImplementedError,
-                lambda: hier.requireEntry(_NoDll(), "Pomade_SubdivideTube"),
-                "requireEntry names the missing symbol")
-    checkRaises(NotImplementedError,
-                lambda: hier.subdivide(_NoDll(), None, 0, 4),
-                "subdivide fails closed without the C++ (K14)")
-    checkRaises(NotImplementedError,
-                lambda: sculpt.stroke(_NoDll(), None, 0, "grab", [], []),
-                "sculpt strokes fail closed without the C++ (K6/K7)")
-    checkRaises(NotImplementedError,
-                lambda: hier.readSmoothnessScores(_NoDll(), None),
-                "smoothness reads fail closed without the C++ (K13)")
-    checkRaises(NotImplementedError,
-                lambda: hier.checkRootIntersections(_NoDll(), None),
-                "intersection checks fail closed without the C++ (K12)")
-    check(len(sculpt.REQUIRED_C_API) == 1
-          and sculpt.cApiQuote("Pomade_SculptStroke")
-          .startswith("int Pomade_SculptStroke"),
-          "the sculpt stroke quotes its C signature")
 
     # -- sculpt brushes ---------------------------------------------------
     check(sculpt.validateBrush("twist") == "twist"

@@ -1,11 +1,13 @@
 # Copyright (c) 2026 Nick Burkard
 # SPDX-License-Identifier: MIT
 """Read native frame readiness; never wait for a cook or mutate the stage."""
-import ctypes
 import json
 import os
 
-from .exprApi import _loadLibrary
+from .exprApi import _loadModule
+
+# Largest readiness reply the editor accepts (the old sizing protocol's cap).
+_MAX_REPLY_BYTES = 16 * 1024 * 1024
 
 
 def selector(stage, renderer):
@@ -35,16 +37,13 @@ class FrameStatusApi:
         self.lib = self.copy = None
 
     def _bind(self):
-        self.lib, detail = _loadLibrary()
+        self.lib, detail = _loadModule()
         if self.lib is None:
-            raise RuntimeError("usdGenImaging could not be loaded: %s" % detail)
+            raise RuntimeError("usdGenApp could not be loaded: %s" % detail)
         try:
-            self.copy = self.lib.usdGenImaging_copy_playback_status_json
+            self.copy = self.lib.PlaybackStatus.CopyPlaybackStatusJson
         except AttributeError:
-            raise RuntimeError("usdGenImaging does not expose frame readiness; rebuild the plugin.")
-        self.copy.restype = ctypes.c_size_t
-        self.copy.argtypes = [ctypes.c_char_p, ctypes.c_double,
-                              ctypes.c_void_p, ctypes.c_size_t]
+            raise RuntimeError("usdGenApp does not expose frame readiness; rebuild the plugin.")
 
     def status(self, stage, renderer, frame):
         if renderer is None:
@@ -70,23 +69,19 @@ class FrameStatusApi:
         if self.copy is None:
             self._bind()
         request = json.dumps({"renderer": rendererId,
-                              "roots": self._roots}, separators=(",", ":")).encode("utf-8")
-        required = self.copy(request, frame, None, 0)
-        for _ in range(4):
-            if required == 0 or required > 16 * 1024 * 1024:
-                raise RuntimeError("Native frame readiness returned an invalid response size.")
-            buffer = ctypes.create_string_buffer(required)
-            returned = self.copy(request, frame, buffer, required)
-            if returned > required:
-                required = returned
-                continue
-            if returned == 0:
-                raise RuntimeError("Native frame readiness failed.")
-            result = json.loads(buffer.value.decode("utf-8"))
-            if result.get("state") == "ready" and not result.get("signature"):
-                raise RuntimeError("Native readiness has no frame identity.")
-            return result
-        return {"state": "pending", "error": ""}
+                              "roots": self._roots}, separators=(",", ":"))
+        try:
+            text = self.copy(request, frame)
+        except RuntimeError as exc:
+            if "kept growing" in str(exc):
+                return {"state": "pending", "error": ""}
+            raise
+        if not text or len(text) > _MAX_REPLY_BYTES:
+            raise RuntimeError("Native frame readiness returned an invalid response size.")
+        result = json.loads(text)
+        if result.get("state") == "ready" and not result.get("signature"):
+            raise RuntimeError("Native readiness has no frame identity.")
+        return result
 
     def _changed(self, notice, sender):
         self._revision += 1

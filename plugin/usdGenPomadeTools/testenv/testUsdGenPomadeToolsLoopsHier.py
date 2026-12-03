@@ -49,28 +49,12 @@ def near(a, b, eps=1e-4):
 # Fakes: the V2 recording DLL plus what V5 adds
 # ---------------------------------------------------------------------------
 
-def _deref(ref):
-    return getattr(ref, "_obj", ref)
-
-
-class Entry:
-    """A recording entry point that takes ctypes' argtypes/restype.
-
-    pomadeLibStage.bindV5 writes those onto the handle it is given, exactly
-    as it does for the real DLL, and a bound method cannot carry them.
-    """
-
-    def __init__(self, fn):
-        self._fn = fn
-        self.argtypes = None
-        self.restype = None
-
-    def __call__(self, *args, **kwargs):
-        return self._fn(*args, **kwargs)
+def _refused(what):
+    return RuntimeError("%s refused by the test" % what)
 
 
 def makeFakes(base):
-    """(FakeDll, FakeSession) subclasses for the V5 entry points."""
+    """(FakeDll, FakeSession) subclasses for the V5 model methods."""
 
     class Dll(base.FakeDll):
         def __init__(self):
@@ -84,86 +68,63 @@ def makeFakes(base):
             self.levels = {}           # tube id -> hierarchy level
             self.activeCutEnabled = False
             self.expanded = set()
-            for name in ("Pomade_SculptStrokeShaped",
-                         "Pomade_SubdivideTubeEdge", "Pomade_SetLevelDrawMode",
-                         "Pomade_GetLevelDrawMode", "Pomade_GetTubeChildren",
-                         "Pomade_GetTubeCount", "Pomade_GetTubeLevel",
-                         "Pomade_GetTubeParent", "Pomade_ReadTubeIds",
-                         "Pomade_SetActiveCutEnabled",
-                         "Pomade_GetActiveCutEnabled", "Pomade_SetTubeExpanded",
-                         "Pomade_GetTubeExpanded", "Pomade_IsTubeVisible"):
-                method = name[len("Pomade_"):]
-                setattr(self, name, Entry(getattr(
-                    self, "_" + method[0].lower() + method[1:])))
 
         # -- reads the V5 code asks for --------------------------------
-        def Pomade_GetPreviewFraction(self, _ctx):
+        def GetPreviewFraction(self):
             self._record("Pomade_GetPreviewFraction")
             return self.previewFraction
 
-        def Pomade_SetPreviewFraction(self, _ctx, fraction):
+        def SetPreviewFraction(self, fraction):
             value = getattr(fraction, "value", fraction)
             self._record("Pomade_SetPreviewFraction", (float(value),))
             self.previewFraction = float(value)
-            return 0
 
-        def Pomade_GetDisplaySegments(self, _ctx):
+        def GetDisplaySegments(self):
             self._record("Pomade_GetDisplaySegments")
             return self.displaySegments
 
-        def Pomade_SetDisplaySegments(self, _ctx, segments):
+        def SetDisplaySegments(self, segments):
             self._record("Pomade_SetDisplaySegments", (int(segments),))
             self.displaySegments = int(segments)
-            return 0
 
-        def _getTubeCount(self, _ctx):
+        def GetTubeCount(self):
             self._record("Pomade_GetTubeCount")
             return max(len(self.children) + 1, 1)
 
-        def _getTubeChildren(self, _ctx, tubeId, out, cap, count):
+        def GetTubeChildren(self, tubeId):
             kids = self.children.get(int(tubeId), [])
             self._record("Pomade_GetTubeChildren", (int(tubeId),))
-            for i, value in enumerate(kids[:cap]):
-                out[i] = value
-            _deref(count).value = min(len(kids), cap)
-            return 0
+            return list(kids)
 
-        def _getTubeLevel(self, _ctx, tubeId):
+        def GetTubeLevel(self, tubeId):
             tubeId = int(tubeId)
             self._record("Pomade_GetTubeLevel", (tubeId,))
             return self.levels.get(tubeId, 1)
 
-        def _getTubeParent(self, _ctx, tubeId, parent, childIndex):
+        def GetTubeParent(self, tubeId):
             tubeId = int(tubeId)
             self._record("Pomade_GetTubeParent", (tubeId,))
             value = self.parents.get(tubeId)
-            _deref(parent).value = -1 if value is None else int(value)
-            _deref(childIndex).value = -1 if value is None else 0
-            return 0
+            return (-1 if value is None else int(value),
+                    -1 if value is None else 0)
 
-        def _readTubeIds(self, _ctx, out, cap, count):
-            ids = sorted(self.levels)
+        def ReadTubeIds(self):
             self._record("Pomade_ReadTubeIds")
-            _deref(count).value = len(ids)
-            if out is not None:
-                for i, value in enumerate(ids[:cap]):
-                    out[i] = value
-            return 0
+            return sorted(self.levels)
 
-        def _setActiveCutEnabled(self, _ctx, enabled):
+        def SetActiveCutEnabled(self, enabled):
             self.activeCutEnabled = bool(int(enabled))
             self._record("Pomade_SetActiveCutEnabled",
                          (1 if self.activeCutEnabled else 0,))
-            return 0
 
-        def _getActiveCutEnabled(self, _ctx):
+        def GetActiveCutEnabled(self):
             self._record("Pomade_GetActiveCutEnabled")
             return 1 if self.activeCutEnabled else 0
 
-        def _setTubeExpanded(self, _ctx, tubeId, expanded):
+        def SetTubeExpanded(self, tubeId, expanded):
             tubeId = int(tubeId)
             if tubeId not in self.children or not self.children[tubeId]:
-                return 1
+                raise _refused("SetTubeExpanded")
             if int(expanded):
                 self.expanded.add(tubeId)
             else:
@@ -177,13 +138,12 @@ def makeFakes(base):
                             break
                         current = self.parents.get(current)
             self._record("Pomade_SetTubeExpanded", (tubeId, int(expanded)))
-            return 0
 
-        def _getTubeExpanded(self, _ctx, tubeId):
+        def GetTubeExpanded(self, tubeId):
             self._record("Pomade_GetTubeExpanded", (int(tubeId),))
             return 1 if int(tubeId) in self.expanded else 0
 
-        def _isTubeVisible(self, _ctx, tubeId):
+        def IsTubeVisible(self, tubeId):
             tubeId = int(tubeId)
             self._record("Pomade_IsTubeVisible", (tubeId,))
             if not self.activeCutEnabled:
@@ -197,53 +157,88 @@ def makeFakes(base):
                 parent = self.parents.get(parent)
             return 1
 
-        def _getLevelDrawMode(self, _ctx, level, visible, xray,
-                              centers):
+        def GetLevelDrawMode(self, level):
             self._record("Pomade_GetLevelDrawMode", (int(level),))
-            mode = self.levelModes.get(int(level), (1, 0, 0))
-            _deref(visible).value = mode[0]
-            _deref(xray).value = mode[1]
-            _deref(centers).value = mode[2]
-            return 0
+            return tuple(self.levelModes.get(int(level), (1, 0, 0)))
 
-        def _setLevelDrawMode(self, _ctx, level, visible, xray,
-                              centers):
+        def SetLevelDrawMode(self, level, visible, xray, centers):
             self._record("Pomade_SetLevelDrawMode",
                          (int(level), int(visible), int(xray),
                           int(centers)))
             self.levelModes[int(level)] = (int(visible), int(xray),
                                            int(centers))
-            return 0
 
-        def _subdivideTubeEdge(self, _ctx, tubeId, worldA, worldB, seed,
-                               out, cap, count):
+        def SubdivideTubeEdge(self, tubeId, worldA, worldB, seed):
             self._record("Pomade_SubdivideTubeEdge",
                          (int(tubeId),
                           (worldA[0], worldA[1], worldA[2]),
                           (worldB[0], worldB[1], worldB[2]), int(seed)))
-            for i, value in enumerate(self.childIds[:cap]):
-                out[i] = value
-            _deref(count).value = min(len(self.childIds), cap)
-            return 0
+            return list(self.childIds)
 
-        def _sculptStrokeShaped(self, _ctx, tubeId, brush, _viewProj,
-                                w, h, x, y, radiusPx, delta, amount,
-                                tCenter, tRadius, preserveLength,
-                                mirrorX, touched):
+        def GroupTubes(self, tubeIds, transient):
+            ids = [int(v) for v in tubeIds]
+            self._record("Pomade_GroupTubes",
+                         ("model", ids, len(ids), int(transient)))
+            return -1
+
+        def SubdivideTube(self, tubeId, count, splitMode, seed):
+            self._record("Pomade_SubdivideTube",
+                         ("model", int(tubeId), int(count), splitMode,
+                          int(seed)))
+            return []
+
+        def MergeSelected(self, tubeIds):
+            self._record("Pomade_MergeSelected",
+                         ("model", [int(v) for v in tubeIds]))
+            return -1
+
+        def ReadTubeDeltas(self, tubeId):
+            self._record("Pomade_ReadTubeDeltas", ("model", int(tubeId)))
+            return []
+
+        def ReadSmoothnessScores(self):
+            self._record("Pomade_ReadSmoothnessScores", ("model",))
+            return []
+
+        def ReadIntersectedTubes(self):
+            self._record("Pomade_ReadIntersectedTubes", ("model",))
+            return []
+
+        def GetTubeCenterCV(self, tubeId, cv):
+            self._record("Pomade_GetTubeCenterCV",
+                         ("model", int(tubeId), int(cv)))
+            return (0.0, 0.0, 0.0)
+
+        def GetTubeCenterHandle(self, tubeId, cv):
+            self._record("Pomade_GetTubeCenterHandle",
+                         ("model", int(tubeId), int(cv)))
+            return (0.0, 0.0, 0.0)
+
+        # Everything else records like the C entry did: the model first.
+        def __getattr__(self, name):
+            if name.startswith("_") or not name[:1].isupper():
+                raise AttributeError(name)
+
+            def entry(*args):
+                self._record("Pomade_" + name, ("model",) + args)
+                return 0
+            return entry
+
+        def SculptStrokeShaped(self, tubeId, brush, _viewProj, w, h, x, y,
+                               radiusPx, delta, amount, tCenter, tRadius,
+                               preserveLength, mirrorX):
             self._record("Pomade_SculptStrokeShaped", {
-                "tube": int(tubeId), "brush": brush.decode("ascii"),
+                "tube": int(tubeId), "brush": str(brush),
                 "w": int(w), "h": int(h),
-                "x": float(getattr(x, "value", x)),
-                "y": float(getattr(y, "value", y)),
-                "radiusPx": float(getattr(radiusPx, "value", radiusPx)),
+                "x": float(x), "y": float(y),
+                "radiusPx": float(radiusPx),
                 "delta": (delta[0], delta[1], delta[2]),
-                "amount": float(getattr(amount, "value", amount)),
-                "tCenter": float(getattr(tCenter, "value", tCenter)),
-                "tRadius": float(getattr(tRadius, "value", tRadius)),
+                "amount": float(amount),
+                "tCenter": float(tCenter),
+                "tRadius": float(tRadius),
                 "preserveLength": int(preserveLength),
                 "mirrorX": int(mirrorX)})
-            _deref(touched).value = 3
-            return 0
+            return 3
 
     class Session(base.FakeSession):
         def __init__(self, dll):
@@ -406,7 +401,7 @@ def testHierarchyActions(mods):
           "the bracket is sealed before the commit is enqueued")
 
     args = dll.argsOf("Pomade_SubdivideTube")
-    check(args and args[0][2] == 4 and args[0][3] == b"kmeans",
+    check(args and args[0][2] == 4 and args[0][3] == "kmeans",
           "the panel's count and split mode reach the ABI (%r)" % (args[0],))
 
     dll.reset()
@@ -555,10 +550,11 @@ def testHierarchyHonestFailures(mods):
     session.selection = {pomadeLib.POMADE_PICK_TUBE_VERT: [0, 3]}
     dll.children = {0: [1, 2], 3: [4, 5]}
 
-    def mergeChildren(_ctx, tubeId):
+    def mergeChildren(tubeId):
         dll._record("Pomade_MergeChildren", (int(tubeId),))
-        return 7 if int(tubeId) == 3 else 0
-    dll.Pomade_MergeChildren = Entry(mergeChildren)
+        if int(tubeId) == 3:
+            raise _refused("MergeChildren")
+    dll.MergeChildren = mergeChildren
     session.events = []
     check(not loop.mergeChildrenOfSelection(),
           "Merge children with one failed tube reports failure")
@@ -572,8 +568,8 @@ def testHierarchyHonestFailures(mods):
     # Every subdivide failing rolls the bracket back: no empty undo step.
     def failSubdivide(*_args):
         dll._record("Pomade_SubdivideTube")
-        return 5
-    dll.Pomade_SubdivideTube = Entry(failSubdivide)
+        raise _refused("SubdivideTube")
+    dll.SubdivideTube = failSubdivide
     state.splitMode = "kmeans"
     session.events = []
     session.selection = {pomadeLib.POMADE_PICK_TUBE_VERT: [0, 3]}
@@ -649,14 +645,13 @@ def testHierarchyResubdivide(mods):
     session.selection = {pomadeLib.POMADE_PICK_TUBE_VERT: [0, 3]}
     dll.children = {0: [1, 2], 3: [4, 5]}
 
-    def splitRefusesT3(_ctx, tubeId, count, mode, seed, out, cap, got):
+    def splitRefusesT3(tubeId, count, mode, seed):
         dll._record("Pomade_SubdivideTube", (int(tubeId),))
         if int(tubeId) == 3:
-            return 5
-        _deref(got).value = 0
-        return 0
-    realSplit = dll.__dict__.get("Pomade_SubdivideTube")
-    dll.Pomade_SubdivideTube = Entry(splitRefusesT3)
+            raise _refused("SubdivideTube")
+        return []
+    realSplit = dll.__dict__.get("SubdivideTube")
+    dll.SubdivideTube = splitRefusesT3
     try:
         dll.reset()
         check(not loop.resubdivide() and loop.resubdivideArmed,
@@ -677,9 +672,9 @@ def testHierarchyResubdivide(mods):
               % (final,))
     finally:
         if realSplit is None:
-            del dll.Pomade_SubdivideTube
+            del dll.SubdivideTube
         else:
-            dll.Pomade_SubdivideTube = realSplit
+            dll.SubdivideTube = realSplit
 
 
 def testHierarchyLevels(mods):
@@ -891,9 +886,9 @@ def testHierarchyActiveCut(mods):
           pomadeLib.POMADE_PICK_CENTER_CV not in session.selection and
           session.hovers[-1:] == [(0, -1)],
           "activation drops hidden component owners and hover")
-    check(dll._isTubeVisible(session.model, 0) == 1 and
-          dll._isTubeVisible(session.model, 1) == 0 and
-          dll._isTubeVisible(session.model, 10) == 1,
+    check(dll.IsTubeVisible(0) == 1 and
+          dll.IsTubeVisible(1) == 0 and
+          dll.IsTubeVisible(10) == 1,
           "an empty cut starts at every root frontier")
 
     session.selection = {pomadeLib.POMADE_PICK_TUBE_VERT: [0, 10]}
@@ -901,10 +896,10 @@ def testHierarchyActiveCut(mods):
     check(dll.expanded == {0, 10} and
           session.selection[pomadeLib.POMADE_PICK_TUBE_VERT] == [1, 2, 11, 12],
           "Enter selects direct children without hiding the other branch")
-    check(dll._isTubeVisible(session.model, 0) == 0 and
-          dll._isTubeVisible(session.model, 1) == 1 and
-          dll._isTubeVisible(session.model, 10) == 0 and
-          dll._isTubeVisible(session.model, 11) == 1,
+    check(dll.IsTubeVisible(0) == 0 and
+          dll.IsTubeVisible(1) == 1 and
+          dll.IsTubeVisible(10) == 0 and
+          dll.IsTubeVisible(11) == 1,
           "each expanded parent is replaced only by its own children")
     session.selection = {pomadeLib.POMADE_PICK_CENTER_CV: [1]}
     check(loop.activate() and
@@ -927,17 +922,17 @@ def testHierarchyActiveCut(mods):
     check(dll.expanded == {10} and
           session.selection[pomadeLib.POMADE_PICK_TUBE_VERT] == [0] and
           pomadeLib.POMADE_PICK_CENTER_CV not in session.selection and
-          dll._isTubeVisible(session.model, 0) == 1 and
-          dll._isTubeVisible(session.model, 1) == 0 and
-          dll._isTubeVisible(session.model, 10) == 0 and
-          dll._isTubeVisible(session.model, 11) == 1,
+          dll.IsTubeVisible(0) == 1 and
+          dll.IsTubeVisible(1) == 0 and
+          dll.IsTubeVisible(10) == 0 and
+          dll.IsTubeVisible(11) == 1,
           "Exit collapses only the shallowest requested branch")
 
     session.selection = {pomadeLib.POMADE_PICK_TUBE_VERT: [11]}
     check(loop.exitLevel() and dll.expanded == set() and
           session.selection[pomadeLib.POMADE_PICK_TUBE_VERT] == [10] and
-          dll._isTubeVisible(session.model, 10) == 1 and
-          dll._isTubeVisible(session.model, 11) == 0,
+          dll.IsTubeVisible(10) == 1 and
+          dll.IsTubeVisible(11) == 0,
           "a separate Exit restores B without reviving A descendants")
     check(loop.focusTube(0) and
           session.selection[pomadeLib.POMADE_PICK_TUBE_VERT] == [0],

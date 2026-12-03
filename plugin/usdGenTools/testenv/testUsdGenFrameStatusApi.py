@@ -1,7 +1,6 @@
 # Copyright (c) 2026 Nick Burkard
 # SPDX-License-Identifier: MIT
 """Check exact viewer-root selection and bounded native snapshot copying."""
-import ctypes
 import importlib.util
 import json
 import os
@@ -57,30 +56,32 @@ class FrameStatusApiTests(unittest.TestCase):
         renderer.GetCurrentRendererId.return_value = "HdStormRendererPlugin"
         return native, renderer
 
-    def test_resize_race_retries_and_returns_one_complete_json_snapshot(self):
-        payload = json.dumps({"state": "ready", "signature": "generation2"}).encode() + b"\0"
-        sizes = [8, len(payload), len(payload)]
-        def copy(selector, frame, buffer, capacity):
-            result = sizes.pop(0)
-            if buffer is not None and result <= capacity:
-                ctypes.memmove(buffer, payload, len(payload))
+    def test_returns_one_complete_json_snapshot(self):
+        # The size-then-read retry lives in the binding (ExprTools-style
+        # protocol in C++); the Python side gets whole JSON text.
+        payload = json.dumps({"state": "ready", "signature": "generation2"})
+        def copy(selector, frame):
             self.assertEqual(json.loads(selector)["roots"], ["/G"])
             self.assertEqual(frame, 2)
-            return result
+            return payload
         native, renderer = self.bound(copy)
         self.assertEqual(native.status("stage", renderer, 2)["signature"], "generation2")
 
     def test_invalid_size_fails_closed(self):
-        for size in (0, 32 * 1024 * 1024):
-            native, renderer = self.bound(Mock(return_value=size))
+        for reply in ("", "x" * (17 * 1024 * 1024)):
+            native, renderer = self.bound(Mock(return_value=reply))
             with self.assertRaises(RuntimeError):
                 native.status("stage", renderer, 2)
+        native, renderer = self.bound(Mock(side_effect=RuntimeError("failed")))
+        with self.assertRaises(RuntimeError):
+            native.status("stage", renderer, 2)
 
     def test_continuous_resize_is_pending_instead_of_busy_wait(self):
-        copy = Mock(side_effect=[1, 2, 3, 4, 5])
+        copy = Mock(side_effect=RuntimeError(
+            "PlaybackStatus.CopyPlaybackStatusJson kept growing"))
         native, renderer = self.bound(copy)
         self.assertEqual(native.status("stage", renderer, 2)["state"], "pending")
-        self.assertEqual(copy.call_count, 5)
+        self.assertEqual(copy.call_count, 1)
 
     def test_missing_render_engine_is_pending(self):
         native, renderer = self.bound(Mock())
@@ -108,7 +109,7 @@ class FrameStatusApiTests(unittest.TestCase):
     def test_missing_native_with_groom_roots_fails_closed(self):
         native, renderer = self.bound(None)
         with patch.dict(os.environ, {"USDGEN_ENABLE": "1"}), \
-                patch.object(api, "_loadLibrary", return_value=(None, "missing library")):
+                patch.object(api, "_loadModule", return_value=(None, "missing library")):
             with self.assertRaisesRegex(RuntimeError, "could not be loaded"):
                 native.status("stage", renderer, 2)
 

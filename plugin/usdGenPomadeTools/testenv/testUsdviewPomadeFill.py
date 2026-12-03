@@ -25,7 +25,6 @@
 #     'length ramp r=..: ..', the committed tube carries the profile, and
 #     one Ctrl+Z puts the old ramp and tip lengths back;
 #   * a no-travel ramp click leaves no undo step.
-import ctypes
 import math
 import os
 import sys
@@ -47,40 +46,30 @@ def testenvDir():
 
 def fillParams(session):
     """(density, profile pairs) the model holds for tube 0."""
-    density = ctypes.c_float(0.0)
-    cvCount = ctypes.c_int(0)
-    seed = ctypes.c_int(0)
-    edgeBias = ctypes.c_float(0.0)
-    profile = (ctypes.c_float * 128)()
-    got = ctypes.c_int(0)
-    if session.dll.Pomade_GetFillParams(
-            session.model, ctypes.byref(density), ctypes.byref(cvCount),
-            ctypes.byref(seed), ctypes.byref(edgeBias), profile, 128,
-            ctypes.byref(got)) != 0:
+    try:
+        density, _cvCount, _seed, _edgeBias, profile = \
+            session.model.GetFillParams()
+    except RuntimeError:
         return None, None
-    return (float(density.value),
-            [float(profile[i]) for i in range(got.value)])
+    return (float(density), [float(v) for v in profile])
 
 
 def guideLengths(session):
     """Arc length of every guide in the live preview, in order."""
-    guides = ctypes.c_int(0)
-    cvs = ctypes.c_int(0)
-    if session.dll.Pomade_GetGuideCounts(session.model, ctypes.byref(guides),
-                                        ctypes.byref(cvs)) != 0:
+    try:
+        guides, cvs = session.model.GetGuideCounts()
+    except RuntimeError:
         return []
-    if guides.value <= 0 or cvs.value <= 0:
+    if guides <= 0 or cvs <= 0:
         return []
-    xyz = (ctypes.c_float * (3 * guides.value * cvs.value))()
-    counts = (ctypes.c_int * guides.value)()
-    got = ctypes.c_int(0)
-    if session.dll.Pomade_ReadGuidePreview(
-            session.model, xyz, len(xyz), counts, len(counts),
-            ctypes.byref(got)) != 0:
+    try:
+        points, counts = session.model.ReadGuidePreview()
+    except RuntimeError:
         return []
+    xyz = [float(v) for v in points.reshape(-1)]
     out = []
     offset = 0
-    for g in range(got.value):
+    for g in range(len(counts)):
         n = int(counts[g])
         total = 0.0
         for i in range(1, n):
@@ -99,18 +88,14 @@ def mean(values):
 
 def rootRadius(session, guide):
     """|(ru, rv)| of one guide's root from the root census, or None."""
-    count = ctypes.c_int(0)
-    if session.dll.Pomade_ReadGuideRoots(session.model, None, None, None, 0,
-                                        ctypes.byref(count)) != 0:
+    try:
+        _faces, _xyz, ru = session.model.ReadGuideRoots()
+    except RuntimeError:
         return None
-    n = int(count.value)
+    n = len(ru)
     if not 0 <= guide < n:
         return None
-    ru = (ctypes.c_float * (2 * n))()
-    if session.dll.Pomade_ReadGuideRoots(session.model, None, None, ru, n,
-                                        ctypes.byref(count)) != 0:
-        return None
-    return min(1.0, math.hypot(ru[2 * guide], ru[2 * guide + 1]))
+    return min(1.0, math.hypot(float(ru[guide][0]), float(ru[guide][1])))
 
 
 def knotValue(profile, position):
@@ -254,8 +239,7 @@ def run(appController):
     typeKey(view, "v")
     check(state.fillSubMode == "preview" and loop.subMode() == "preview",
           "V selects the Length ramp sub-mode (%r)" % state.fillSubMode)
-    storedFraction = float(session.dll.Pomade_GetPreviewFraction(
-        session.model))
+    storedFraction = float(session.model.GetPreviewFraction())
     fullLengths = guideLengths(session)
     # Every guide at half length first: the kernels clamp a length
     # fraction to [0, 1], so on the default full-length ramp a drag up has
@@ -296,7 +280,7 @@ def run(appController):
     check(groom.undoDepth() == depth and clickProfile == baseProfile,
           "a ramp click without travel leaves no undo step and no ramp "
           "(%d -> %d, %r)" % (depth, groom.undoDepth(), clickProfile))
-    check(abs(float(session.dll.Pomade_GetPreviewFraction(session.model)) -
+    check(abs(float(session.model.GetPreviewFraction()) -
               storedFraction) < 1e-6,
           "and puts the preview fraction back")
 
@@ -327,8 +311,7 @@ def run(appController):
           % (where, r, want))
     if r is None:
         r = want
-    duringFraction = float(session.dll.Pomade_GetPreviewFraction(
-        session.model))
+    duringFraction = float(session.model.GetPreviewFraction())
     # 40% of RAMP_PIXELS: half length + 0.4 = 0.9, short of the 1.0 cap so
     # the proportionality is observable.
     travel = 0.4 * pomadeLoopsFill.RAMP_PIXELS
@@ -372,10 +355,10 @@ def run(appController):
     check(pomadeT3.guideCount(session) == fullGuides,
           "the release refilled at FULL density (%d guides, want %d)"
           % (pomadeT3.guideCount(session), fullGuides))
-    check(abs(float(session.dll.Pomade_GetPreviewFraction(session.model)) -
+    check(abs(float(session.model.GetPreviewFraction()) -
               storedFraction) < 1e-6,
           "and put the stored preview fraction back (%.3f)"
-          % float(session.dll.Pomade_GetPreviewFraction(session.model)))
+          % float(session.model.GetPreviewFraction()))
     check(groom.undoDepth() == depth + 1,
           "the drag is exactly one undo step (%d -> %d, %r)"
           % (depth, groom.undoDepth(), session.undoLabel(0)))

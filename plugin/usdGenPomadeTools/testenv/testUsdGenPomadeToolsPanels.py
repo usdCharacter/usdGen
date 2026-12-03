@@ -13,7 +13,6 @@
 # helper modules with a package/file-path fallback; this loader satisfies
 # the fallback by registering each sibling under its bare name before the
 # two files under test are loaded.
-import ctypes
 import importlib.util
 import os
 import sys
@@ -59,15 +58,9 @@ def checkRaises(exc, fn, what):
 
 
 class FakeDll(object):
-    """Records every Pomade_* call and answers the same shapes the real
-    ctypes-bound pomadeApi.h entries do, including out-params through
-    ctypes.byref() (its CPython `_obj` back-pointer) and ctypes arrays.
-
-    Every entry point is a plain closure assigned onto the instance (never
-    a class method), so pomadeHierarchy.py's `entry.argtypes = [...]`
-    pattern -- which the hierarchy actions route through -- can set
-    attributes on it exactly as it would on a real ctypes function.
-    """
+    """Records every model call (under its former C entry name, with the
+    session's ctx first) and answers the shapes the usdGenApp PomadeApi
+    binding does. `bind(ctx)` is the model object a session hands out."""
 
     def __init__(self):
         self.calls = []
@@ -97,7 +90,6 @@ class FakeDll(object):
         def setSnapRadius(ctx, value):
             log("Pomade_SetSnapRadius", ctx, value)
             self.snapRadius = value
-            return 0
 
         def getMirrorX(ctx):
             log("Pomade_GetMirrorX", ctx)
@@ -106,19 +98,15 @@ class FakeDll(object):
         def setMirrorX(ctx, value):
             log("Pomade_SetMirrorX", ctx, value)
             self.mirrorX = value
-            return 0
 
-        def getSoftSelection(ctx, centerPtr, radiusPtr):
+        def getSoftSelection(ctx):
             log("Pomade_GetSoftSelection", ctx)
-            centerPtr._obj.value = self.softCenter
-            radiusPtr._obj.value = self.softRadius
-            return 0
+            return (self.softCenter, self.softRadius)
 
         def setSoftSelection(ctx, center, radius):
             log("Pomade_SetSoftSelection", ctx, center, radius)
             self.softCenter = center
             self.softRadius = radius
-            return 0
 
         def getDisplaySegments(ctx):
             log("Pomade_GetDisplaySegments", ctx)
@@ -127,34 +115,24 @@ class FakeDll(object):
         def setDisplaySegments(ctx, value):
             log("Pomade_SetDisplaySegments", ctx, value)
             self.displaySegments = value
-            return 0
 
-        def getFillParams(ctx, densityPtr, cvCountPtr, seedPtr, edgeBiasPtr,
-                          profileArr, maxFloats, gotPtr):
+        def getFillParams(ctx):
             log("Pomade_GetFillParams", ctx)
-            densityPtr._obj.value = self.fill["density"]
-            cvCountPtr._obj.value = self.fill["cvCount"]
-            seedPtr._obj.value = self.fill["seed"]
-            edgeBiasPtr._obj.value = self.fill["edgeBias"]
-            profile = self.fill["profile"]
-            n = min(len(profile), maxFloats)
-            for i in range(n):
-                profileArr[i] = profile[i]
-            gotPtr._obj.value = n
-            return 0
+            return (self.fill["density"], self.fill["cvCount"],
+                    self.fill["seed"], self.fill["edgeBias"],
+                    list(self.fill["profile"]))
 
         def setFillParams(ctx, density, cvCount, seed, edgeBias,
-                          profileArr, pairFloats):
+                          profile=None):
+            pairs = [profile[i] for i in range(len(profile))] \
+                if profile is not None else []
             log("Pomade_SetFillParams", ctx, density, cvCount, seed,
-                edgeBias, pairFloats)
+                edgeBias, len(pairs))
             self.fill["density"] = density
             self.fill["cvCount"] = cvCount
             self.fill["seed"] = seed
             self.fill["edgeBias"] = edgeBias
-            self.fill["profile"] = (
-                [profileArr[i] for i in range(pairFloats)]
-                if profileArr else [])
-            return 0
+            self.fill["profile"] = pairs
 
         def getPreviewFraction(ctx):
             log("Pomade_GetPreviewFraction", ctx)
@@ -163,7 +141,6 @@ class FakeDll(object):
         def setPreviewFraction(ctx, value):
             log("Pomade_SetPreviewFraction", ctx, value)
             self.previewFraction = value
-            return 0
 
         def getFreezeRoots(ctx):
             log("Pomade_GetFreezeRoots", ctx)
@@ -172,155 +149,83 @@ class FakeDll(object):
         def setFreezeRoots(ctx, value):
             log("Pomade_SetFreezeRoots", ctx, value)
             self.freezeRoots = value
-            return 0
 
-        def getLevelDisplay(ctx, level, visiblePtr, xrayPtr):
+        def getLevelDisplay(ctx, level):
             log("Pomade_GetLevelDisplay", ctx, level)
-            visible, xray = self.levelDisplay.get(level, (1, 0))
-            visiblePtr._obj.value = visible
-            xrayPtr._obj.value = xray
-            return 0
+            return tuple(self.levelDisplay.get(level, (1, 0)))
 
         def setLevelDisplay(ctx, level, visible, xray):
             log("Pomade_SetLevelDisplay", ctx, level, visible, xray)
             self.levelDisplay[level] = (visible, xray)
-            return 0
 
-        def readSelection(ctx, kind, outIds, outSub, outSubSub, cap,
-                          gotPtr):
+        def readSelection(ctx, kind):
             log("Pomade_ReadSelection", ctx, kind)
-            ids = self.selection[:cap]
-            for i, v in enumerate(ids):
-                outIds[i] = v
-            gotPtr._obj.value = len(ids)
-            return 0
+            ids = list(self.selection)
+            return (ids, [0] * len(ids), [0] * len(ids))
 
-        def selectSet(ctx, kind, idsArr, subIds, subSubIds, n):
-            log("Pomade_SelectSet", ctx, kind, [idsArr[i] for i in range(n)])
-            return 0
+        def selectSet(ctx, kind, idsArr, subIds=None, subSubIds=None):
+            log("Pomade_SelectSet", ctx, kind,
+                [idsArr[i] for i in range(len(idsArr))])
 
-        def getRegionStats(ctx, regionsPtr, uncoveredPtr, intersectedPtr):
+        def getRegionStats(ctx):
             log("Pomade_GetRegionStats", ctx)
-            regions, uncovered, intersected = self.regionStats
-            regionsPtr._obj.value = regions
-            uncoveredPtr._obj.value = uncovered
-            intersectedPtr._obj.value = intersected
-            return 0
+            return tuple(self.regionStats)
 
-        def readIntersectedTubes(ctx, out, cap, gotPtr):
+        def readIntersectedTubes(ctx):
             log("Pomade_ReadIntersectedTubes", ctx)
-            ids = self.intersectedTubes[:cap]
-            for i, v in enumerate(ids):
-                out[i] = v
-            gotPtr._obj.value = len(ids)
-            return 0
+            return list(self.intersectedTubes)
 
-        def readSmoothnessScores(ctx, out, cap, gotPtr):
+        def readSmoothnessScores(ctx):
             log("Pomade_ReadSmoothnessScores", ctx)
-            scores = self.smoothnessScores[:cap]
-            for i, v in enumerate(scores):
-                out[i] = v
-            gotPtr._obj.value = len(scores)
-            return 0
+            return list(self.smoothnessScores)
 
         def getDeviceFallbackReason(ctx):
             log("Pomade_GetDeviceFallbackReason", ctx)
-            return self.fallbackReason
+            reason = self.fallbackReason
+            return reason.decode("utf-8") if isinstance(reason, bytes) \
+                else reason
 
-        def graphWeldAll(ctx, radius, weldsPtr):
+        def graphWeldAll(ctx, radius):
             log("Pomade_GraphWeldAll", ctx, radius)
-            weldsPtr._obj.value = 0
             return 0
 
         def matchSurface(ctx):
             log("Pomade_MatchSurface", ctx)
-            return 0
 
         def relaxCenter(ctx, strength, iterations):
             log("Pomade_RelaxCenter", ctx, strength, iterations)
-            return 0
 
         def snapRootToScalp(ctx):
             log("Pomade_SnapRootToScalp", ctx)
-            return 0
 
         def refillGuides(ctx, fraction):
             log("Pomade_RefillGuides", ctx, fraction)
-            return 0
 
-        def subdivideTube(ctx, tubeId, count, splitMode, seed, out, outCap,
-                          gotPtr):
-            if isinstance(splitMode, bytes):
-                splitMode = splitMode.decode("ascii")
+        def subdivideTube(ctx, tubeId, count, splitMode, seed):
             log("Pomade_SubdivideTube", ctx, tubeId, count, splitMode, seed)
-            ids = [tubeId * 10 + i for i in range(min(count, outCap))]
-            for i, v in enumerate(ids):
-                out[i] = v
-            gotPtr._obj.value = len(ids)
-            return 0
+            return [tubeId * 10 + i for i in range(count)]
 
         def mergeChildren(ctx, tubeId):
             log("Pomade_MergeChildren", ctx, tubeId)
-            return 0
 
-        def mergeSelected(ctx, idsArr, n, keptPtr):
-            ids = [idsArr[i] for i in range(n)]
+        def mergeSelected(ctx, idsArr):
+            ids = [idsArr[i] for i in range(len(idsArr))]
             log("Pomade_MergeSelected", ctx, ids)
-            keptPtr._obj.value = ids[0] if ids else -1
-            return 0
+            return ids[0] if ids else -1
 
         def setLockParents(ctx, tubeId, on):
             log("Pomade_SetLockParents", ctx, tubeId, on)
-            return 0
 
         def setLockChildren(ctx, tubeId, on):
             log("Pomade_SetLockChildren", ctx, tubeId, on)
-            return 0
 
-        def groupTubes(ctx, idsArr, n, transient, parentPtr):
-            ids = [idsArr[i] for i in range(n)]
+        def groupTubes(ctx, idsArr, transient):
+            ids = [idsArr[i] for i in range(len(idsArr))]
             log("Pomade_GroupTubes", ctx, ids, transient)
-            parentPtr._obj.value = -99
-            return 0
+            return -99
 
         def makePersistent(ctx, tubeId):
             log("Pomade_MakePersistent", ctx, tubeId)
-            return 0
-
-        self.Pomade_GetSnapRadius = getSnapRadius
-        self.Pomade_SetSnapRadius = setSnapRadius
-        self.Pomade_GetMirrorX = getMirrorX
-        self.Pomade_SetMirrorX = setMirrorX
-        self.Pomade_GetSoftSelection = getSoftSelection
-        self.Pomade_SetSoftSelection = setSoftSelection
-        self.Pomade_GetDisplaySegments = getDisplaySegments
-        self.Pomade_SetDisplaySegments = setDisplaySegments
-        self.Pomade_GetFillParams = getFillParams
-        self.Pomade_SetFillParams = setFillParams
-        self.Pomade_GetPreviewFraction = getPreviewFraction
-        self.Pomade_SetPreviewFraction = setPreviewFraction
-        self.Pomade_GetFreezeRoots = getFreezeRoots
-        self.Pomade_SetFreezeRoots = setFreezeRoots
-        self.Pomade_GetLevelDisplay = getLevelDisplay
-        self.Pomade_SetLevelDisplay = setLevelDisplay
-        self.Pomade_ReadSelection = readSelection
-        self.Pomade_SelectSet = selectSet
-        self.Pomade_GetRegionStats = getRegionStats
-        self.Pomade_ReadIntersectedTubes = readIntersectedTubes
-        self.Pomade_ReadSmoothnessScores = readSmoothnessScores
-        self.Pomade_GetDeviceFallbackReason = getDeviceFallbackReason
-        self.Pomade_GraphWeldAll = graphWeldAll
-        self.Pomade_MatchSurface = matchSurface
-        self.Pomade_RelaxCenter = relaxCenter
-        self.Pomade_SnapRootToScalp = snapRootToScalp
-        self.Pomade_RefillGuides = refillGuides
-        self.Pomade_SubdivideTube = subdivideTube
-        self.Pomade_MergeChildren = mergeChildren
-        self.Pomade_MergeSelected = mergeSelected
-        self.Pomade_SetLockParents = setLockParents
-        self.Pomade_SetLockChildren = setLockChildren
-        self.Pomade_GroupTubes = groupTubes
-        self.Pomade_MakePersistent = makePersistent
 
         # DK-06: the Output row's model switch and the Density readout.
         self.amplified = 0
@@ -329,26 +234,71 @@ class FakeDll(object):
         def setAmplifiedHair(ctx, on):
             log("Pomade_SetAmplifiedHair", ctx, on)
             self.amplified = int(on)
-            return 0
 
         def getAmplifiedHair(ctx):
             log("Pomade_GetAmplifiedHair", ctx)
             return self.amplified
 
-        def getGuideCounts(ctx, guidesPtr, cvPtr):
+        def getGuideCounts(ctx):
             log("Pomade_GetGuideCounts", ctx)
-            guidesPtr._obj.value = self.guideCount
-            return 0
+            return (self.guideCount, 0)
 
-        self.Pomade_SetAmplifiedHair = setAmplifiedHair
-        self.Pomade_GetAmplifiedHair = getAmplifiedHair
-        self.Pomade_GetGuideCounts = getGuideCounts
+        # Method name -> handler(ctx, *args).
+        self.methods = {
+            "GetSnapRadius": getSnapRadius, "SetSnapRadius": setSnapRadius,
+            "GetMirrorX": getMirrorX, "SetMirrorX": setMirrorX,
+            "GetSoftSelection": getSoftSelection,
+            "SetSoftSelection": setSoftSelection,
+            "GetDisplaySegments": getDisplaySegments,
+            "SetDisplaySegments": setDisplaySegments,
+            "GetFillParams": getFillParams, "SetFillParams": setFillParams,
+            "GetPreviewFraction": getPreviewFraction,
+            "SetPreviewFraction": setPreviewFraction,
+            "GetFreezeRoots": getFreezeRoots,
+            "SetFreezeRoots": setFreezeRoots,
+            "GetLevelDisplay": getLevelDisplay,
+            "SetLevelDisplay": setLevelDisplay,
+            "ReadSelection": readSelection, "SelectSet": selectSet,
+            "GetRegionStats": getRegionStats,
+            "ReadIntersectedTubes": readIntersectedTubes,
+            "ReadSmoothnessScores": readSmoothnessScores,
+            "GetDeviceFallbackReason": getDeviceFallbackReason,
+            "GraphWeldAll": graphWeldAll, "MatchSurface": matchSurface,
+            "RelaxCenter": relaxCenter, "SnapRootToScalp": snapRootToScalp,
+            "RefillGuides": refillGuides, "SubdivideTube": subdivideTube,
+            "MergeChildren": mergeChildren, "MergeSelected": mergeSelected,
+            "SetLockParents": setLockParents,
+            "SetLockChildren": setLockChildren, "GroupTubes": groupTubes,
+            "MakePersistent": makePersistent,
+            "SetAmplifiedHair": setAmplifiedHair,
+            "GetAmplifiedHair": getAmplifiedHair,
+            "GetGuideCounts": getGuideCounts,
+        }
+
+    def bind(self, ctx):
+        """The model object over `ctx` (None stays None)."""
+        return None if ctx is None else _FakeModel(self, ctx)
+
+
+class _FakeModel(object):
+    """One session's model: binding-shaped methods over FakeDll."""
+
+    def __init__(self, dll, ctx):
+        self._dll = dll
+        self._ctx = ctx
+
+    def __getattr__(self, name):
+        handler = self.__dict__["_dll"].methods.get(name)
+        if handler is None:
+            raise AttributeError(name)
+        ctx = self.__dict__["_ctx"]
+        return lambda *args: handler(ctx, *args)
 
 
 class FakeSession(object):
     def __init__(self, dll, ctx=1):
         self.dll = dll
-        self.ctx = ctx
+        self.ctx = dll.bind(ctx) if hasattr(dll, "bind") else ctx
         self.publishCount = 0
         self.rebakeCount = 0
         self.modelVersion = 10
@@ -707,7 +657,7 @@ def dockTruthRules(pomadePanels, pomadeToolState, pomadeHud, pomadeModes):
         centers = {0: [(0.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 2.0, 0.0)]}
 
         @classmethod
-        def tubeCenters(cls, dll, model, tubeId):
+        def tubeCenters(cls, model, tubeId):
             return list(cls.centers[int(tubeId)])
 
     previousBridge = sys.modules.get("pomadeBridge")
@@ -741,7 +691,7 @@ def dockTruthRules(pomadePanels, pomadeToolState, pomadeHud, pomadeModes):
             CentersBridge.centers = {0: [(0.0, 0.0, 0.0), (0.1, 1.0, 0.0),
                                          (0.0, 2.0, 0.0)]}
             return 0
-        relaxDll.Pomade_RelaxCenter = relaxMoves
+        relaxDll.methods["RelaxCenter"] = relaxMoves
         tubeActions["relax"].handler(container)
         names = [c[0] for c in relaxDll.calls
                  if c[0] in ("Pomade_BeginGesture", "Pomade_EndGesture",
@@ -1275,7 +1225,7 @@ def main():
     # -- Tube section scale: one gesture, atomic failure -----------------
     class FakeBridge(object):
         @staticmethod
-        def tubeSection(dll, model, tubeId, ring):
+        def tubeSection(model, tubeId, ring):
             return (0.0, [], 1.0, 0.0)
 
     previousBridge = sys.modules.get("pomadeBridge")

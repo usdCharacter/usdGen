@@ -23,7 +23,7 @@
 #
 # One divergence from the plan text, recorded rather than hidden: rung 4
 # says "halved outside the edited subtree", but Pomade_SetDisplaySegments is
-# one number for the whole model (pomadeApi.h), so the halving is global.
+# one number for the whole model (pomadeFacade.h), so the halving is global.
 # The edited subtree keeps its fidelity in the rung that can say so: rung 5
 # leaves the focused level alone and takes every other level down to its
 # center curves.
@@ -41,8 +41,6 @@
 # read at each press, and `chipLabel()` is the words the viewport HUD shows
 # while a rung is live.
 from __future__ import annotations
-
-import ctypes
 
 from . import pomadeLib
 
@@ -111,25 +109,15 @@ def levelsPresent(session, maxLevel=0):
     answer (a headless fake, a model with no tube) falls back to
     1..maxLevel so the caller still has something to walk.
     """
-    dll = getattr(session, "dll", None)
     model = getattr(session, "model", None)
     levels = set()
-    if dll is not None and model is not None:
-        count = ctypes.c_int(0)
+    if model is not None:
         try:
-            dll.Pomade_ReadTubeIds(model, None, 0, ctypes.byref(count))
-            n = min(max(int(count.value), 0), _MAX_TUBES)
-            if n > 0:
-                ids = (ctypes.c_int * n)()
-                got = ctypes.c_int(0)
-                if dll.Pomade_ReadTubeIds(model, ids, n,
-                                         ctypes.byref(got)) == \
-                        pomadeLib.POMADE_OK:
-                    for i in range(min(n, int(got.value))):
-                        level = int(dll.Pomade_GetTubeLevel(model, ids[i]))
-                        if level >= 1:
-                            levels.add(level)
-        except (AttributeError, OSError, ValueError):
+            for tubeId in list(model.ReadTubeIds())[:_MAX_TUBES]:
+                level = int(model.GetTubeLevel(int(tubeId)))
+                if level >= 1:
+                    levels.add(level)
+        except (AttributeError, RuntimeError, ValueError):
             levels = set()
     if not levels:
         return tuple(range(1, max(int(maxLevel), 0) + 1))
@@ -327,13 +315,9 @@ class FallbackLadder:
 
     # -- the model -----------------------------------------------------------
 
-    def _dll(self):
-        dll = getattr(self._session, "dll", None) if self._session else None
-        model = getattr(self._session, "model", None) if self._session \
+    def _model(self):
+        return getattr(self._session, "model", None) if self._session \
             else None
-        if dll is None or model is None:
-            return None, None
-        return dll, model
 
     def _publish(self, mask):
         session = self._session
@@ -341,59 +325,61 @@ class FallbackLadder:
             session.publish(mask)
 
     def _readPreview(self):
-        dll, model = self._dll()
-        if dll is None:
+        model = self._model()
+        if model is None:
             return None
         try:
-            return float(dll.Pomade_GetPreviewFraction(model))
-        except (AttributeError, OSError, ValueError):
+            return float(model.GetPreviewFraction())
+        except (AttributeError, RuntimeError, ValueError):
             return None
 
     def _writePreview(self, fraction):
-        dll, model = self._dll()
-        if dll is None:
+        model = self._model()
+        if model is None:
             return
-        dll.Pomade_SetPreviewFraction(model, ctypes.c_float(float(fraction)))
+        try:
+            model.SetPreviewFraction(float(fraction))
+        except RuntimeError:
+            pass
         if self._state is not None:
             self._state.previewFraction = float(fraction)
 
     def _readSegments(self):
-        dll, model = self._dll()
-        if dll is None:
+        model = self._model()
+        if model is None:
             return None
         try:
-            return int(dll.Pomade_GetDisplaySegments(model))
-        except (AttributeError, OSError, ValueError):
+            return int(model.GetDisplaySegments())
+        except (AttributeError, RuntimeError, ValueError):
             return None
 
     def _writeSegments(self, segments):
-        dll, model = self._dll()
-        if dll is None:
+        model = self._model()
+        if model is None:
             return
-        dll.Pomade_SetDisplaySegments(model, int(segments))
+        try:
+            model.SetDisplaySegments(int(segments))
+        except RuntimeError:
+            pass
         if self._state is not None:
             self._state.displaySegments = int(segments)
 
     def _readLevel(self, level):
-        dll, model = self._dll()
-        if dll is None:
+        model = self._model()
+        if model is None:
             return None
-        visible = ctypes.c_int(1)
-        xray = ctypes.c_int(0)
-        centers = ctypes.c_int(0)
         try:
-            if dll.Pomade_GetLevelDrawMode(
-                    model, int(level), ctypes.byref(visible),
-                    ctypes.byref(xray),
-                    ctypes.byref(centers)) != pomadeLib.POMADE_OK:
-                return None
-        except (AttributeError, OSError, ValueError):
+            visible, xray, centers = model.GetLevelDrawMode(int(level))
+        except (AttributeError, RuntimeError, ValueError):
             return None
-        return (bool(visible.value), bool(xray.value), bool(centers.value))
+        return (bool(visible), bool(xray), bool(centers))
 
     def _writeLevel(self, level, visible, xray, centersOnly):
-        dll, model = self._dll()
-        if dll is None:
+        model = self._model()
+        if model is None:
             return
-        dll.Pomade_SetLevelDrawMode(model, int(level), 1 if visible else 0,
+        try:
+            model.SetLevelDrawMode(int(level), 1 if visible else 0,
                                    1 if xray else 0, 1 if centersOnly else 0)
+        except RuntimeError:
+            pass

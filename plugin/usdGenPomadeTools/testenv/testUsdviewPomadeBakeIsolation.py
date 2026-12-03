@@ -42,7 +42,6 @@
 # hard while every in-flight test reads idle. Setting the resolution
 # first makes the release's bake the big one, and then pending > completed
 # means exactly what it says.
-import ctypes
 import os
 import sys
 import time
@@ -177,8 +176,8 @@ def bakeVersions(session):
     """(pending, completed) map versions on the bake worker."""
     if session.bake is None:
         return (0, 0)
-    return (int(session.dll.Pomade_BakePendingVersion(session.bake)),
-            int(session.dll.Pomade_BakeCompletedVersion(session.bake)))
+    return (int(session.bake.BakePendingVersion()),
+            int(session.bake.BakeCompletedVersion()))
 
 
 def bakeInFlight(session):
@@ -314,7 +313,7 @@ def run(appController):
     nodes, edges, regions = session.graphCounts()
     check(regions == 1, "the drag stroked one closed region (%d/%d/%d)"
           % (nodes, edges, regions))
-    cvCount = int(session.dll.Pomade_GetCenterCVCount(session.model))
+    cvCount = int(session.model.GetCenterCVCount())
     check(cvCount > 0, "and the release left a tube stub in it (G14)")
     if cvCount <= 0:
         return 1
@@ -329,16 +328,17 @@ def run(appController):
 
     def rawTip():
         """Authored cage state, retained as the edit witness."""
-        out = (ctypes.c_float * 3)()
-        if session.dll.Pomade_GetCenterCV(session.model, cvCount - 1, out) != 0:
+        try:
+            out = session.model.GetCenterCV(cvCount - 1)
+        except RuntimeError:
             return None
         return (float(out[0]), float(out[1]), float(out[2]))
 
     def displayedTip():
         """The centered core handle shown to and picked by the artist."""
-        out = (ctypes.c_float * 3)()
-        if session.dll.Pomade_GetTubeCenterHandle(session.model, 0,
-                                                 cvCount - 1, out) != 0:
+        try:
+            out = session.model.GetTubeCenterHandle(0, cvCount - 1)
+        except RuntimeError:
             return None
         return (float(out[0]), float(out[1]), float(out[2]))
 
@@ -420,13 +420,13 @@ def run(appController):
             t = float(i) / 5.0
             secondPath.append(pixel(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t))
     secondPath.append(pixel(*second[0]))
-    mapBefore = int(session.dll.Pomade_GetMapVersion(session.model))
+    mapBefore = int(session.model.GetMapVersion())
     enqueuedAt = time.perf_counter()
     mouse.press(secondPath[0])
     for point in secondPath[1:]:
         mouse.move(point)
     mouse.release(secondPath[-1])
-    mapAfter = int(session.dll.Pomade_GetMapVersion(session.model))
+    mapAfter = int(session.model.GetMapVersion())
     check(mapAfter > mapBefore,
           "a second region advanced the map version (%d -> %d)"
           % (mapBefore, mapAfter))

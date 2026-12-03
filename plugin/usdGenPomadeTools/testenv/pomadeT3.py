@@ -12,7 +12,6 @@
 # pays for pxr/Qt when a T3 actually calls into them.
 from __future__ import annotations
 
-import ctypes
 import os
 import sys
 import tempfile
@@ -491,34 +490,28 @@ def statusRecorder():
 
 def levelInfo(session, level):
     """(faces, points, tubes) the scene index published for `level`."""
-    faces = ctypes.c_int(0)
-    points = ctypes.c_int(0)
-    tubes = ctypes.c_int(0)
-    rc = session.dll.Pomade_GetPublishedLevelInfo(
-        session.model, int(level), ctypes.byref(faces), ctypes.byref(points),
-        ctypes.byref(tubes))
-    if rc != 0:
+    try:
+        faces, points, tubes = session.model.GetPublishedLevelInfo(int(level))
+    except RuntimeError:
         return None
-    return (faces.value, points.value, tubes.value)
+    return (faces, points, tubes)
 
 
 def tubeCenters(session, tubeId, limit=64):
     """Every center CV of one tube, stopping at the first miss."""
     points = []
     for cv in range(limit):
-        out = (ctypes.c_float * 3)()
-        if session.dll.Pomade_GetTubeCenterCV(session.model, int(tubeId),
-                                             int(cv), out) != 0:
+        try:
+            out = session.model.GetTubeCenterCV(int(tubeId), int(cv))
+        except RuntimeError:
             break
         points.append((float(out[0]), float(out[1]), float(out[2])))
     return points
 
 
 def guideCount(session):
-    guides = ctypes.c_int(0)
-    session.dll.Pomade_GetGuideCounts(session.model, ctypes.byref(guides),
-                                     None)
-    return int(guides.value)
+    guides, _cvs = session.model.GetGuideCounts()
+    return int(guides)
 
 
 def gizmoKind(session, viewport=None):
@@ -532,17 +525,11 @@ def gizmoKind(session, viewport=None):
     gizmo = getattr(loop, "_gizmo", None)
     if gizmo is not None and gizmo.visible:
         return (int(gizmo.kind), tuple(float(value) for value in gizmo.origin))
-    kind = ctypes.c_int(0)
-    origin = (ctypes.c_float * 3)()
-    frameArr = (ctypes.c_float * 9)()
-    size = ctypes.c_float(0.0)
-    handle = ctypes.c_int(0)
-    if session.dll.Pomade_GetGizmo(session.model, ctypes.byref(kind), origin,
-                                  frameArr, ctypes.byref(size),
-                                  ctypes.byref(handle)) != 0:
+    try:
+        kind, origin, _frame, _size, _handle = session.model.GetGizmo()
+    except RuntimeError:
         return (0, None)
-    return (int(kind.value),
-            (float(origin[0]), float(origin[1]), float(origin[2])))
+    return (int(kind), (float(origin[0]), float(origin[1]), float(origin[2])))
 
 
 def dockButton(workspace, label):
@@ -563,14 +550,13 @@ EXPIRED_CALLBACK = "Tried to call an expired python callback"
 
 
 def _flushCStderr():
-    """fflush(NULL) in the C runtime the USD DLLs print through, so a
-    diagnostic written just before the fd swap lands on the right side."""
-    for name in ("ucrtbase", "msvcrt", None):
+    """Flush Python's streams so a diagnostic written just before the fd
+    swap lands on the right side. (The C runtime's stderr is unbuffered, so
+    the USD DLLs' fprintf needs no flush of its own.)"""
+    for stream in (sys.stdout, sys.stderr):
         try:
-            libc = ctypes.CDLL(name) if name else ctypes.CDLL(None)
-            libc.fflush(None)
-            return
-        except (OSError, AttributeError, TypeError):
+            stream.flush()
+        except (OSError, AttributeError, ValueError):
             continue
 
 

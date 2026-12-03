@@ -65,6 +65,10 @@ export PXR_PLUGINPATH_NAME="$_PXR${PXR_PLUGINPATH_NAME:+:$PXR_PLUGINPATH_NAME}"
 if [ -f "$GENBUILD/libusdGenImaging.so" ]; then
     export USDGEN_IMAGING_DLL="$GENBUILD/libusdGenImaging.so"
 fi
+# exprApi.py also looks for the usdGenApp package under this library's python/.
+if [ -f "$GENBUILD/libusdGenApp.so" ]; then
+    export USDGEN_APP_LIBRARY="$GENBUILD/libusdGenApp.so"
+fi
 
 usdgen_require_usd() {
     [ -x "$USD/bin/$1" ] || {

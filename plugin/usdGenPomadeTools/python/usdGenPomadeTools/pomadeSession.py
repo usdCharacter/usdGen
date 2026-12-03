@@ -1,14 +1,15 @@
 # usdGenPomadeTools.pomadeSession -- model, committer and bake lifetime
 # (plan/18 section 3.1).
 #
-# Qt-free: pure ctypes over pomadeLib/pomadeLibStage plus pxr for the live
-# sublayer and the file commands. Everything the viewport controller and the
-# workspace dock do to the model goes through here, so there is one place
+# Qt-free: the usdGenApp._usdGenApp model, committer and bake objects (via
+# pomadeLib/pomadeLibStage) plus pxr for the live sublayer and the file
+# commands. Everything the viewport controller and the workspace dock do to
+# the model goes through here, so there is one place
 # that knows a model exists, one place that publishes it, and one place that
 # swaps a committed layer in.
 #
 # Three rules this module exists to keep:
-#   * Pomade_Publish is the ONLY way the viewport learns about a change
+#   * Publish is the ONLY way the viewport learns about a change
 #     (plan/18 section 2.1), so every mutating helper here publishes.
 #   * the stage is never touched from inside a gesture (plan/17 section 1.3):
 #     release enqueues, the idle pump swaps.
@@ -16,7 +17,7 @@
 #     200-sample drag pushes one snapshot instead of 200.
 from __future__ import annotations
 
-import ctypes
+import array
 import inspect
 import os
 import shutil
@@ -67,27 +68,22 @@ def _pidAlive(pid):
     if pid == os.getpid():
         return True
     if os.name == "nt":
-        from ctypes import wintypes
-        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL,
-                                       wintypes.DWORD]
-        kernel.OpenProcess.restype = wintypes.HANDLE
-        kernel.GetExitCodeProcess.argtypes = [
-            wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
-        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        import _winapi
         queryLimited = 0x1000        # PROCESS_QUERY_LIMITED_INFORMATION
-        handle = kernel.OpenProcess(queryLimited, False, int(pid))
-        if not handle:
+        try:
+            handle = _winapi.OpenProcess(queryLimited, False, int(pid))
+        except OSError as exc:
             # ERROR_ACCESS_DENIED means the process exists and belongs to
             # someone else; ERROR_INVALID_PARAMETER means no such pid.
-            return ctypes.get_last_error() == 5
+            return getattr(exc, "winerror", None) == 5
         try:
-            code = wintypes.DWORD(0)
-            if not kernel.GetExitCodeProcess(handle, ctypes.byref(code)):
+            try:
+                code = _winapi.GetExitCodeProcess(handle)
+            except OSError:
                 return True
-            return code.value == 259  # STILL_ACTIVE
+            return code == 259        # STILL_ACTIVE
         finally:
-            kernel.CloseHandle(handle)
+            _winapi.CloseHandle(handle)
     try:
         os.kill(int(pid), 0)
     except ProcessLookupError:
@@ -232,15 +228,22 @@ def _facesCentre(flat, counts, indices, faces):
         return None
 
 
-def _cArray(values, ctype):
-    """A ctypes argument over `values` (a numpy array or a list).
+def _buffer(values, typecode):
+    """A buffer the bindings read over `values` (a numpy array or a list).
 
-    numpy memory is borrowed, not copied: the caller keeps `values`
-    alive for the duration of the call.
+    numpy memory is read in place, not copied.
     """
-    if hasattr(values, "ctypes"):
-        return values.ctypes.data_as(ctypes.POINTER(ctype))
-    return (ctype * len(values))(*values)
+    if hasattr(values, "__array_interface__"):
+        return values
+    return array.array(typecode, values)
+
+
+def _viewProj(camera):
+    """The camera's row-major float[16] as a buffer the bindings read."""
+    matrix = getattr(camera, "viewProj", None)
+    if matrix is None:
+        matrix = camera.viewProjArray()
+    return array.array("f", [float(v) for v in matrix])
 
 
 def _takesLevel(sink):
@@ -307,7 +310,7 @@ def _errorText(exc, lastError=""):
 
     A Tf.ErrorException reads "\\n\\tError in 'Fn' at line N in file F :
     'what went wrong'"; the artist wants only the quoted part. The
-    bridge's ctypes wrappers raise "Pomade_X failed with code N", which
+    bridge raises "Pomade_X failed with code N", which
     says nothing without the library's lastError(), so that is appended
     -- to that kind of error only: the library never clears its last
     error, so on a pxr or validation error it would describe some older
@@ -392,6 +395,8 @@ class PomadeSession:
         self._idleListeners = []
         self._idleHook = None
         self._stageLib = None
+        # lastError(): the last binding refusal.
+        self._lastError = ""
         # Centre of the bound scalp's bounding box, in world units. The
         # viewport controller measures the display scale (world units per
         # screen pixel) there, so the overlay dots are the pixel size
@@ -404,6 +409,7 @@ class PomadeSession:
 
     @property
     def model(self):
+        """The usdGenApp PomadeApi, or None."""
         return self._model
 
     # The C ABI calls the model handle a context, and the panels/HUD read it
@@ -457,18 +463,20 @@ class PomadeSession:
             return False
         if not (value >= 0.0) or value > 1e30:
             return False
-        return self.dll.Pomade_SetDisplayScale(
-            self._model, ctypes.c_float(value)) == pomadeLib.POMADE_OK
+        try:
+            self._model.SetDisplayScale(value)
+        except RuntimeError:
+            return False
+        return True
 
     def displayScale(self):
         """What the model currently scales its overlays by; 0.0 if unset."""
         if self._model is None:
             return 0.0
-        out = ctypes.c_float(0.0)
-        if self.dll.Pomade_GetDisplayScale(
-                self._model, ctypes.byref(out)) != pomadeLib.POMADE_OK:
+        try:
+            return float(self._model.GetDisplayScale())
+        except RuntimeError:
             return 0.0
-        return float(out.value)
 
     @property
     def liveLayerId(self):
@@ -503,16 +511,11 @@ class PomadeSession:
         return self._gestureDepth > 0
 
     @property
-    def dll(self):
-        lib = self._state.lib
-        return lib.dll if lib is not None else None
-
-    @property
     def stageLib(self):
         """The pomadeLibStage binding over the same DLL, bound on demand.
 
         The per-tube half of the ABI (plan/18 section 7 G2) lives in
-        pomadeApiStage.h, so the Tube and Fill loops and their panels need
+        the stage half of PomadeApi, so the Tube and Fill loops and their panels need
         it; binding it here keeps one StageLibrary per session instead of
         one per caller. None before the library loads.
         """
@@ -612,8 +615,14 @@ class PomadeSession:
             pass
 
     def lastError(self):
-        lib = self._state.lib
-        return lib.lastError() if lib is not None else ""
+        """The reason of the last refusal (a binding call's RuntimeError)."""
+        return self._lastError
+
+    def _noteError(self, text):
+        """Remember a binding refusal's reason for lastError()."""
+        if not text:
+            return
+        self._lastError = str(text)
 
     # -- lifetime ----------------------------------------------------------
 
@@ -623,25 +632,28 @@ class PomadeSession:
         return self._state.lib
 
     def _createModel(self):
-        dll = self.dll
-        model = ctypes.c_void_p(None)
-        if dll.Pomade_Create(ctypes.byref(model)) != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError())
+        try:
+            return self._state.lib.app.PomadeApi.Create()
+        except (RuntimeError, MemoryError) as exc:
+            self._noteError(str(exc))
+            self._status("Pomade: %s" % exc)
             return None
-        return model
+
+    def _releaseWorker(self, worker):
+        """Called with a committer or bake worker the session lets go of.
+        The caller then drops the last reference, and the destructor stops
+        the worker before the model goes. The one place teardown shows."""
 
     def _startWorkers(self, stage):
         """Committer + live sublayer + bake worker. True on success."""
         from pxr import Sdf
-        dll = self.dll
-        committer = ctypes.c_void_p(None)
-        desc = self._descPath.encode("utf-8") if self._descPath else None
-        if dll.Pomade_CommitterCreate(self._model,
-                                     self._groomPath.encode("utf-8"),
-                                     desc,
-                                     ctypes.byref(committer)) \
-                != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError())
+        app = self._state.lib.app
+        try:
+            committer = app.PomadeCommitterApi.CommitterCreate(
+                self._model, self._groomPath, self._descPath or None)
+        except RuntimeError as exc:
+            self._noteError(str(exc))
+            self._status("Pomade: %s" % exc)
             return False
         self._committer = committer
         if self._scalpPath:
@@ -649,11 +661,12 @@ class PomadeSession:
             # binding and live primvar on the parent Mesh (plan/02 2.20).
             meshPath = self._scalpMeshPath \
                 if self._scalpMeshPath != self._scalpPath else ""
-            if dll.Pomade_CommitterSetScalpTarget(
-                    committer, self._scalpPath.encode("utf-8"),
-                    meshPath.encode("utf-8") if meshPath else None) \
-                    != pomadeLib.POMADE_OK:
-                self._status("Pomade: " + self.lastError(), "error")
+            try:
+                committer.CommitterSetScalpTarget(self._scalpPath,
+                                                  meshPath or None)
+            except RuntimeError as exc:
+                self._noteError(str(exc))
+                self._status("Pomade: %s" % exc, "error")
         # The model needs the groom path too, for one reason that has
         # nothing to do with committing: the scene index hides the
         # committed <groom>/Guides prim while this model is live
@@ -662,9 +675,10 @@ class PomadeSession:
         # Storm draws them straight over the tubes the tool is editing.
         # It is a Hydra visibility opinion only, so the amplifier still
         # reads them off the stage and no cook is starved.
-        setGroom = getattr(dll, "Pomade_SetGroomPath", None)
-        if setGroom is not None:
-            setGroom(self._model, self._groomPath.encode("utf-8"))
+        try:
+            self._model.SetGroomPath(self._groomPath)
+        except RuntimeError:
+            pass
         self._liveLayer = Sdf.Layer.CreateAnonymous("usdGenPomade-live")
         self._liveId = self._liveLayer.identifier
         self._stage = stage
@@ -675,17 +689,19 @@ class PomadeSession:
             # is a list proxy -- which is why the P2 controller's install
             # threw the moment it was reached.
             stage.GetSessionLayer().subLayerPaths.insert(0, self._liveId)
-        bake = ctypes.c_void_p(None)
         outDir = bakeDirectory()
-        if dll.Pomade_BakeCreate(self._model, outDir.encode("utf-8"), None,
-                                ctypes.byref(bake)) != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError(), "error")
+        try:
+            bake = app.PomadeBakeApi.BakeCreate(self._model, outDir)
+        except RuntimeError as exc:
+            self._noteError(str(exc))
+            self._status("Pomade: %s" % exc, "error")
             # Undo this call's half-start (SS-06): a committer thread with
             # no bake worker, and a live sublayer the stage would keep
             # composing after the tool gave up, are both worse than no
             # session at all.
-            dll.Pomade_CommitterDestroy(committer)
             self._committer = None
+            self._releaseWorker(committer)
+            del committer
             self._removeLiveSublayer()
             self._liveLayer = None
             self._liveId = ""
@@ -720,15 +736,12 @@ class PomadeSession:
         if not self.bindScalpFromStage(self._scalpPath, stage):
             self.deactivate()
             return False
-        dll = self.dll
-        dll.Pomade_SetSnapRadius(model, ctypes.c_float(0.05))
-        dll.Pomade_SetMirrorX(model, 1 if self._state.mirrorX else 0)
+        self._try(model.SetSnapRadius, 0.05)
+        self._try(model.SetMirrorX, 1 if self._state.mirrorX else 0)
         if not self._startWorkers(stage):
             self.deactivate()
             return False
-        if dll.Pomade_Activate(model) != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError())
-            self.deactivate()
+        if not self._activateModel(model):
             return False
         self._state.activated = True
         self._state.groomRoot = self._groomPath
@@ -779,8 +792,9 @@ class PomadeSession:
                 tubes, guides, imported = stageLib.hydrate(
                     model, stage.GetRootLayer().identifier, str(groomPath))
         except RuntimeError as exc:
+            self._noteError(str(exc))
             self._status("Pomade: %s" % exc, "error")
-            self.dll.Pomade_Destroy(model)
+            model.Destroy()
             return False
         # Read while the prim is still composed (see the ordering note).
         scalpPath = self._scalpPathFromGroom(stage, prim)
@@ -807,9 +821,7 @@ class PomadeSession:
         if not self._startWorkers(stage):
             self.deactivate()
             return False
-        if self.dll.Pomade_Activate(model) != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError())
-            self.deactivate()
+        if not self._activateModel(model):
             return False
         self._state.activated = True
         self._state.groomRoot = self._groomPath
@@ -819,6 +831,17 @@ class PomadeSession:
         self.publish(PUBLISH_ALL)
         self._status("Pomade: hydrated %d tube(s), %d guide(s), %d imported"
                      % (tubes, guides, imported))
+        return True
+
+    def _activateModel(self, model):
+        """Make `model` the one the scene index shows; tears down on failure."""
+        try:
+            model.Activate()
+        except RuntimeError as exc:
+            self._noteError(str(exc))
+            self._status("Pomade: %s" % exc)
+            self.deactivate()
+            return False
         return True
 
     @staticmethod
@@ -845,10 +868,10 @@ class PomadeSession:
         """(flatPoints, counts, indices, centre, faces, meshPath) or None.
 
         The three arrays are numpy float32/int32 when numpy imports, else
-        plain lists; _cArray() turns either into what Pomade_BindScalp
-        takes. Per-element Python loops over the Vt arrays made a 100k-face
-        scalp take seconds to bind (SS-06); numpy reads the Vt buffers in
-        one copy each.
+        plain lists; _buffer() turns either into what BindScalp takes.
+        Per-element Python loops over the Vt arrays made a 100k-face scalp
+        take seconds to bind (SS-06); numpy reads the Vt buffers in one copy
+        each.
 
         `scalpPath` may name a face GeomSubset (resolveScalpTarget): the
         arrays are then its parent Mesh's, `faces` its parent-mesh face ids
@@ -911,22 +934,19 @@ class PomadeSession:
         mesh = self._scalpMesh(scalpPath, stage)
         if mesh is None:
             return False
-        # `flat`, `counts` and `indices` stay referenced until the call
-        # returns: for numpy input the ctypes pointers borrow their memory.
         flat, counts, indices, centre, faces, meshPath = mesh
-        pts = _cArray(flat, ctypes.c_float)
-        cnt = _cArray(counts, ctypes.c_int)
-        idx = _cArray(indices, ctypes.c_int)
-        if faces is None:
-            rc = self.dll.Pomade_BindScalp(self._model, pts, len(flat), cnt,
-                                          len(counts), idx, len(indices))
-        else:
-            active = _cArray(faces, ctypes.c_int)
-            rc = self.dll.Pomade_BindScalpSubset(
-                self._model, pts, len(flat), cnt, len(counts), idx,
-                len(indices), active, len(faces))
-        if rc != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError())
+        pts = _buffer(flat, "f")
+        cnt = _buffer(counts, "i")
+        idx = _buffer(indices, "i")
+        try:
+            if faces is None:
+                self._model.BindScalp(pts, cnt, idx)
+            else:
+                self._model.BindScalpSubset(pts, cnt, idx,
+                                            _buffer(faces, "i"))
+        except (RuntimeError, ValueError) as exc:
+            self._noteError(str(exc))
+            self._status("Pomade: %s" % exc)
             return False
         self._scalpCenter = centre
         self._scalpMeshPath = meshPath
@@ -934,20 +954,22 @@ class PomadeSession:
 
     def deactivate(self):
         """Tear the model down; the stage keeps whatever was committed."""
-        dll = self.dll
-        if dll is not None:
-            if self._bake is not None:
-                dll.Pomade_BakeDestroy(self._bake)
-            if self._committer is not None:
-                dll.Pomade_CommitterDestroy(self._committer)
-            if self._model is not None:
-                dll.Pomade_Deactivate(self._model)
-                dll.Pomade_Destroy(self._model)
+        # Workers first: each destructor stops its worker, which reads the
+        # model. The model itself goes when its last reference does.
+        for name in ("_bake", "_committer"):
+            worker = getattr(self, name)
+            setattr(self, name, None)
+            if worker is not None:
+                self._releaseWorker(worker)
+            del worker
+        if self._model is not None:
+            try:
+                self._model.Deactivate()
+            except RuntimeError:
+                pass
         self._removeLiveSublayer()
         self._removeBakeDirectory()
         self._model = None
-        self._committer = None
-        self._bake = None
         self._liveLayer = None
         self._liveId = ""
         self._gestureDepth = 0
@@ -1004,7 +1026,10 @@ class PomadeSession:
         """The stage went away under the tool (plan/17 section 3.4)."""
         if self._committer is None:
             return False
-        self.dll.Pomade_CommitterDetach(self._committer)
+        try:
+            self._committer.CommitterDetach()
+        except RuntimeError:
+            pass
         self._removeLiveSublayer()
         self._stage = None
         self._detached = True
@@ -1041,7 +1066,10 @@ class PomadeSession:
                 stage.GetSessionLayer().subLayerPaths.insert(0, self._liveId)
         if self._scalpPath:
             self.recordScalpCenter(self._scalpPath, stage)
-        self.dll.Pomade_CommitterReattach(self._committer)
+        try:
+            self._committer.CommitterReattach()
+        except RuntimeError:
+            pass
         self._detached = False
         self.enqueueCommit()
         self.publish(PUBLISH_ALL)
@@ -1050,7 +1078,7 @@ class PomadeSession:
     # -- publication -------------------------------------------------------
 
     def publish(self, dirtyMask=PUBLISH_PENDING):
-        """Pomade_Publish; returns the number of scene indices refreshed.
+        """Publish; returns the number of scene indices refreshed.
 
         The default is the model's own pending bits (see PUBLISH_PENDING).
         0 is a normal answer in a headless process or a usdview with the
@@ -1058,9 +1086,9 @@ class PomadeSession:
         """
         if self._model is None:
             return 0
-        count = self.dll.Pomade_Publish(self._model, int(dirtyMask))
+        count = self._model.Publish(int(dirtyMask))
         if count < 0:
-            self._status("Pomade: " + self.lastError())
+            self._status("Pomade: " + (self.lastError() or "publish failed"))
             return 0
         self._state.generation = int(self.modelVersion)
         self._notify(self._publishListeners)
@@ -1082,14 +1110,7 @@ class PomadeSession:
         """
         if self._model is None:
             return False
-        entry = getattr(self.dll, "Pomade_ClearGeneratedCurves", None)
-        if entry is None:
-            self._status("Pomade: clear generated curves is unavailable in "
-                         "this library")
-            return False
-        ok = int(entry(self._model)) == pomadeLib.POMADE_OK
-        if not ok:
-            self._status("Pomade: " + self.lastError())
+        if not self._ok(self._model.ClearGeneratedCurves):
             return False
         self.enqueueCommit()
         self.publish()
@@ -1101,10 +1122,7 @@ class PomadeSession:
             return False
         # GenerateGuides is the explicit user action: unlike RefillGuides,
         # it clears the native post-Clear suppression latch.
-        ok = self.dll.Pomade_GenerateGuides(
-            self._model, ctypes.c_float(1.0)) == pomadeLib.POMADE_OK
-        if not ok:
-            self._status("Pomade: " + self.lastError())
+        if not self._ok(self._model.GenerateGuides, 1.0):
             return False
         # GenerateGuides re-enables generation, while visibility remains the
         # separate native preference set by the Show checkbox.
@@ -1119,13 +1137,8 @@ class PomadeSession:
         if self._model is None:
             self._state.showGeneratedCurves = visible
             return True
-        entry = getattr(self.dll, "Pomade_SetGeneratedCurvesVisible", None)
-        if entry is None:
-            self._status("Pomade: generated-curve visibility is unavailable "
-                         "in this library")
-            return False
-        if int(entry(self._model, 1 if visible else 0)) != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError())
+        if not self._ok(self._model.SetGeneratedCurvesVisible,
+                        1 if visible else 0):
             return False
         self._state.showGeneratedCurves = visible
         self.publish()
@@ -1135,14 +1148,12 @@ class PomadeSession:
         """Return the native guide visibility, when the model exposes it."""
         if self._model is None:
             return bool(self._state.showGeneratedCurves)
-        entry = getattr(self.dll, "Pomade_GetGeneratedCurvesVisible", None)
-        if entry is None:
+        try:
+            visible = bool(self._model.GetGeneratedCurvesVisible())
+        except RuntimeError:
             return bool(self._state.showGeneratedCurves)
-        visible = ctypes.c_int(0)
-        if int(entry(self._model, ctypes.byref(visible))) != pomadeLib.POMADE_OK:
-            return bool(self._state.showGeneratedCurves)
-        self._state.showGeneratedCurves = bool(visible.value)
-        return bool(visible.value)
+        self._state.showGeneratedCurves = visible
+        return visible
 
     def setAmplifiedHair(self, visible):
         """Show or hide the amplified hair through the model (DK-06).
@@ -1155,13 +1166,7 @@ class PomadeSession:
         if self._model is None:
             self._state.showAmplifiedHair = visible
             return True
-        entry = getattr(self.dll, "Pomade_SetAmplifiedHair", None)
-        if entry is None:
-            self._status("Pomade: amplified hair is unavailable in this "
-                         "library")
-            return False
-        if int(entry(self._model, 1 if visible else 0)) != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError())
+        if not self._ok(self._model.SetAmplifiedHair, 1 if visible else 0):
             return False
         self._state.showAmplifiedHair = visible
         self.publish()
@@ -1171,10 +1176,7 @@ class PomadeSession:
 
     def outputSettingsAvailable(self):
         """Whether this model library exposes committed Output settings."""
-        return (self._model is not None and
-                getattr(self.dll, "Pomade_GetOutputSettings", None) is not None
-                and getattr(self.dll, "Pomade_SetOutputSettings", None)
-                is not None)
+        return self._model is not None
 
     def outputSettings(self):
         """Return ``(enabled, densityMultiplier, strandWidth)``."""
@@ -1184,21 +1186,16 @@ class PomadeSession:
         width = float(getattr(self._state, "outputStrandWidth", 0.01))
         if self._model is None:
             return enabled, multiplier, width
-        entry = getattr(self.dll, "Pomade_GetOutputSettings", None)
-        if entry is None:
+        try:
+            nativeEnabled, nativeMultiplier, nativeWidth = \
+                self._model.GetOutputSettings()
+        except RuntimeError:
             return enabled, multiplier, width
-        nativeEnabled = ctypes.c_int(0)
-        nativeMultiplier = ctypes.c_float(multiplier)
-        nativeWidth = ctypes.c_float(width)
-        if int(entry(self._model, ctypes.byref(nativeEnabled),
-                     ctypes.byref(nativeMultiplier),
-                     ctypes.byref(nativeWidth))) != pomadeLib.POMADE_OK:
-            return enabled, multiplier, width
-        enabled = bool(nativeEnabled.value)
+        enabled = bool(nativeEnabled)
         if self._pendingOutputReveal and enabled:
             enabled = bool(getattr(self._state, "outputEnabled", False))
-        multiplier = max(float(nativeMultiplier.value), 0.0)
-        width = max(float(nativeWidth.value), 0.0)
+        multiplier = max(float(nativeMultiplier), 0.0)
+        width = max(float(nativeWidth), 0.0)
         self._state.outputEnabled = enabled
         self._state.outputDensityMultiplier = multiplier
         self._state.outputStrandWidth = width
@@ -1240,18 +1237,12 @@ class PomadeSession:
         into the tool state and folds in the pending reveal, and the
         enqueue guard must neither write state nor be fooled by it.
         """
-        entry = getattr(self.dll, "Pomade_GetOutputSettings", None) \
-            if self._model is not None else None
-        if entry is None:
+        if self._model is None:
             return False
-        enabled = ctypes.c_int(0)
-        multiplier = ctypes.c_float(0.0)
-        width = ctypes.c_float(0.0)
-        if int(entry(self._model, ctypes.byref(enabled),
-                     ctypes.byref(multiplier),
-                     ctypes.byref(width))) != pomadeLib.POMADE_OK:
+        try:
+            return bool(self._model.GetOutputSettings()[0])
+        except RuntimeError:
             return False
-        return bool(enabled.value)
 
     def setOutputSettings(self, enabled=None, densityMultiplier=None,
                           strandWidth=None, publish=True, enqueue=True):
@@ -1264,17 +1255,9 @@ class PomadeSession:
                        max(float(strandWidth), 0.0))
         if enabled and not self._outputCollision():
             return False
-        entry = getattr(self.dll, "Pomade_SetOutputSettings", None) \
-            if self._model is not None else None
-        if self._model is not None and entry is None:
-            self._status("Pomade: Output description is unavailable in this "
-                         "library")
-            return False
-        if entry is not None and int(entry(
-                self._model, 1 if enabled else 0,
-                ctypes.c_float(densityMultiplier),
-                ctypes.c_float(strandWidth))) != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError())
+        if self._model is not None and not self._ok(
+                self._model.SetOutputSettings, 1 if enabled else 0,
+                densityMultiplier, strandWidth):
             return False
         if enabled and not current[0]:
             self._pendingOutputReveal = True
@@ -1297,11 +1280,8 @@ class PomadeSession:
         if not self.setOutputSettings(True, multiplier, width,
                                       enqueue=False):
             return False
-        amplified = getattr(self.dll, "Pomade_SetAmplifiedHair", None) \
-            if self._model is not None else None
-        if amplified is not None:
-            if int(amplified(self._model, 1)) != pomadeLib.POMADE_OK:
-                self._status("Pomade: " + self.lastError())
+        if self._model is not None:
+            if not self._ok(self._model.SetAmplifiedHair, 1):
                 return False
             self._state.showAmplifiedHair = True
             self.publish()
@@ -1309,6 +1289,26 @@ class PomadeSession:
             return False
         self._status("Pomade: Sparse groom and PTex bake queued (%g density, %g width)"
                      % (multiplier, width))
+        return True
+
+    @staticmethod
+    def _try(call, *args):
+        """call(*args) succeeded; failures stay quiet (pick, hover, select)."""
+        try:
+            call(*args)
+        except (RuntimeError, ValueError):
+            return False
+        return True
+
+    def _ok(self, call, *args, level="info"):
+        """call(*args); False, with the reason on the status line, when the
+        model refuses."""
+        try:
+            call(*args)
+        except RuntimeError as exc:
+            self._noteError(str(exc))
+            self._status("Pomade: %s" % exc, level)
+            return False
         return True
 
     def refreshViewport(self):
@@ -1325,9 +1325,7 @@ class PomadeSession:
     def beginGesture(self, label):
         if self._model is None:
             return False
-        if self.dll.Pomade_BeginGesture(
-                self._model, str(label).encode("utf-8")) != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError())
+        if not self._ok(self._model.BeginGesture, str(label)):
             return False
         if self._gestureDepth == 0:
             self.cancelDescriptionCooks()
@@ -1348,40 +1346,48 @@ class PomadeSession:
         """
         if self._committer is None:
             return 0
-        entry = getattr(self.dll, "Pomade_CommitterCancelCooks", None)
-        if entry is None:
+        try:
+            return max(int(self._committer.CommitterCancelCooks()), 0)
+        except RuntimeError:
             return 0
-        moved = int(entry(self._committer))
-        return max(moved, 0)
 
     def endGesture(self):
         if self._model is None or self._gestureDepth <= 0:
             return False
-        ok = self.dll.Pomade_EndGesture(self._model) == pomadeLib.POMADE_OK
+        error = ""
+        try:
+            self._model.EndGesture()
+        except RuntimeError as exc:
+            error = str(exc)
         self._gestureDepth = max(self._gestureDepth - 1, 0)
-        if not ok:
-            self._status("Pomade: " + self.lastError())
-        return ok
+        if error:
+            self._noteError(error)
+            self._status("Pomade: " + error)
+        return not error
 
     def cancelGesture(self):
         """Restore the press-time base; returns the dirty bits to publish."""
         if self._model is None or self._gestureDepth <= 0:
             return 0
-        dirty = ctypes.c_uint(0)
-        ok = self.dll.Pomade_CancelGesture(
-            self._model, ctypes.byref(dirty)) == pomadeLib.POMADE_OK
+        error = ""
+        dirty = 0
+        try:
+            dirty = int(self._model.CancelGesture())
+        except RuntimeError as exc:
+            error = str(exc)
         self._gestureDepth = max(self._gestureDepth - 1, 0)
-        if not ok:
-            self._status("Pomade: " + self.lastError())
+        if error:
+            self._noteError(error)
+            self._status("Pomade: " + error)
             return 0
-        return int(dirty.value)
+        return dirty
 
     def endGestureIfChanged(self, changed):
         """Close the open gesture, leaving no undo step when nothing changed.
 
         A click that selected, a slider press that never moved, a panel
         write of the value already held: each opened a bracket, and
-        Pomade_EndGesture keeps the step Begin pushed whether or not the
+        EndGesture keeps the step Begin pushed whether or not the
         model moved, so Ctrl+Z would spend a keypress on nothing. Cancel
         drops that step and restores the press-time base; its dirty bits
         are published because the viewport may have drawn the gesture.
@@ -1407,7 +1413,6 @@ class PomadeSession:
     def _stepHistory(self, backward):
         if self._model is None:
             return False
-        dll = self.dll
         word = "undo" if backward else "redo"
         if self.gestureActive:
             # Parity G14, for session gestures too: a dock slider drag
@@ -1417,7 +1422,7 @@ class PomadeSession:
             self._status("Pomade: finish the drag before %s" % word,
                          "warning")
             return False
-        # Pomade_Undo/Redo on an empty stack is a no-op SUCCESS, so the
+        # Undo/Redo on an empty stack is a no-op SUCCESS, so the
         # depth is the only honest answer to "is there anything to undo":
         # without it the session published and committed an unchanged
         # model and the artist got no word at all.
@@ -1427,21 +1432,23 @@ class PomadeSession:
             return False
         label = self.undoLabel(0 if backward else -1)
         guidesBefore = self._guideCount()
-        dirty = ctypes.c_uint(0)
-        entry = dll.Pomade_Undo if backward else dll.Pomade_Redo
-        if entry(self._model, ctypes.byref(dirty)) != pomadeLib.POMADE_OK:
-            self._status("Pomade: %s failed: %s" % (word, self.lastError()),
-                         "error")
+        try:
+            bits = int(self._model.Undo() if backward else self._model.Redo())
+        except RuntimeError as exc:
+            self._noteError(str(exc))
+            self._status("Pomade: %s failed: %s" % (word, exc), "error")
             return False
-        bits = int(dirty.value)
         # A step recorded before the guides were grown (a stub build, a
         # panel edit from before SS-02) restores an empty guide set, and
         # walkthrough step 12 lost all 38 guides to one Ctrl+Z. Regrow them
         # from the restored tubes whenever the artist had guides on screen;
         # RefillGuides stays a no-op after an explicit Clear.
-        if guidesBefore > 0 and dll.Pomade_RefillGuides(
-                self._model, ctypes.c_float(1.0)) == pomadeLib.POMADE_OK:
-            bits |= pomadeLib.POMADE_DIRTY_GUIDES
+        if guidesBefore > 0:
+            try:
+                self._model.RefillGuides(1.0)
+                bits |= pomadeLib.POMADE_DIRTY_GUIDES
+            except RuntimeError:
+                pass
         self.publish(bits)
         self.enqueueCommit()
         verb = "Undo" if backward else "Redo"
@@ -1451,26 +1458,22 @@ class PomadeSession:
     def _guideCount(self):
         if self._model is None:
             return 0
-        entry = getattr(self.dll, "Pomade_GetGuideCounts", None)
-        if entry is None:
+        try:
+            return int(self._model.GetGuideCounts()[0])
+        except RuntimeError:
             return 0
-        guides = ctypes.c_int(0)
-        if entry(self._model, ctypes.byref(guides), None) \
-                != pomadeLib.POMADE_OK:
-            return 0
-        return int(guides.value)
 
     def undoDepth(self):
         """Steps Ctrl+Z can take (0 with no model)."""
         if self._model is None:
             return 0
-        return max(int(self.dll.Pomade_GetUndoDepth(self._model)), 0)
+        return max(int(self._model.GetUndoDepth()), 0)
 
     def redoDepth(self):
         """Steps Ctrl+Y can take (0 with no model)."""
         if self._model is None:
             return 0
-        return max(int(self.dll.Pomade_GetRedoDepth(self._model)), 0)
+        return max(int(self._model.GetRedoDepth()), 0)
 
     def redoLabel(self):
         """What Ctrl+Y would redo, or "" when the redo stack is empty."""
@@ -1479,11 +1482,10 @@ class PomadeSession:
     def undoLabel(self, depth=0):
         if self._model is None:
             return ""
-        buf = ctypes.create_string_buffer(256)
-        if self.dll.Pomade_GetUndoLabel(self._model, int(depth), buf,
-                                       256) != pomadeLib.POMADE_OK:
+        try:
+            return self._model.GetUndoLabel(int(depth))
+        except RuntimeError:
             return ""
-        return buf.value.decode("utf-8", "replace")
 
     # -- picking -----------------------------------------------------------
 
@@ -1491,28 +1493,23 @@ class PomadeSession:
         """K11: the selection item under a pixel, or None.
 
         Returns {"kind", "id", "subId", "subSubId"} with the STABLE ids the
-        selection stores, which is why this is Pomade_PickItem and not
-        Pomade_Pick (whose index is a candidate ordinal).
+        selection stores, which is why this is PickItem and not Pick
+        (whose index is a candidate ordinal).
         """
         if self._model is None or camera is None:
             return None
-        hit = ctypes.c_int(0)
-        kind = ctypes.c_uint(0)
-        ident = ctypes.c_int(-1)
-        subId = ctypes.c_int(-1)
-        subSubId = ctypes.c_int(-1)
-        if self.dll.Pomade_PickItem(
-                self._model, camera.viewProjArray(), camera.width,
-                camera.height, ctypes.c_float(x), ctypes.c_float(y),
-                ctypes.c_float(radiusPx), ctypes.c_uint(int(kindMask)),
-                ctypes.byref(hit), ctypes.byref(kind), ctypes.byref(ident),
-                ctypes.byref(subId),
-                ctypes.byref(subSubId)) != pomadeLib.POMADE_OK:
+        try:
+            hit = self._model.PickItem(
+                _viewProj(camera), int(camera.width), int(camera.height),
+                float(x), float(y), float(radiusPx),
+                int(kindMask) & 0xFFFFFFFF)
+        except (RuntimeError, ValueError):
             return None
-        if not hit.value:
+        if hit is None:
             return None
-        return {"kind": int(kind.value), "id": int(ident.value),
-                "subId": int(subId.value), "subSubId": int(subSubId.value)}
+        kind, ident, subId, subSubId = hit
+        return {"kind": int(kind), "id": int(ident),
+                "subId": int(subId), "subSubId": int(subSubId)}
 
     def raycast(self, origin, direction):
         """K1: the scalp hit along a world ray, or None.
@@ -1523,52 +1520,43 @@ class PomadeSession:
         """
         if self._model is None:
             return None
-        o = (ctypes.c_float * 3)(*[float(v) for v in origin])
-        d = (ctypes.c_float * 3)(*[float(v) for v in direction])
-        hit = ctypes.c_int(0)
-        face = ctypes.c_int(-1)
-        uv = (ctypes.c_float * 2)(0.0, 0.0)
-        xyz = (ctypes.c_float * 3)(0.0, 0.0, 0.0)
-        nrm = (ctypes.c_float * 3)(0.0, 1.0, 0.0)
-        if self.dll.Pomade_Raycast(self._model, o, d, ctypes.byref(hit),
-                                  ctypes.byref(face), uv, xyz,
-                                  nrm) != pomadeLib.POMADE_OK:
+        try:
+            hit = self._model.Raycast([float(v) for v in origin],
+                                      [float(v) for v in direction])
+        except RuntimeError:
             return None
-        if not hit.value:
+        if hit is None:
             return None
-        return {"face": int(face.value), "u": float(uv[0]),
-                "v": float(uv[1]),
-                "point": (float(xyz[0]), float(xyz[1]), float(xyz[2])),
-                "normal": (float(nrm[0]), float(nrm[1]), float(nrm[2]))}
+        face, uv, xyz, nrm = hit
+        return {"face": int(face), "u": float(uv[0]), "v": float(uv[1]),
+                "point": tuple(float(v) for v in xyz),
+                "normal": tuple(float(v) for v in nrm)}
 
     def setHover(self, kind=0, ident=-1, subId=-1, subSubId=-1):
         if self._model is None:
             return False
-        return self.dll.Pomade_SetHover(
-            self._model, ctypes.c_uint(int(kind)), int(ident), int(subId),
-            int(subSubId)) == pomadeLib.POMADE_OK
+        return self._try(self._model.SetHover, int(kind) & 0xFFFFFFFF,
+                         int(ident), int(subId), int(subSubId))
 
     def selectRect(self, camera, x0, y0, x1, y1, kindMask,
                    mode=pomadeLib.POMADE_SELECT_SET):
         if self._model is None or camera is None:
             return False
-        return self.dll.Pomade_SelectRect(
-            self._model, camera.viewProjArray(), camera.width, camera.height,
-            ctypes.c_float(x0), ctypes.c_float(y0), ctypes.c_float(x1),
-            ctypes.c_float(y1), ctypes.c_uint(int(kindMask)),
-            int(mode)) == pomadeLib.POMADE_OK
+        return self._try(self._model.SelectRect, _viewProj(camera),
+                         int(camera.width), int(camera.height), float(x0),
+                         float(y0), float(x1), float(y1),
+                         int(kindMask) & 0xFFFFFFFF, int(mode))
 
     def selectPolygon(self, camera, points, kindMask,
                       mode=pomadeLib.POMADE_SELECT_SET):
         """Select against physical-pixel (x, y) lasso points."""
         if self._model is None or camera is None or len(points) < 3:
             return False
-        flat = [float(value) for point in points for value in point]
-        xy = (ctypes.c_float * len(flat))(*flat)
-        return self.dll.Pomade_SelectPolygon(
-            self._model, camera.viewProjArray(), camera.width, camera.height,
-            xy, int(len(points)), ctypes.c_uint(int(kindMask)),
-            int(mode)) == pomadeLib.POMADE_OK
+        xy = array.array("f", [float(value) for point in points
+                               for value in point])
+        return self._try(self._model.SelectPolygon, _viewProj(camera),
+                         int(camera.width), int(camera.height), xy,
+                         int(kindMask) & 0xFFFFFFFF, int(mode))
 
     def select(self, kind, ids, subIds=None, subSubIds=None,
                mode=pomadeLib.POMADE_SELECT_SET):
@@ -1580,49 +1568,38 @@ class PomadeSession:
             if source is None:
                 arrays.append(None)
             else:
-                arrays.append((ctypes.c_int * n)(*[int(v) for v in source]))
-        entry = {pomadeLib.POMADE_SELECT_SET: self.dll.Pomade_SelectSet,
-                 pomadeLib.POMADE_SELECT_ADD: self.dll.Pomade_SelectAdd,
-                 pomadeLib.POMADE_SELECT_TOGGLE: self.dll.Pomade_SelectToggle,
+                values = [int(v) for v in source]
+                if len(values) > n:
+                    raise IndexError("too many initializers")
+                values += [0] * (n - len(values))
+                arrays.append(array.array("i", values))
+        entry = {pomadeLib.POMADE_SELECT_SET: self._model.SelectSet,
+                 pomadeLib.POMADE_SELECT_ADD: self._model.SelectAdd,
+                 pomadeLib.POMADE_SELECT_TOGGLE: self._model.SelectToggle,
                  }[int(mode)]
-        return entry(self._model, ctypes.c_uint(int(kind)), arrays[0],
-                     arrays[1], arrays[2], n) == pomadeLib.POMADE_OK
+        return self._try(entry, int(kind) & 0xFFFFFFFF, arrays[0], arrays[1],
+                         arrays[2])
 
     def clearSelection(self, kindMask=0):
         if self._model is None:
             return False
-        return self.dll.Pomade_SelectClear(
-            self._model, ctypes.c_uint(int(kindMask))) == pomadeLib.POMADE_OK
+        return self._try(self._model.SelectClear, int(kindMask) & 0xFFFFFFFF)
 
     def readSelection(self, kind):
         """[(id, subId, subSubId)] of one kind, ascending."""
         if self._model is None:
             return []
-        count = ctypes.c_int(0)
-        if self.dll.Pomade_ReadSelection(self._model, ctypes.c_uint(int(kind)),
-                                        None, None, None, 0,
-                                        ctypes.byref(count)) \
-                != pomadeLib.POMADE_OK:
+        try:
+            ids, subIds, subSubIds = self._model.ReadSelection(
+                int(kind) & 0xFFFFFFFF)
+        except RuntimeError:
             return []
-        n = int(count.value)
-        if n <= 0:
-            return []
-        ids = (ctypes.c_int * n)()
-        subIds = (ctypes.c_int * n)()
-        subSubIds = (ctypes.c_int * n)()
-        if self.dll.Pomade_ReadSelection(self._model, ctypes.c_uint(int(kind)),
-                                        ids, subIds, subSubIds, n,
-                                        ctypes.byref(count)) \
-                != pomadeLib.POMADE_OK:
-            return []
-        return [(int(ids[i]), int(subIds[i]), int(subSubIds[i]))
-                for i in range(min(n, int(count.value)))]
+        return list(zip(ids.tolist(), subIds.tolist(), subSubIds.tolist()))
 
     def selectionCount(self, kindMask=0):
         if self._model is None:
             return 0
-        return int(self.dll.Pomade_GetSelectionCount(
-            self._model, ctypes.c_uint(int(kindMask))))
+        return int(self._model.GetSelectionCount(int(kindMask) & 0xFFFFFFFF))
 
     # -- commit + bake -----------------------------------------------------
 
@@ -1646,7 +1623,7 @@ class PomadeSession:
         if self.committedVersion == 0 and self._tubeCount() == 0:
             return True
         # The committer's artist-owned-output guard needs the composed
-        # stage, and no UsdStage crosses the C ABI, so the ctypes path runs
+        # stage, and no UsdStage crosses into the bindings, so the session runs
         # the same rule here, over the stage the session already holds
         # (SS-05). Without it an artist's Output prim would be overwritten
         # by the live layer's stronger opinions without a word.
@@ -1659,20 +1636,16 @@ class PomadeSession:
                     "refusing to overwrite artist-owned output at %s"
                     % blocked)
                 return False
-        if self.dll.Pomade_CommitterEnqueue(self._committer, 0, 0, 0,
-                                           None) != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError(), "error")
+        if not self._ok(self._committer.CommitterEnqueue, level="error"):
             return False
         self._wakeIdle()
         return True
 
     def _tubeCount(self):
         """Live tubes in the model, or -1 when the library cannot say."""
-        entry = getattr(self.dll, "Pomade_GetTubeCount", None) \
-            if self._model is not None else None
-        if entry is None:
+        if self._model is None:
             return -1
-        return int(entry(self._model))
+        return int(self._model.GetTubeCount())
 
     def _commitFailed(self, reason):
         """Record why the commit failed; say so once per distinct reason.
@@ -1688,36 +1661,18 @@ class PomadeSession:
 
     def _takeCommitDiagnostic(self):
         """The committer's parked failure text, taken (cleared) once."""
-        entry = getattr(self.dll, "Pomade_CommitterTakeDiagnostic", None)
-        if entry is None or self._committer is None:
+        if self._committer is None:
             return ""
-        buffer = ctypes.create_string_buffer(4096)
-        length = int(entry(self._committer, buffer, 4096))
-        if length <= 0:
+        try:
+            return self._committer.CommitterTakeDiagnostic()
+        except RuntimeError:
             return ""
-        return buffer.value.decode("utf-8", "replace")
-
-    def stageLastError(self):
-        """Pomade_StageGetLastError: the error buffer of pomadeApiStage.h.
-
-        The per-tube and hierarchy entries (Pomade_BakeEnqueueLevels among
-        them) write this one, not the model buffer lastError() reads.
-        """
-        entry = getattr(self.dll, "Pomade_StageGetLastError", None) \
-            if self._state.lib is not None else None
-        if entry is None:
-            return ""
-        text = entry()
-        return text.decode("utf-8", "replace") if text else ""
 
     def rasterise(self):
         """K3 over the current graph (gesture end only, plan/17 4.2)."""
         if self._model is None:
             return False
-        if self.dll.Pomade_Rasterise(self._model) != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError())
-            return False
-        return True
+        return self._ok(self._model.Rasterise)
 
     def ensureRegionTubes(self):
         """Give every closed region its L1 tube stub (plan/18 section 7 G14).
@@ -1726,7 +1681,7 @@ class PomadeSession:
         one exists the groom cannot be committed at all -- the committer
         refuses a snapshot with no tubes -- so an artist who only drew a
         graph would save nothing. Called at the end of a graph edit, once K3
-        has claimed the faces Pomade_BuildTubeFromRegion needs (the rasterise
+        has claimed the faces BuildTubeFromRegion needs (the rasterise
         also re-attaches the existing tubes to the renumbered regions), and
         while that edit's undo bracket is still open: outside a bracket each
         build (and the refill below) pushes its own undo step, and the
@@ -1748,24 +1703,29 @@ class PomadeSession:
         ringVerts = pomadeTube.regionRingVerts(
             self._state.panels.get("tube", {}).get(
                 "ringCvCount", pomadeTube.DEFAULT_REGION_RING_VERTS))
+        model = self._model
         built = 0
         for regionId in range(regions):
-            if int(self.dll.Pomade_TubeForRegion(self._model, regionId)) >= 0:
+            if int(model.TubeForRegion(regionId)) >= 0:
                 continue                 # this region already has its tube
             # A region that claims no face (it lost its interior to a link,
             # or K3 has not reached it) refuses; the rest still build.
-            if self.dll.Pomade_BuildTubeFromRegion(
-                    self._model, regionId, pomadeTube.DEFAULT_RINGS,
-                    ringVerts,
-                    ctypes.c_float(pomadeTube.DEFAULT_LENGTH)) \
-                    == pomadeLib.POMADE_OK:
+            try:
+                model.BuildTubeFromRegion(regionId, pomadeTube.DEFAULT_RINGS,
+                                          ringVerts,
+                                          pomadeTube.DEFAULT_LENGTH)
                 built += 1
+            except RuntimeError:
+                pass
         if built:
             # A new stub has no guides until something refills them, and
             # nothing else does until a Fill parameter is touched: the
             # artist closed a region and saw bare tubes. The native
             # post-Clear latch keeps this a no-op after an explicit Clear.
-            self.dll.Pomade_RefillGuides(self._model, ctypes.c_float(1.0))
+            try:
+                model.RefillGuides(1.0)
+            except RuntimeError:
+                pass
             self._status("Pomade: %d tube stub%s built"
                          % (built, "" if built == 1 else "s"))
         return built
@@ -1828,30 +1788,22 @@ class PomadeSession:
         resLog2 = -1
         if self._bakeTexels > 0:
             resLog2 = self._bakeTexels.bit_length() - 1
-        if self.dll.Pomade_BakeSetOptions(self._bake, resLog2,
-                                         self._bakeLevels) \
-                != pomadeLib.POMADE_OK:
-            self._status("Pomade: " + self.lastError())
-            return False
-        return True
+        return self._ok(self._bake.BakeSetOptions, resLog2, self._bakeLevels)
 
     def rebake(self):
         """Enqueue a region-map bake that carries the hierarchy."""
         if self._bake is None:
             return False
-        entry = getattr(self.dll, "Pomade_BakeEnqueueLevels", None)
-        status = (entry(self._bake) if entry is not None
-                  else self.dll.Pomade_BakeEnqueue(self._bake))
-        if status != pomadeLib.POMADE_OK:
-            # Pomade_BakeEnqueueLevels is a pomadeApiStage.h entry and sets
-            # the STAGE error buffer; the model buffer would print some
-            # older, unrelated failure (SS-05).
-            reason = self.stageLastError() if entry is not None else ""
+        try:
+            self._bake.BakeEnqueueLevels()
+        except RuntimeError as exc:
+            self._noteError(str(exc))
+            # The failure's own reason, never an older one from an error
+            # buffer (SS-05).
             self._status("Pomade: region map bake failed: " +
-                         (reason or self.lastError() or "unknown reason"),
-                         "error")
+                         (str(exc) or "unknown reason"), "error")
             return False
-        self._state.mapVersion = int(self.dll.Pomade_GetMapVersion(self._model))
+        self._state.mapVersion = int(self._model.GetMapVersion())
         self._bakeInFlight = True
         self._wakeIdle()
         return True
@@ -1867,15 +1819,20 @@ class PomadeSession:
         swapped = False
         baked = 0
         if self._committer is not None:
-            code = int(self.dll.Pomade_CommitterSwap(
-                self._committer, self._liveId.encode("utf-8"),
-                1 if self.gestureActive else 0))
+            reason = ""
+            try:
+                code = int(self._committer.CommitterSwap(
+                    self._liveId, 1 if self.gestureActive else 0))
+            except RuntimeError as exc:
+                code = pomadeLib.POMADE_COMMITTER_ERROR
+                reason = str(exc)
+                self._noteError(reason)
             self._lastSwapCode = code
             swapped = code == pomadeLib.POMADE_COMMITTER_SWAPPED
             if code == pomadeLib.POMADE_COMMITTER_ERROR:
                 # Reported once (the same reason on the next slot is
                 # silent); the pill keeps showing it until a swap lands.
-                self._commitFailed(self.lastError() or
+                self._commitFailed(reason or
                                    "the live layer could not be swapped")
             elif swapped:
                 self._commitError = ""
@@ -1883,20 +1840,21 @@ class PomadeSession:
                 self._pendingOutputReveal = False
                 self.outputSettings()
         if self._bake is not None:
-            version = ctypes.c_ulonglong(0)
-            path = ctypes.create_string_buffer(4096)
-            while self.dll.Pomade_BakeTakeCompleted(
-                    self._bake, ctypes.byref(version), path, 4096) == 1:
-                filePath = path.value.decode("utf-8")
-                if self.dll.Pomade_BakeSwap(
-                        self._bake, version, self._liveId.encode("utf-8"),
-                        self._mapPath.encode("utf-8"),
-                        filePath.encode("utf-8")) == pomadeLib.POMADE_OK:
-                    self._state.bakedVersion = int(version.value)
-                    self._mapFile = filePath
-                    baked += 1
-            pending = int(self.dll.Pomade_BakePendingVersion(self._bake))
-            completed = int(self.dll.Pomade_BakeCompletedVersion(self._bake))
+            while True:
+                done = self._bake.BakeTakeCompleted()
+                if done is None:
+                    break
+                version, filePath = done
+                try:
+                    self._bake.BakeSwap(version, self._liveId, self._mapPath,
+                                        filePath)
+                except RuntimeError:
+                    continue
+                self._state.bakedVersion = int(version)
+                self._mapFile = filePath
+                baked += 1
+            pending = int(self._bake.BakePendingVersion())
+            completed = int(self._bake.BakeCompletedVersion())
             self._bakeInFlight = pending > completed
         # Pending work BEFORE the diagnostic: the worker parks the failed
         # version and its reason together, so a failure landing after this
@@ -1943,28 +1901,26 @@ class PomadeSession:
     def modelVersion(self):
         if self._model is None:
             return 0
-        return int(self.dll.Pomade_GetVersion(self._model))
+        return int(self._model.GetVersion())
 
     @property
     def committedVersion(self):
         if self._committer is None:
             return 0
-        return int(self.dll.Pomade_CommitterCommittedVersion(self._committer))
+        return int(self._committer.CommitterCommittedVersion())
 
     @property
     def pendingVersion(self):
         if self._committer is None:
             return 0
-        return int(self.dll.Pomade_CommitterPendingVersion(self._committer))
+        return int(self._committer.CommitterPendingVersion())
 
     @property
     def failedVersion(self):
         """The version the committer failed to build (0 when none)."""
-        entry = getattr(self.dll, "Pomade_CommitterFailedVersion", None) \
-            if self._committer is not None else None
-        if entry is None:
+        if self._committer is None:
             return 0
-        return int(entry(self._committer))
+        return int(self._committer.CommitterFailedVersion())
 
     @property
     def commitError(self):
@@ -1975,42 +1931,36 @@ class PomadeSession:
     def lastSwapMs(self):
         if self._committer is None:
             return 0.0
-        return float(self.dll.Pomade_CommitterLastSwapMs(self._committer))
+        return float(self._committer.CommitterLastSwapMs())
 
     @property
     def partialMode(self):
         if self._committer is None:
             return 0
-        return int(self.dll.Pomade_CommitterPartialMode(self._committer))
+        return int(self._committer.CommitterPartialMode())
 
     def fallbackReason(self):
         if self._model is None:
             return ""
-        text = self.dll.Pomade_GetDeviceFallbackReason(self._model)
-        return text.decode("utf-8") if text else ""
+        return self._model.GetDeviceFallbackReason()
 
     def graphCounts(self):
         if self._model is None:
             return (0, 0, 0)
-        nodes = ctypes.c_int(0)
-        edges = ctypes.c_int(0)
-        regions = ctypes.c_int(0)
-        self.dll.Pomade_GetGraphCounts(self._model, ctypes.byref(nodes),
-                                      ctypes.byref(edges),
-                                      ctypes.byref(regions))
-        return (int(nodes.value), int(edges.value), int(regions.value))
+        try:
+            nodes, edges, regions = self._model.GetGraphCounts()
+        except RuntimeError:
+            return (0, 0, 0)
+        return (int(nodes), int(edges), int(regions))
 
     def regionStats(self):
         if self._model is None:
             return (0, 0, 0)
-        regions = ctypes.c_int(0)
-        uncovered = ctypes.c_int(0)
-        intersected = ctypes.c_int(0)
-        self.dll.Pomade_GetRegionStats(self._model, ctypes.byref(regions),
-                                      ctypes.byref(uncovered),
-                                      ctypes.byref(intersected))
-        return (int(regions.value), int(uncovered.value),
-                int(intersected.value))
+        try:
+            regions, uncovered, intersected = self._model.GetRegionStats()
+        except RuntimeError:
+            return (0, 0, 0)
+        return (int(regions), int(uncovered), int(intersected))
 
     def status(self):
         """Everything the HUD and the status strip read, in one dict."""
@@ -2294,11 +2244,12 @@ class PomadeSession:
             return False
         try:
             out = Usd.Stage.CreateInMemory()
-            pomadeBridge.exportCenterCurves(out, self.dll, self._model,
+            pomadeBridge.exportCenterCurves(out, self._model,
                                            tubeIds, "/PomadeExport")
             written = bool(out.GetRootLayer().Export(path))
         except (RuntimeError, ValueError) as exc:
             # Sdf raises Tf errors (RuntimeError) for an unwritable path.
+            self._noteError(getattr(exc, "reason", ""))
             self._status("Pomade: cannot write %s: %s"
                          % (path, _errorText(exc, self.lastError())),
                          "error")
@@ -2364,8 +2315,9 @@ class PomadeSession:
             return False
         try:
             ids = pomadeBridge.importCurvesAsLockedTubes(
-                self.dll, self._model, parentTubeId, curves)
+                self._model, parentTubeId, curves)
         except (RuntimeError, ValueError) as exc:
+            self._noteError(getattr(exc, "reason", ""))
             detail = _errorText(exc, self.lastError())
             self._rollBackGesture()
             self._status("Pomade: cannot import %s: %s" % (path, detail),
@@ -2390,9 +2342,9 @@ class PomadeSession:
 
     def _tubeIdsAtLevel(self, level):
         from . import pomadeBridge, pomadeHierarchy
-        ids = pomadeBridge.readTubeIds(self.dll, self._model)
+        ids = pomadeBridge.readTubeIds(self._model)
         if int(level) <= 0:
             return ids
         return [t for t in ids
-                if pomadeHierarchy.tubeLevel(self.dll, self._model, t) ==
+                if pomadeHierarchy.tubeLevel(self._model, t) ==
                 int(level)]

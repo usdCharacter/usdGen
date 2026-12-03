@@ -53,7 +53,6 @@
 # the release restores the fraction and refills at full.
 from __future__ import annotations
 
-import ctypes
 import math
 import time
 import types
@@ -67,8 +66,8 @@ from . import pomadeHierarchy
 from . import pomadeLib
 from . import pomadeModes
 from . import pomadeTubeTransforms
-from .pomadeLoops import (COMPONENT_PICK_RADIUS_PX, ToolLoop, selectBand,
-                         selectItems, selectModeFor)
+from .pomadeLoops import (COMPONENT_PICK_RADIUS_PX, ToolLoop, _ok,
+                         selectBand, selectItems, selectModeFor)
 
 # The gizmo's on-screen size: axes this many pixels long, whatever the zoom
 # (plan/18 section 2.4a). A DCC's translate manipulator is about this long on
@@ -119,9 +118,9 @@ def previewGuides(session, state):
     model = session.model
     if model is None:
         return None
-    stored = float(session.dll.Pomade_GetPreviewFraction(model))
+    stored = float(model.GetPreviewFraction())
     fraction = max(0.0, min(1.0, float(state.previewFraction)))
-    session.dll.Pomade_SetPreviewFraction(model, ctypes.c_float(fraction))
+    _ok(model.SetPreviewFraction, fraction)
     return stored
 
 
@@ -135,8 +134,7 @@ def refillPreview(session, state):
     # the authoritative rebuild operation; treating an empty cache as a
     # reason to skip it leaves the edited hierarchy with no preview at all.
     fraction = max(0.0, min(1.0, float(state.previewFraction)))
-    return session.dll.Pomade_RefillGuides(
-        model, ctypes.c_float(fraction)) == pomadeLib.POMADE_OK
+    return _ok(model.RefillGuides, fraction)
 
 
 def restoreGuides(session, stored, refill=True):
@@ -145,13 +143,12 @@ def restoreGuides(session, stored, refill=True):
     if model is None:
         return False
     if stored is not None:
-        session.dll.Pomade_SetPreviewFraction(model, ctypes.c_float(stored))
+        _ok(model.SetPreviewFraction, float(stored))
     if not refill:
         return False
     # See refillPreview: an empty cache after a child-to-parent merge still
     # has live leaf tubes and must be regenerated at release fidelity.
-    return session.dll.Pomade_RefillGuides(
-        model, ctypes.c_float(1.0)) == pomadeLib.POMADE_OK
+    return _ok(model.RefillGuides, 1.0)
 
 
 # -- SL-03: select all / invert, and whole-tube Delete -------------------------
@@ -220,21 +217,21 @@ def deleteWholeTubes(session, tubeIds):
     fresh stub -- so it is refused here with a reason rather than deleted.
     """
     from . import pomadeLibStage
-    dll, model = session.dll, session.model
+    model = session.model
     if model is None:
         return [], [], "no model"
     ids = sorted({int(t) for t in tubeIds})
     # Group parents mint negative ids and are free to go; every other
     # level-1 tube is a region's root.
     roots = [t for t in ids
-             if t >= 0 and pomadeHierarchy.tubeLevel(dll, model, t) <= 1]
+             if t >= 0 and pomadeHierarchy.tubeLevel(model, t) <= 1]
     doomed = [t for t in ids if t not in roots]
     if not doomed:
         return [], roots, ""
     if not session.beginGesture("Delete tubes"):
         return [], roots, "could not start an undo step -- nothing changed"
     try:
-        pomadeLibStage.removeTubes(dll, model, doomed)
+        pomadeLibStage.removeTubes(model, doomed)
     except RuntimeError as exc:
         session.publish(int(session.cancelGesture() or 0))
         return [], roots, str(exc)
@@ -403,7 +400,7 @@ class TubeLoop(ToolLoop):
             return 0
         try:
             return max(0, int(pomadeBridge.tubeSectionCount(
-                self.session.dll, self.session.model, int(tubeId))))
+                self.session.model, int(tubeId))))
         except (RuntimeError, NotImplementedError, AttributeError):
             return 0
 
@@ -587,13 +584,13 @@ class TubeLoop(ToolLoop):
 
     def statusLine(self):
         from .pomadeTube import tubeStatus
-        dll, model = self.session.dll, self.session.model
+        model = self.session.model
         if model is None:
             return "Tube: no model."
-        return tubeStatus(int(dll.Pomade_GetCenterCVCount(model)),
-                          int(dll.Pomade_GetSectionCount(model)),
+        return tubeStatus(int(model.GetCenterCVCount()),
+                          int(model.GetSectionCount()),
                           self._ringVerts(0),
-                          int(dll.Pomade_GetTubeRegionId(model)))
+                          int(model.GetTubeRegionId()))
 
     def _ringVerts(self, tubeId):
         section = self._section(tubeId, 0)
@@ -606,8 +603,7 @@ class TubeLoop(ToolLoop):
         if self.session.model is None:
             return None
         try:
-            return pomadeBridge.tubeSection(self.session.dll,
-                                           self.session.model, int(tubeId),
+            return pomadeBridge.tubeSection(self.session.model, int(tubeId),
                                            int(ring))
         except (RuntimeError, NotImplementedError):
             return None
@@ -621,15 +617,13 @@ class TubeLoop(ToolLoop):
 
     def _centers(self, tubeId):
         try:
-            return pomadeHierarchy.tubeCenters(self.session.dll,
-                                              self.session.model, int(tubeId))
+            return pomadeHierarchy.tubeCenters(self.session.model, int(tubeId))
         except (RuntimeError, NotImplementedError):
             return []
 
     def _centerHandles(self, tubeId):
         try:
-            return pomadeHierarchy.tubeCenterHandles(
-                self.session.dll, self.session.model, int(tubeId))
+            return pomadeHierarchy.tubeCenterHandles(self.session.model, int(tubeId))
         except (RuntimeError, NotImplementedError):
             return []
 
@@ -645,19 +639,18 @@ class TubeLoop(ToolLoop):
         return (d[0] / length, d[1] / length, d[2] / length)
 
     def _selectionBounds(self):
-        dll, model = self.session.dll, self.session.model
+        model = self.session.model
         if model is None:
             return None
-        lo = (ctypes.c_float * 3)()
-        hi = (ctypes.c_float * 3)()
-        if dll.Pomade_GetSelectionBounds(model, lo, hi) != pomadeLib.POMADE_OK:
+        try:
+            lo, hi = model.GetSelectionBounds()
+        except RuntimeError:
             return None
-        return ((lo[0], lo[1], lo[2]), (hi[0], hi[1], hi[2]))
+        return (tuple(lo), tuple(hi))
 
     def _tubeCenterCount(self, tubeId):
         try:
-            return int(pomadeHierarchy.tubeCenterCount(self.session.dll,
-                                                      self.session.model,
+            return int(pomadeHierarchy.tubeCenterCount(self.session.model,
                                                       int(tubeId)))
         except (RuntimeError, NotImplementedError):
             return 0
@@ -1783,18 +1776,18 @@ class TubeLoop(ToolLoop):
         artist asked to translate); a CV drag takes the panel's radius,
         centred on the anchor. The panel's own values go back on release.
         """
-        dll, model = self.session.dll, self.session.model
-        stored = (ctypes.c_float(0.0), ctypes.c_float(0.0))
-        dll.Pomade_GetSoftSelection(model, ctypes.byref(stored[0]),
-                                   ctypes.byref(stored[1]))
-        self._storedSoft = (float(stored[0].value), float(stored[1].value))
+        model = self.session.model
+        try:
+            stored = model.GetSoftSelection()
+        except RuntimeError:
+            stored = (0.0, 0.0)
+        self._storedSoft = (float(stored[0]), float(stored[1]))
         # Rotate and Scale calculate their soft influence explicitly from
         # frozen points.  Leaving the backend radius live and then writing
         # every weighted point would apply the same falloff a second time.
         radius = 0.0
         if self.transformTool() in ("rotate", "scale"):
-            dll.Pomade_SetSoftSelection(model, ctypes.c_float(0.0),
-                                       ctypes.c_float(0.0))
+            _ok(model.SetSoftSelection, 0.0, 0.0)
             return
         center = 0.0
         for tubeId, (cvs, anchor) in sorted(self._centerDrag.items()):
@@ -1805,14 +1798,12 @@ class TubeLoop(ToolLoop):
                 center = float(anchor) / float(count - 1)
                 radius = max(0.0, float(self.state.softRadius))
             break
-        dll.Pomade_SetSoftSelection(model, ctypes.c_float(center),
-                                   ctypes.c_float(radius))
+        _ok(model.SetSoftSelection, float(center), float(radius))
 
     def _restoreDragState(self):
         if self._storedSoft is not None and self.session.model is not None:
-            self.session.dll.Pomade_SetSoftSelection(
-                self.session.model, ctypes.c_float(self._storedSoft[0]),
-                ctypes.c_float(self._storedSoft[1]))
+            _ok(self.session.model.SetSoftSelection,
+                float(self._storedSoft[0]), float(self._storedSoft[1]))
         self._storedSoft = None
         self._centerDrag = {}
         self._ringDrag = []
@@ -1904,7 +1895,7 @@ class TubeLoop(ToolLoop):
             for tubeId in self._centerDrag:
                 try:
                     count = pomadeBridge.tubeSectionCount(
-                        self.session.dll, self.session.model, tubeId)
+                        self.session.model, tubeId)
                 except (RuntimeError, NotImplementedError):
                     count = 0
                 selectedRings.update((int(tubeId), ring)
@@ -1988,8 +1979,7 @@ class TubeLoop(ToolLoop):
                 accepted = False
                 if owner["kind"] == "center":
                     try:
-                        pomadeHierarchy.moveTubeCenterCV(
-                            self.session.dll, self.session.model,
+                        pomadeHierarchy.moveTubeCenterCV(self.session.model,
                             owner["tube"], int(key), *step)
                         accepted = True
                     except (RuntimeError, NotImplementedError) as exc:
@@ -2190,7 +2180,7 @@ class TubeLoop(ToolLoop):
         return changed
 
     def _moveCenters(self, step):
-        dll, model = self.session.dll, self.session.model
+        model = self.session.model
         changed = False
         for tubeId, (cvs, anchor) in sorted(self._centerDrag.items()):
             if anchor < 0:
@@ -2199,7 +2189,7 @@ class TubeLoop(ToolLoop):
                     # its translation exactly by taking one snapshot and
                     # propagating K6/K7 once; updating its CVs one at a time
                     # derives children from transient bent parent poses.
-                    pomadeHierarchy.translateTube(dll, model, tubeId,
+                    pomadeHierarchy.translateTube(model, tubeId,
                                                  step[0], step[1], step[2])
                     changed = True
                 except (RuntimeError, NotImplementedError) as exc:
@@ -2209,7 +2199,7 @@ class TubeLoop(ToolLoop):
             targets = [anchor] if soft else cvs
             for cv in targets:
                 try:
-                    pomadeHierarchy.moveTubeCenterCV(dll, model, tubeId, cv,
+                    pomadeHierarchy.moveTubeCenterCV(model, tubeId, cv,
                                                     step[0], step[1], step[2])
                     changed = True
                 except (RuntimeError, NotImplementedError) as exc:
@@ -2332,9 +2322,8 @@ class TubeLoop(ToolLoop):
                              SOFT_RADIUS_STEP * float(delta)))
         self.state.softRadius = value
         if self.session.model is not None:
-            self.session.dll.Pomade_SetSoftSelection(
-                self.session.model, ctypes.c_float(self.state.softCenter),
-                ctypes.c_float(value))
+            _ok(self.session.model.SetSoftSelection,
+                float(self.state.softCenter), float(value))
         status = "Pomade Tube: soft radius %.2f" % value
         self._status(status)
         return status
