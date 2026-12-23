@@ -876,7 +876,7 @@ static float SegLen(UsdGenCurveBuffer const &b, size_t a, size_t c)
 // An icosphere gives adjacent entry/exit planes with a grazing chord. A
 // closest-point swivel can alternate between an interior endpoint and an
 // exterior endpoint whose connecting segment still crosses the solid.
-static UsdGenSurfaceDesc ClosedIcosphere(SdfPath const &path)
+static UsdGenSurfaceDesc ClosedIcosphere(SdfPath const &path, int levels = 2)
 {
     UsdGenSurfaceDesc s;
     s.path = path;
@@ -903,7 +903,7 @@ static UsdGenSurfaceDesc ClosedIcosphere(SdfPath const &path)
         if (usdGen::UsdGenDot(usdGen::UsdGenCross(b - a, c - a), a - center) < 0.0)
             std::swap(f[1], f[2]);
     }
-    for (int level = 0; level < 2; ++level) {
+    for (int level = 0; level < levels; ++level) {
         std::map<std::pair<int, int>, int> middle;
         auto midpoint = [&](int i, int j) {
             auto const key = std::minmax(i, j);
@@ -2195,6 +2195,105 @@ static UsdGenGraphDesc OneLimitStrand(UsdGenSurfaceDesc const &surface,
     return desc;
 }
 
+// Points in a box around `center`, each a strand of two coincident CVs, so every
+// one of them is a single contact query.
+static std::vector<usdGen::UsdGenVec3f> ScatterPoints(usdGen::UsdGenVec3d const &center,
+                                                      double reach, int count)
+{
+    std::vector<usdGen::UsdGenVec3f> points;
+    uint32_t state = 12345;
+    auto next = [&] {
+        state = state * 1664525u + 1013904223u;
+        return reach * (double(state >> 8) / double(1u << 23) - 1.0);
+    };
+    for (int i = 0; i < count; ++i) {
+        double const x = next(), y = next(), z = next();
+        points.emplace_back(center + usdGen::UsdGenVec3d(x, y, z));
+    }
+    return points;
+}
+
+// The closest point of a triangle by its definition: the foot of the
+// perpendicular when that falls inside, else the nearest point of the edges.
+static usdGen::UsdGenVec3d NearestOnTriangle(usdGen::UsdGenVec3d const &p,
+    usdGen::UsdGenVec3d const &a, usdGen::UsdGenVec3d const &b, usdGen::UsdGenVec3d const &c)
+{
+    using usdGen::UsdGenCross;
+    using usdGen::UsdGenDot;
+    usdGen::UsdGenVec3d const n = UsdGenCross(b - a, c - a);
+    usdGen::UsdGenVec3d const foot = p - n * (UsdGenDot(n, p - a) / UsdGenDot(n, n));
+    if (UsdGenDot(n, UsdGenCross(b - a, foot - a)) >= 0.0 &&
+        UsdGenDot(n, UsdGenCross(c - b, foot - b)) >= 0.0 &&
+        UsdGenDot(n, UsdGenCross(a - c, foot - c)) >= 0.0)
+        return foot;
+    usdGen::UsdGenVec3d best = a;
+    std::array<std::array<usdGen::UsdGenVec3d, 2>, 3> const edges = {{{a, b}, {b, c}, {c, a}}};
+    for (auto const &e : edges) {
+        usdGen::UsdGenVec3d const along = e[1] - e[0];
+        double const t = std::clamp(UsdGenDot(p - e[0], along) / UsdGenDot(along, along),
+                                    0.0, 1.0);
+        usdGen::UsdGenVec3d const q = e[0] + along * t;
+        if ((p - q).GetLengthSq() < (p - best).GetLengthSq()) best = q;
+    }
+    return best;
+}
+
+// A closed, lumpy polygon mesh of 20,480 triangles, checked against a scan of
+// all of them: what is nearest, and whether the point is inside.
+static void CheckDensePolygonCollider()
+{
+    UsdGenSurfaceDesc solid = ClosedIcosphere(SdfPath("/collide/collider"), 5);
+    solid.subdivisionScheme = TfToken("none");
+    usdGen::UsdGenVec3d const center(0.5, 0.60247475, 0.5);
+    for (usdGen::UsdGenVec3f &point : solid.points) {
+        usdGen::UsdGenVec3d const d = usdGen::UsdGenVec3d(point) - center;
+        double const lump = 1.0 + 0.25 * std::sin(9.0 * d[0]) * std::cos(8.0 * d[1] + 1.0) *
+                                      std::sin(7.0 * d[2] + 0.5);
+        point = usdGen::UsdGenVec3f(center + d * lump);
+    }
+    solid.restPoints = solid.points;
+    std::vector<usdGen::UsdGenVec3f> const points = ScatterPoints(center, 0.7, 300);
+    float const offset = 0.03f;
+    UsdGenGraphDesc desc = OneLimitStrand(solid, points[0], offset);
+    desc.curveSets[0] = StraightStrands(SdfPath("/collide/hair"), points, 2, 0.0f);
+    UsdGenCurveBuffer out;
+    bool const cooked = Cook(desc, &out) && out.totalCvs == points.size() * 2;
+    Check(cooked, "dense polygon collider cooks");
+    if (!cooked) return;
+    double worst = 0.0;
+    int inside = 0, near = 0, moved = 0;
+    for (size_t i = 0; i < points.size(); ++i) {
+        usdGen::UsdGenVec3d const p(points[i]);
+        usdGen::UsdGenVec3d nearest(1e9);
+        double turns = 0.0;
+        for (size_t f = 0; f < solid.faceVertexCounts.size(); ++f) {
+            usdGen::UsdGenVec3d const a(solid.points[size_t(solid.faceVertexIndices[3 * f])]);
+            usdGen::UsdGenVec3d const b(solid.points[size_t(solid.faceVertexIndices[3 * f + 1])]);
+            usdGen::UsdGenVec3d const c(solid.points[size_t(solid.faceVertexIndices[3 * f + 2])]);
+            usdGen::UsdGenVec3d const q = NearestOnTriangle(p, a, b, c);
+            if ((p - q).GetLengthSq() < (p - nearest).GetLengthSq()) nearest = q;
+            usdGen::UsdGenVec3d const u = a - p, v = b - p, w = c - p;
+            double const lu = u.GetLength(), lv = v.GetLength(), lw = w.GetLength();
+            turns += std::atan2(usdGen::UsdGenDot(u, usdGen::UsdGenCross(v, w)),
+                lu * lv * lw + usdGen::UsdGenDot(u, v) * lw + usdGen::UsdGenDot(v, w) * lu +
+                usdGen::UsdGenDot(w, u) * lv);
+        }
+        double const distance = (p - nearest).GetLength();
+        bool const within = std::abs(turns) > 3.0;   // 2 pi inside, 0 outside
+        usdGen::UsdGenVec3f const got(out.px[2 * i], out.py[2 * i], out.pz[2 * i]);
+        if (!within && distance >= offset) { moved += got != points[i]; continue; }
+        ++(within ? inside : near);
+        usdGen::UsdGenVec3d const outward = (p - nearest) * ((within ? -1.0 : 1.0) / distance);
+        worst = std::max(worst, (usdGen::UsdGenVec3d(got) -
+                                 (nearest + outward * double(offset))).GetLength());
+    }
+    std::printf("  dense polygons: %d inside, %d near, worst contact error %.3g\n",
+                inside, near, worst);
+    Check(inside > 50 && near > 5, "dense polygon points cover inside and near");
+    Check(moved == 0, "points clear of a dense polygon collider stay bit for bit");
+    Check(worst < 1e-5, "dense polygon contacts match a scan of every triangle");
+}
+
 static void CheckAnalyticLimitContact(double scale)
 {
     UsdGenSurfaceDesc s;
@@ -2645,6 +2744,7 @@ int main()
     CheckDeterminism();
     CheckCudaRejectsCollide();
     CheckSubdivisionLimit();
+    CheckDensePolygonCollider();
     CheckCutGrazingEntry();
     std::printf("testUsdGenCollide: %s\n", failures ? "FAILED" : "PASS");
     return failures ? 1 : 0;
