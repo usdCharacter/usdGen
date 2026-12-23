@@ -375,6 +375,49 @@ def Xform "World" {
         ++opened;
     }
     {
+        // Most packages write st indexed: the values once, and an index per
+        // face corner. Both builders hand the engine one value per corner.
+        auto stage = UsdStage::CreateInMemory();
+        Check(stage->GetRootLayer()->ImportFromString(R"USD(#usda 1.0
+def Xform "World" {
+    def Mesh "Skin" (prepend apiSchemas=["UsdGenRestAPI"]) {
+        point3f[] points = [(0,0,0),(1,0,0),(2,0,0),(0,1,0),(1,1,0),(2,1,0)]
+        int[] faceVertexCounts = [4,4]
+        int[] faceVertexIndices = [0,1,4,3, 1,2,5,4]
+        texCoord2f[] primvars:st = [(0,0),(0.5,0),(0.5,0.5),(0,0.5)] (
+            interpolation = "faceVarying"
+        )
+        int[] primvars:st:indices = [0,1,2,3, 3,2,1,0]
+    }
+    def UsdGenDescription "Coat" {
+        rel usdGen:surface = </World/Skin>
+        def Scope "Ops" {
+            def UsdGenScatter "scatter" {
+                float usdGen:density = 1
+            }
+        }
+    }
+}
+)USD"), "load indexed st fixture");
+        UsdGenGraphDescBuildOptions opts;
+        opts.time = 0;
+        auto const a = BuildGraphDescFromStage(stage, SdfPath("/World/Coat"), opts);
+        UsdImagingCreateSceneIndicesInfo info;
+        info.stage = stage;
+        auto const sis = UsdImagingCreateSceneIndices(info);
+        auto const b = BuildGraphDescFromHydra(*sis.finalSceneIndex, SdfPath("/World/Coat"), opts);
+        CheckDesc(a, b, "indexed st");
+        Check(a.surfaces.size() == 1 && a.surfaces[0].uv == usdGen::UsdGenVec2fArray{
+                  {0,0},{0.5f,0},{0.5f,0.5f},{0,0.5f}, {0,0.5f},{0.5f,0.5f},{0.5f,0},{0,0}},
+              "indexed st reaches the engine flattened");
+        auto const leaf = HdSampledDataSource::Cast(HdContainerDataSource::Get(
+            sis.finalSceneIndex->GetPrim(SdfPath("/World/Skin")).dataSource,
+            HdDataSourceLocator(TfToken("usdGen"), TfToken("rest"), TfToken("st"))));
+        Check(leaf && leaf->GetValue(0.0f).Get<VtVec2fArray>().size() == 8,
+              "the rest snapshot publishes indexed st flattened");
+        ++opened;
+    }
+    {
         auto stage = UsdStage::CreateInMemory();
         Check(stage->GetRootLayer()->ImportFromString(R"USD(#usda 1.0
 def Xform "World" {

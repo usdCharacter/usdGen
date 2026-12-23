@@ -172,9 +172,10 @@ _GetPrimvar(UsdPrim const &prim, TfToken const &name, UsdTimeCode time,
     if (!pv) {
         return;
     }
-    pv.Get(out, time);
+    // Indexed primvars come flattened, as they do through Hydra.
+    pv.ComputeFlattened(out, time);
     if (out->IsEmpty() && time != UsdTimeCode::Default()) {
-        pv.Get(out, UsdTimeCode::Default());
+        pv.ComputeFlattened(out, UsdTimeCode::Default());
     }
 }
 
