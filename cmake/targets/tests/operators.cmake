@@ -368,7 +368,7 @@ if(WIN32)
     # through popen, so it is Unix-only.
     usdgen_add_unix_only_test(testUsdGenSchemaUpToDate testUsdGenSchemaUpToDate)
     set(_usdgen_schema_uptodate_props SKIP_RETURN_CODE "77" NOT_RUN_RETURN_VALUES "77")
-elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/testUsdGenSchemaUpToDate.cpp")
+elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/api/testUsdGenSchemaUpToDate.cpp")
     add_executable(testUsdGenSchemaUpToDate tests/api/testUsdGenSchemaUpToDate.cpp)
     target_link_libraries(testUsdGenSchemaUpToDate PRIVATE usdGenSchema usd tf arch)
     target_compile_definitions(testUsdGenSchemaUpToDate PRIVATE
