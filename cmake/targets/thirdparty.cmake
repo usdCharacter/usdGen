@@ -106,4 +106,11 @@ set_target_properties(usdGen_ptex PROPERTIES
     POSITION_INDEPENDENT_CODE ON
     CXX_VISIBILITY_PRESET hidden
     VISIBILITY_INLINES_HIDDEN ON)
+# GCC 15 and 16 delete the stores that construct the object PtexReader::getData
+# returns for a constant face (points-to analysis of returned pointers, -O2 and
+# up), and the filter then calls through an unset vtable. GCC 14 does not.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
+   CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 15)
+    target_compile_options(usdGen_ptex PRIVATE -fno-tree-pta)
+endif()
 # --- END vendored ptex (usdGen_ptex) ---
