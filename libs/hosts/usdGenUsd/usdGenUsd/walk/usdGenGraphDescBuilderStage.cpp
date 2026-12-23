@@ -1184,10 +1184,14 @@ BuildGraphDescFromStage(
                 rel.GetName().GetString() == "usdGen:frozen:curves";
             bool const isColliders =
                 isCollide && rel.GetName().GetString() == "usdGen:colliders";
-            bool const isRegionMap =
-                (node.type == TfToken("UsdGenCurveSource") || node.type == TfToken("UsdGenDeform") ||
-                 node.type == TfToken("UsdGenGuideInterpolate")) &&
-                rel.GetName().GetString() == "usdGen:regionMap";
+            // Maps an operator reads one of: the region map of the operators
+            // with a surface cage, and Displace's height.
+            bool const isOneMap =
+                ((node.type == TfToken("UsdGenCurveSource") || node.type == TfToken("UsdGenDeform") ||
+                  node.type == TfToken("UsdGenGuideInterpolate")) &&
+                 rel.GetName().GetString() == "usdGen:regionMap") ||
+                (node.type == TfToken("UsdGenDisplace") &&
+                 rel.GetName().GetString() == "usdGen:displace:map");
             // Reference-lane curve sets of the whole-strand operators: trim
             // blades (Trim), card spines and the tile strand library
             // (CardSource). Matched by full name like part:curves.
@@ -1233,7 +1237,7 @@ BuildGraphDescFromStage(
                 bucket = &node.curves;
             } else if (isColliders) {
                 bucket = &nodeColliders;
-            } else if (isRegionMap) {
+            } else if (isOneMap) {
                 SdfPathVector targets;
                 rel.GetTargets(&targets);
                 // Schema relationships are present with zero targets when
@@ -1243,11 +1247,10 @@ BuildGraphDescFromStage(
                 if (targets.size() > 1) {
                     desc.validationErrors.push_back(
                         node.path.GetString() +
-                        ": usdGen:regionMap requires exactly one target");
+                        ": " + fullName + " requires exactly one target");
                 } else if (targets.size() == 1) {
                     node.maps.push_back(targets.front());
-                    node.mapBindings.push_back(
-                        {targets.front(), TfToken("usdGen:regionMap")});
+                    node.mapBindings.push_back({targets.front(), TfToken(fullName)});
                 }
                 continue;
             } else {

@@ -8,9 +8,12 @@
 #pragma once
 
 #include "usdGenExpr/cpuParameters.h"
+#include "usdGenSurface/surfaceInput.h"
+#include "usdGenCurves/ops/opUtil.h"
 #include "usdGenCurves/types/curveSet.h"
 #include "usdGen/api/graphSpec.h"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -48,6 +51,21 @@ private:
     UsdGenGraphSpec _world;            // what the private expression sees
     std::vector<double> _values;
     unsigned _components = 1;
+};
+
+/// Digest of what decides where on a map each strand root reads: the surface's
+/// rest mesh and its uv set. An operator that keeps the samples it captured
+/// digests this and not the surface's generation, which follows the pose, so
+/// it does not read its map again on every frame.
+class UsdGenRootMapSurfaceDigest
+{
+public:
+    uint64_t Digest(UsdGenSurfaceInputView const &surface);
+
+private:
+    opUtil::ContentDigestCache<UsdGenVec3f> _points;
+    opUtil::ContentDigestCache<int> _counts, _corners;
+    opUtil::ContentDigestCache<UsdGenVec2f> _uv;
 };
 
 } // namespace usdGen

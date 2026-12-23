@@ -7,7 +7,11 @@
 //       seeds): identity at zero effect, the height formula, roots behavior,
 //       the mask envelope, and connected-expression cooks for the map
 //       (per strand root) and the amount (per CV);
-//   (3) mode=vector and unknown modes fail closed.
+//   (3) mode=vector and unknown modes fail closed;
+//   (4) the map of rel usdGen:displace:map: read at the strand roots, refused
+//       when it cannot be, and captured again for an edit of the map, the
+//       rest surface or its uv set but not for a pose
+//       (testUsdGenDisplaceMap runs it from an authored stage).
 #include "utils/pxrInterop.h"
 #include "usdGen/compile/compiler.h"
 #include "usdGenUsd/lower.h"
@@ -343,6 +347,101 @@ static void CheckBadModeFailsClosed()
     Check(!Cook(bogus, &out), "Displace with an unknown mode fails closed");
 }
 
+// --- (4) the map relationship ----------------------------------------------
+
+// HeightDesc's two strands, each rooted on a quad of its own in the y = 0
+// plane, and a map bound to the operator.
+static UsdGenGraphDesc MapDesc(char const *mapType)
+{
+    UsdGenGraphDesc desc = HeightDesc({{TfToken("displace:amount"), VtValue(2.0f), false},
+                                       {TfToken("displace:base"), VtValue(0.5f), false}});
+    UsdGenSurfaceDesc surface;
+    surface.path = SdfPath("/scalp");
+    surface.faceVertexCounts = VtIntArray{4, 4};
+    surface.faceVertexIndices = VtIntArray{0, 1, 2, 3, 4, 5, 6, 7};
+    for (float const x : {0.0f, 3.0f})
+        for (auto const &corner : {GfVec2f(-0.5f, -0.5f), GfVec2f(-0.5f, 0.5f),
+                                   GfVec2f(0.5f, 0.5f), GfVec2f(0.5f, -0.5f)}) {
+            surface.points.push_back(usdGen::UsdGenVec3f(x + corner[0], 0.0f, corner[1]));
+            surface.uv.push_back(usdGen::UsdGenVec2f(corner[0] + 0.5f, corner[1] + 0.5f));
+        }
+    surface.restPoints = surface.points;
+    surface.surfaceGeneration = 1;
+    desc.surfaces.push_back(surface);
+    UsdGenMapDesc map;
+    map.path = SdfPath("/displace/Maps/height");
+    map.type = TfToken(mapType);
+    if (map.type == TfToken("UsdGenPaintMap")) {
+        map.paintSurface = surface.path;
+        map.paintPrimvar = TfToken("usdGen:paint:height");
+        map.paintInterpolation = TfToken("faceVarying");
+        map.paintValues = VtFloatArray{0.25f, 0.25f, 0.25f, 0.25f, 0.75f, 0.75f, 0.75f, 0.75f};
+    }
+    desc.maps.push_back(map);
+    for (UsdGenNodeDesc &node : desc.nodes) node.surfaces = {surface.path};
+    desc.nodes.back().maps = {map.path};
+    desc.nodes.back().mapBindings = {{map.path, TfToken("usdGen:displace:map")}};
+    return desc;
+}
+
+static void CheckMapCook()
+{
+    UsdGenCurveBuffer out;
+    Check(Cook(MapDesc("UsdGenPaintMap"), &out), "Displace with a map relationship cooks on the CPU");
+    if (out.totalCvs == 0) return;
+    bool heights = true;
+    for (int i = 0; i < 6; ++i)
+        heights = heights && Near(out.pz[size_t(i)], -0.5f, 1e-6f) &&
+            Near(out.pz[6 + size_t(i)], 0.5f, 1e-6f);
+    Check(heights, "Displace reads the bound map at each strand root");
+
+    // An expression, which only a description made in memory can connect here,
+    // takes the map's place.
+    UsdGenGraphDesc both = MapDesc("UsdGenPaintMap");
+    AddBinding(both, SdfPath("/displace/op"), SdfPath("/displace/Expressions/map"), "1.0",
+               TfToken("float"), FloatShape(), TfToken("displace:map"),
+               expr::Domain::Primitive, VtValue(0.0f));
+    Check(Cook(both, &out) && Near(out.pz[0], 1.0f, 1e-6f) && Near(out.pz[6], 1.0f, 1e-6f),
+          "Displace prefers a connected expression to the map");
+
+    Check(!Cook(MapDesc("UsdGenNoiseMap"), &out), "Displace refuses a map no kernel can sample");
+}
+
+static void CheckMapCaptureDigest()
+{
+    UsdGenOpRegistry const &registry = UsdGenOpRegistry::Get();
+    std::unique_ptr<UsdGenOp> const op = registry.Create(registry.Find(TfToken("UsdGenDisplace")));
+    auto digest = [&](UsdGenGraphDesc const &desc) {
+        usdGenTest::OpView view(op->Record(), &desc.nodes.back(), &desc);
+        UsdGenGraphSpec const spec = usdGenUsd::Lower(desc);
+        UsdGenCaptureContext ctx;
+        ctx.desc = &spec;
+        ctx.params = &view.View();
+        ctx.mapBindings = spec.nodes.back().mapBindings.data();
+        ctx.mapBindingCount = uint32_t(spec.nodes.back().mapBindings.size());
+        return op->CaptureDigest(ctx);
+    };
+    UsdGenGraphDesc const desc = MapDesc("UsdGenPaintMap");
+    UsdGenEpoch const first = digest(desc);
+    UsdGenGraphDesc posed = desc;
+    for (auto &p : posed.surfaces[0].points) p[1] += 1.0f;
+    posed.surfaces[0].surfaceGeneration = 2;
+    Check(digest(posed) == first, "Displace keeps its samples while the surface only moves");
+    UsdGenGraphDesc rest = desc;
+    rest.surfaces[0].restPoints[0][0] -= 0.25f;
+    UsdGenGraphDesc uv = desc;
+    uv.surfaces[0].uv[0][0] += 0.25f;
+    Check(digest(rest) != first && digest(uv) != first,
+          "Displace reads its map again for another rest surface or uv set");
+    UsdGenGraphDesc unbound = desc;
+    unbound.nodes.back().maps.clear();
+    unbound.nodes.back().mapBindings.clear();
+    UsdGenGraphDesc unboundRest = rest;
+    unboundRest.nodes.back().maps.clear();
+    unboundRest.nodes.back().mapBindings.clear();
+    Check(digest(unbound) == digest(unboundRest), "Displace without a map ignores the surface");
+}
+
 int main()
 {
     CheckRegistryContracts();
@@ -351,6 +450,8 @@ int main()
     CheckMapExpressionCook();
     CheckAmountExpressionCook();
     CheckBadModeFailsClosed();
+    CheckMapCook();
+    CheckMapCaptureDigest();
     std::printf("testUsdGenDisplace: %s\n", failures ? "FAILED" : "PASS");
     return failures ? 1 : 0;
 }

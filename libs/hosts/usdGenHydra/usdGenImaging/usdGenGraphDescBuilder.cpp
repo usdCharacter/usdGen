@@ -1347,24 +1347,25 @@ _HReadNode(HdSceneIndexBase &input, SdfPath const &p, _HdTime t)
     };
     if (node.type == TfToken("UsdGenScatter")) maskMaps("densityMap", "usdGen:densityMap");
     if (node.type == TfToken("UsdGenLength")) maskMaps("lengthMap", "usdGen:lengthMap");
-    if (node.type == TfToken("UsdGenCurveSource") || node.type == TfToken("UsdGenDeform") ||
-        node.type == TfToken("UsdGenGuideInterpolate")) {
-        SdfPathVector regionMap;
-        if (_HGetPathArray(ug, &regionMap, {"regionMap"})) {
-            // The schema relationship exists even when unauthored, so an
-            // empty target list is "not set". surfaceCage admission still
-            // requires a bound map later. More than one target is invalid.
-            if (regionMap.size() > 1) {
-                captured.validationErrors.push_back(
-                    node.path.GetString() +
-                    ": usdGen:regionMap requires exactly one target");
-            } else if (regionMap.size() == 1) {
-                node.maps.push_back(regionMap.front());
-                node.mapBindings.push_back(
-                    {regionMap.front(), TfToken("usdGen:regionMap")});
-            }
+    // Maps an operator reads one of.
+    auto oneMap = [&](std::initializer_list<char const *> locator, char const *relationship) {
+        SdfPathVector targets;
+        if (!_HGetPathArray(ug, &targets, locator)) return;
+        // The schema relationship exists even when unauthored, so an
+        // empty target list is "not set". surfaceCage admission still
+        // requires a bound map later. More than one target is invalid.
+        if (targets.size() > 1) {
+            captured.validationErrors.push_back(
+                node.path.GetString() + ": " + relationship + " requires exactly one target");
+        } else if (targets.size() == 1) {
+            node.maps.push_back(targets.front());
+            node.mapBindings.push_back({targets.front(), TfToken(relationship)});
         }
-    }
+    };
+    if (node.type == TfToken("UsdGenCurveSource") || node.type == TfToken("UsdGenDeform") ||
+        node.type == TfToken("UsdGenGuideInterpolate"))
+        oneMap({"regionMap"}, "usdGen:regionMap");
+    if (node.type == TfToken("UsdGenDisplace")) oneMap({"displace", "map"}, "usdGen:displace:map");
     return captured;
 }
 

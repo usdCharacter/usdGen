@@ -186,6 +186,13 @@ add_test(NAME testUsdGenLookColorMap COMMAND testUsdGenLookColorMap)
 set_tests_properties(testUsdGenLookColorMap PROPERTIES
     ENVIRONMENT_MODIFICATION "${_usdgen_m1_env}" LABELS "T1;look;maps" TIMEOUT 300)
 
+# usdGen:displace:map — the map a relationship gives Displace, through it too.
+add_executable(testUsdGenDisplaceMap tests/hosts/usdGenHydra/testUsdGenDisplaceMap.cpp)
+target_link_libraries(testUsdGenDisplaceMap PRIVATE usdGenTestUtilsHd)
+add_test(NAME testUsdGenDisplaceMap COMMAND testUsdGenDisplaceMap)
+set_tests_properties(testUsdGenDisplaceMap PROPERTIES
+    ENVIRONMENT_MODIFICATION "${_usdgen_m1_env}" LABELS "T1;operators;maps" TIMEOUT 300)
+
 add_executable(testUsdGenExpressionTransport tests/hosts/usdGenHydra/testUsdGenExpressionTransport.cpp)
 target_link_libraries(testUsdGenExpressionTransport PRIVATE usdGenTestUtilsHd)
 target_compile_definitions(testUsdGenExpressionTransport PRIVATE

@@ -320,4 +320,16 @@ bool UsdGenRootMap::ReadImage(UsdGenGraphSpec const &desc, UsdGenMapInputView co
     return true;
 }
 
+uint64_t UsdGenRootMapSurfaceDigest::Digest(UsdGenSurfaceInputView const &surface)
+{
+    opUtil::Digest d;
+    // A surface without rest points is its own rest.
+    d.Mix(_points.Digest(surface.data,
+                         surface.restPoints.empty() ? surface.points : surface.restPoints));
+    d.Mix(_counts.Digest(surface.data, surface.faceVertexCounts));
+    d.Mix(_corners.Digest(surface.data, surface.faceVertexIndices));
+    d.Mix(_uv.Digest(surface.data, surface.uv));
+    return d.h;
+}
+
 } // namespace usdGen

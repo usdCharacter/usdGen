@@ -31,6 +31,7 @@
 #include "pxr/usd/usd/stage.h"
 #include "pxr/usd/usd/timeCode.h"
 #include "pxr/usdImaging/usdImaging/sceneIndices.h"
+#include "pxr/usdImaging/usdImaging/stageSceneIndex.h"
 
 #include <algorithm>
 #include <cmath>
@@ -475,6 +476,74 @@ def Xform "World" {
             .SetTargets({SdfPath("/World/Coat/Maps/tint")});
         Check(BuildGraphDescFromStage(stage, SdfPath("/World/Coat"), opts).validationErrors.size() == 1,
               "unless an operator reads it as well");
+        ++opened;
+    }
+    {
+        // The map a relationship gives an operator: one, or an error.
+        auto stage = UsdStage::CreateInMemory();
+        Check(stage->GetRootLayer()->ImportFromString(R"USD(#usda 1.0
+def Xform "World" {
+    def Mesh "Skin" {
+        point3f[] points = [(0,0,0),(1,0,0),(1,0,1),(0,0,1)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0,1,2,3]
+        float[] primvars:height = [0, 0.25, 0.5, 1] ( interpolation = "faceVarying" )
+    }
+    def UsdGenDescription "Coat" {
+        rel usdGen:surface = </World/Skin>
+        def Scope "Ops" {
+            def UsdGenDisplace "displace" {
+                float usdGen:displace:amount = 0.1
+                rel usdGen:displace:map = </World/Coat/Maps/height>
+            }
+            def UsdGenScatter "scatter" {
+                float usdGen:density = 1
+            }
+        }
+        def Scope "Maps" {
+            def UsdGenPaintMap "height" {
+                rel usdGen:paint:surface = </World/Skin>
+                token usdGen:paint:primvar = "height"
+                asset usdGen:paint:bakedFile = @height.ptx@
+            }
+        }
+    }
+}
+)USD"), "load displace map fixture");
+        UsdImagingCreateSceneIndicesInfo info;
+        info.stage = stage;
+        auto const sis = UsdImagingCreateSceneIndices(info);
+        SdfPath const map("/World/Coat/Maps/height");
+        auto const compare = [&](std::string const &what) {
+            UsdGenGraphDescBuildOptions opts;
+            opts.time = 0;
+            sis.stageSceneIndex->ApplyPendingUpdates();
+            auto const a = BuildGraphDescFromStage(stage, SdfPath("/World/Coat"), opts);
+            auto const b = BuildGraphDescFromHydra(*sis.finalSceneIndex, SdfPath("/World/Coat"), opts);
+            CheckDesc(a, b, what);
+            Check(a.validationErrors == b.validationErrors, what + ": the same errors");
+            return b;
+        };
+        auto const one = compare("displace map");
+        UsdGenNodeDesc const &op = one.nodes.back();
+        Check(op.type == TfToken("UsdGenDisplace") && op.maps == SdfPathVector{map} &&
+                  op.mapBindings.size() == 1 && op.mapBindings[0].map == map &&
+                  op.mapBindings[0].relationship == TfToken("usdGen:displace:map") &&
+                  one.maps.size() == 1 && one.maps[0].paintValues.size() == 4 &&
+                  one.validationErrors.empty(),
+              "usdGen:displace:map binds its map to the operator");
+        UsdRelationship const rel = stage->GetPrimAtPath(op.path)
+            .GetRelationship(TfToken("usdGen:displace:map"));
+        rel.SetTargets({map, SdfPath("/World/Skin")});
+        auto const two = compare("two displace maps");
+        Check(two.nodes.back().mapBindings.empty() && two.validationErrors.size() == 1 &&
+                  two.validationErrors[0].find("usdGen:displace:map requires exactly one target") !=
+                      std::string::npos,
+              "and refuses two");
+        rel.SetTargets({});
+        auto const none = compare("no displace map");
+        Check(none.nodes.back().mapBindings.empty() && none.validationErrors.empty(),
+              "an empty relationship binds nothing");
         ++opened;
     }
     {
