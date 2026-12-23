@@ -153,7 +153,7 @@ std::unordered_set<std::string> const s_hydraStockNames{
     "categories",
     // Adapter-owned derived metadata is consumed explicitly by the
     // builder and must not enter S14's authored parameter sweep.
-    "expressionBindings", "expressions", "operatorOrder",
+    "expressionBindings", "expressions", "operatorOrder", "operatorOrderWarning",
     "usdGenRuntime", "usdGenCurveRest",
 };
 
@@ -1607,6 +1607,9 @@ CaptureGraphDescFromHydra(
         return result;
     }
     desc.terminal = operatorOrder.back();
+    std::string orderWarning;
+    if (_HGetTyped(descUg, t, &orderWarning, {"operatorOrderWarning"}) && !orderWarning.empty())
+        desc.warnings.push_back(std::move(orderWarning));
     std::unordered_map<std::string, UsdGenLane> curveRoles;
 
     if (HdContainerDataSourceHandle expressions = _HChild(descUg, "expressions")) {

@@ -158,6 +158,7 @@ struct UsdGenGraphDesc
     double   timeCodesPerSecond = 24.0; // USD default; expressions expose seconds
     UsdGenBackendId executionBackend = kUsdGenBackendCpu;   // UsdGenFindBackend at lowering
     std::vector<std::string> validationErrors;
+    std::vector<std::string> warnings;   // worth telling the author; the groom still cooks
 };
 
 }  // namespace usdGen

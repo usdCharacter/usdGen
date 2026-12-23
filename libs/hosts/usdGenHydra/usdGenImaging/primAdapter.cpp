@@ -27,6 +27,7 @@
 #include "usdGen/api/sharedCell.h"
 
 #include "usdGenUsd/walk/expressionConnection.h"
+#include "usdGenUsd/walk/usdGenOperatorOrder.h"
 
 #include "usdGenUsd/resolve/sdfValueShape.h"
 
@@ -127,12 +128,32 @@ private:
     UsdPrim _description;
 };
 
+// What an author should know about that order (usdGenOperatorOrder.h).
+class _OperatorOrderWarningDataSource final
+    : public HdTypedSampledDataSource<std::string>
+{
+public:
+    HD_DECLARE_DATASOURCE(_OperatorOrderWarningDataSource);
+    explicit _OperatorOrderWarningDataSource(UsdPrim const &description)
+        : _description(description) {}
+    bool GetContributingSampleTimesForInterval(Time, Time,
+                                                std::vector<Time> *) override
+    { return false; }
+    VtValue GetValue(Time t) override { return VtValue(GetTypedValue(t)); }
+    std::string GetTypedValue(Time) override
+    { return ::usdGenImaging::UsdGenOperatorOrderWarning(_description); }
+private:
+    UsdPrim _description;
+};
+
 HdContainerDataSourceHandle
 _OperatorOrderDataSource(UsdPrim const &description)
 {
     return HdRetainedContainerDataSource::New(
         TfToken("operatorOrder"),
-        _OperatorOrderDataSource::New(description));
+        _OperatorOrderDataSource::New(description),
+        TfToken("operatorOrderWarning"),
+        _OperatorOrderWarningDataSource::New(description));
 }
 
 HdSampledDataSourceHandle

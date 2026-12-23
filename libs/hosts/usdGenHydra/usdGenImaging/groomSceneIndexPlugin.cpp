@@ -2060,6 +2060,10 @@ struct UsdGenGroomSceneIndex::_State : std::enable_shared_from_this<_State> {
             if (input.dormant) {
                 groom->hidden = true;
             } else {
+                // Said when a groom arrives with it, not on every edit after.
+                if (input.desc && (!groom->desc || groom->desc->warnings != input.desc->warnings))
+                    for (std::string const &warning : input.desc->warnings)
+                        TF_WARN("usdGen: %s", warning.c_str());
                 groom->desc = input.desc;
                 groom->dependencies = input.dependencies;
                 groom->cache = input.cache;

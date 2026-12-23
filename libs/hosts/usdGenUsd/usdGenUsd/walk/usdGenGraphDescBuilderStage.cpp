@@ -8,6 +8,7 @@
 #include "usdGenUsd/walk/expressionConnection.h"
 #include "usdGenUsd/resolve/imageMapCache.h"
 #include "usdGenUsd/walk/usdGenGraphDescShared.h"
+#include "usdGenUsd/walk/usdGenOperatorOrder.h"
 
 #include "usdGenUsd/resolve/authoredPlaneConvert.h"
 #include "usdGenUsd/resolve/sdfValueShape.h"
@@ -1108,6 +1109,8 @@ BuildGraphDescFromStage(
         return desc;
     }
     desc.terminal = operatorOrder.back();
+    if (std::string warning = UsdGenOperatorOrderWarning(descPrim); !warning.empty())
+        desc.warnings.push_back(std::move(warning));
     std::unordered_map<std::string, UsdGenLane> curveRoles;
 
     // Expressions are providers, never stack nodes.  Preserve native output

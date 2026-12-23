@@ -1,6 +1,7 @@
 // Hierarchy topology contract: composed reverse-sibling post-order is the
 // entire operator stack.  Deliberately authored legacy edges below are
-// malicious/no-op inputs and must not affect the derived graph.
+// malicious/no-op inputs and must not affect the derived graph.  A weaker
+// opinion that brings an operator to the front of that order is reported.
 #include "utils/pxrInterop.h"
 #include "usdGenUsd/walk/usdGenGraphDescBuilderStage.h"
 #include "usdGenUsd/lower.h"
@@ -10,13 +11,16 @@
 #include "pxr/usd/sdf/layer.h"
 #include "pxr/usd/sdf/namespaceEdit.h"
 #include "pxr/usd/sdf/primSpec.h"
+#include "pxr/usd/usd/prim.h"
 #include "pxr/usd/usd/stage.h"
+#include "pxr/usd/usd/variantSets.h"
 #include "pxr/usdImaging/usdImaging/sceneIndices.h"
 #include "pxr/usdImaging/usdImaging/stageSceneIndex.h"
 #include "pxr/imaging/hd/sceneIndexObserver.h"
 
 #include <algorithm>
 #include <cstdio>
+#include <string>
 #include <vector>
 
 PXR_NAMESPACE_USING_DIRECTIVE
@@ -92,6 +96,99 @@ _HasRenameOrRemoveAdd(_NoticeObserver const &observer,
 }
 
 }  // namespace
+
+/// A variant that only overrides an operator still composes it first.  Both
+/// builders say so, with the line that restores the order as it is written.
+bool
+_ChecksOrderWarning()
+{
+    UsdStageRefPtr const stage = UsdStage::CreateInMemory("order.usda");
+    if (!stage->GetRootLayer()->ImportFromString(R"USD(#usda 1.0
+def Mesh "Skin"
+{
+    int[] faceVertexCounts = [4]
+    int[] faceVertexIndices = [0, 1, 2, 3]
+    point3f[] points = [(0,0,0), (1,0,0), (1,0,1), (0,0,1)]
+}
+def UsdGenDescription "Fur" (
+    variants = { string density = "hero" }
+    prepend variantSets = "density"
+)
+{
+    rel usdGen:surface = </Skin>
+    def Scope "Ops"
+    {
+        def UsdGenWidth "width"
+        {
+        }
+        def UsdGenGrow "grow"
+        {
+        }
+        def UsdGenScatter "scatter"
+        {
+        }
+    }
+    variantSet "density" = {
+        "hero" {
+        }
+        "preview" {
+            over "Ops"
+            {
+                over "scatter"
+                {
+                    float usdGen:density = 5
+                }
+            }
+        }
+        "frizzy" {
+            over "Ops"
+            {
+                def UsdGenFrizz "frizz"
+                {
+                }
+            }
+        }
+    }
+}
+)USD")) return false;
+    UsdPrim const fur = stage->GetPrimAtPath(SdfPath("/Fur"));
+    UsdPrim const ops = stage->GetPrimAtPath(SdfPath("/Fur/Ops"));
+    UsdImagingCreateSceneIndicesInfo info;
+    info.stage = stage;
+    UsdImagingSceneIndices const indices = UsdImagingCreateSceneIndices(info);
+    bool ok = true;
+    auto const expect = [&](char const *what, char const *last, std::string const &warning) {
+        indices.stageSceneIndex->ApplyPendingUpdates();
+        for (usdGen::UsdGenGraphDesc const &desc :
+             {usdGenImaging::BuildGraphDescFromStage(stage, fur.GetPath()),
+              usdGenImaging::BuildGraphDescFromHydra(*indices.finalSceneIndex, fur.GetPath())}) {
+            bool const said = desc.warnings.size() == 1 && !warning.empty() &&
+                desc.warnings[0].find(warning) != std::string::npos;
+            if (desc.terminal.GetName() == last && (warning.empty() ? desc.warnings.empty() : said))
+                continue;
+            ok = false;
+            std::fprintf(stderr, "%s: %s runs last, %zu warnings%s%s\n", what,
+                         desc.terminal.GetText(), desc.warnings.size(),
+                         desc.warnings.empty() ? "" : ": ",
+                         desc.warnings.empty() ? "" : desc.warnings[0].c_str());
+        }
+    };
+    UsdVariantSet density = fur.GetVariantSet("density");
+    std::string const fix = "reorder nameChildren = [\"width\", \"grow\", \"scatter\"]";
+    expect("as written", "width", "");
+    density.SetVariantSelection("preview");
+    expect("a variant overrides scatter", "scatter", fix);
+    ops.SetChildrenReorder({TfToken("width"), TfToken("grow"), TfToken("scatter")});
+    expect("the order it suggests", "width", "");
+    ops.ClearChildrenReorder();
+    density.SetVariantSelection("frizzy");
+    expect("a variant adds an operator", "frizz", "");
+    density.SetVariantSelection("hero");
+    stage->SetEditTarget(stage->GetSessionLayer());
+    stage->OverridePrim(SdfPath("/Fur/Ops/scatter"));
+    expect("a stronger layer overrides scatter", "width", "");
+    return ok;
+}
 
 int
 main()
@@ -297,5 +394,5 @@ def UsdGenDescription "hair"
         return 16;
     }
     indices.finalSceneIndex->RemoveObserver(observerPtr);
-    return 0;
+    return _ChecksOrderWarning() ? 0 : 17;
 }

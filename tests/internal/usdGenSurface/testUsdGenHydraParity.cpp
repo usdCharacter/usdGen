@@ -248,6 +248,7 @@ int CheckDesc(UsdGenGraphDesc const &a, UsdGenGraphDesc const &b,
     for (size_t i = 0; i < std::min(a.maps.size(), b.maps.size()); ++i) {
         CheckMap(a.maps[i], b.maps[i], i);
     }
+    CheckEq(a.warnings, b.warnings, ctx + "warnings");
     CheckEq(a.look.rootColor, b.look.rootColor, ctx + "look.rootColor");
     CheckEq(a.look.tipColor, b.look.tipColor, ctx + "look.tipColor");
     CheckEq(a.look.rampColors, b.look.rampColors, ctx + "look.rampColors");
