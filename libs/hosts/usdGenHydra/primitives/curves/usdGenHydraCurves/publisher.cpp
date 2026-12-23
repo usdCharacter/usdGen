@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Nick Burkard
 // SPDX-License-Identifier: MIT
-// Curve publisher: a curve terminal's tiles (look bake, preview colours,
+// Curve publisher: a curve terminal's tiles (look and colour map bake, preview colours,
 // carry-over and points-only refresh), fur occlusion and the scalp cap, the
 // RBF playback binding and the prim-set signature; the diff of two
 // publications and their cache charge. Moved out of sessionCooker (6.3).
@@ -17,6 +17,7 @@
 #include "usdGen/api/deformBinding.h"
 #include "usdGen/api/publishDesc.h"
 #include "usdGen/api/compile.h"
+#include "usdGen/api/diagnostics.h"
 #include "usdGenUsd/debugCodes.h"
 #include "usdGen/api/generation.h"
 #include "usdGen/api/ext/workDispatcher.h"
@@ -40,6 +41,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -132,6 +134,18 @@ struct UsdGenPreviewColors
     uint64_t digest = 0;           // 0 exactly when inactive
 };
 
+/// usdGen:look:colorMap at every strand root, indexed like the terminal buffer.
+struct UsdGenLookMapColors
+{
+    bool active = false;
+    std::vector<GfVec3f> colors;   // linear, one per curve
+    uint64_t digest = 0;           // 0 exactly when inactive
+    // What `colors` was read from: the map, and the surfaces that placed the roots.
+    UsdGenNodeKey map;
+    uint64_t identity = 0;
+    std::vector<UsdGenInputRecord> surfaces;
+};
+
 // The CurveSet's publish hooks (curvePublishDesc.cpp); null before registration.
 UsdGenPublishDesc const *CurvePublishDesc()
 {
@@ -145,6 +159,8 @@ struct _State final : UsdGenPublisherState
     std::unique_ptr<UsdGenPublishHookState> hooks;   // the publish hooks' state
     UsdGenCurveSlots slots;         // the terminal's static channel slots
     UsdGenPreviewColors colors;     // the last build's usdGen:preview colours
+    std::unique_ptr<UsdGenPublishHookState> mapHooks;   // a second state, for the look's map
+    UsdGenLookMapColors map;        // the last build's usdGen:look:colorMap colours
     // Identity of the fur density volume's non-tile inputs (occluder meshes,
     // grid parameters): the tile COW check alone cannot see them change.
     uint64_t furVolumeKey = 0;
@@ -159,7 +175,24 @@ struct TileInputs
     UsdGenCurveColumns const &term;
     UsdGenSpan<const UsdGenChunkRange> chunks;
     UsdGenPreviewColors const &colors;
+    UsdGenLookMapColors const &map;
 };
+
+/// Digest of a set of colours; never 0.
+uint64_t ColorsDigest(uint64_t salt, TfToken const &name, std::vector<GfVec3f> const &colors)
+{
+    auto mix = [](uint64_t h, uint64_t value) {
+        return h ^ (value + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2));
+    };
+    uint64_t digest = mix(1469598103934665603ULL, salt);
+    digest = mix(digest, name.Hash());
+    for (GfVec3f const &c : colors) {
+        uint32_t bits[3];
+        std::memcpy(bits, c.data(), sizeof(bits));
+        digest = mix(mix(mix(digest, bits[0]), bits[1]), bits[2]);
+    }
+    return digest | 1u;
+}
 
 // Colours of the previewed values, indexed like the terminal buffer.
 void PreviewColors(UsdGenGraphSpec const &spec, UsdGenCurveColumns const &term,
@@ -184,17 +217,68 @@ void PreviewColors(UsdGenGraphSpec const &spec, UsdGenCurveColumns const &term,
                                    values.values.data() + i * k, k);
         }
     }
-    auto mix = [](uint64_t h, uint64_t value) {
-        return h ^ (value + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2));
-    };
-    uint64_t digest = mix(1469598103934665603ULL, out->perCv ? 2u : 1u);
-    digest = mix(digest, preview.previewShading.Hash());
-    for (GfVec3f const &c : out->colors) {
-        uint32_t bits[3];
-        std::memcpy(bits, c.data(), sizeof(bits));
-        digest = mix(mix(mix(digest, bits[0]), bits[1]), bits[2]);
+    out->digest = ColorsDigest(out->perCv ? 2u : 1u, preview.previewShading, out->colors);
+}
+
+// The look's colour map at every strand root. The primitive reads it as it
+// reads a map to preview, through a spec that previews nothing else.
+void LookMapColors(UsdGenPublishContext const &ctx, UsdGenPublishDesc const *publish,
+                   UsdGenCurveColumns const &term, _State *state)
+{
+    UsdGenGraphSpec const &spec = *ctx.spec;
+    usdGenUsd::UsdGenPresentation const &presentation = PresentationOf(spec);
+    UsdGenNodeKey const key = presentation.colorMap;
+    UsdGenLookMapColors *const out = &state->map;
+    UsdGenHydraMap map;
+    // A preview replaces the look, and bakeTarget "none" bakes nothing.
+    if (!key.IsValid() || state->colors.active ||
+        presentation.look.bakeTarget == hydraCurvesTokens::none() || !publish ||
+        !publish->previewValues || !UsdGenHydraFindMap(spec, key, &map)) {
+        *out = UsdGenLookMapColors();
+        return;
     }
-    out->digest = digest | 1u;
+    // A strand that only moved still reads the same texel.
+    UsdGenSpan<const UsdGenInputRecord> const surfaces = UsdGenHydraSurfaceInputs(spec);
+    if (out->active && ctx.pointsOnly && ctx.previous && !ctx.rebuildAll &&
+        out->map == key && out->identity == map.identity &&
+        std::equal(surfaces.begin(), surfaces.end(), out->surfaces.begin(), out->surfaces.end(),
+                   UsdGenHydraSameRestMesh))
+        return;
+    *out = UsdGenLookMapColors();
+    if (!state->mapHooks && publish->createState) state->mapHooks.reset(publish->createState());
+
+    UsdGenGraphSpec reading = spec;
+    reading.preview = UsdGenPreviewSpec();
+    reading.preview.source = key;
+    reading.preview.mapChannels = 3;
+    UsdGenDiagnostics said;
+    UsdGenPublishContext mapContext = ctx;
+    mapContext.spec = &reading;
+    mapContext.diag = &said;
+    UsdGenPreviewValues values;
+    bool const read = publish->previewValues(mapContext, state->mapHooks.get(), &values, &said);
+    for (std::string const &warning : said.warnings) {
+        std::string_view text(warning), prefix("usdGen:preview: ");
+        if (text.substr(0, prefix.size()) == prefix) text.remove_prefix(prefix.size());
+        if (ctx.diag) ctx.diag->Warn("usdGen:look:colorMap: " + std::string(text));
+    }
+    // A map that gives no value leaves the look as it is authored.
+    size_t const curves = term.totalCurves, k = values.components;
+    if (!read || !values.active || values.level != 1 || !k || values.values.size() < curves * k)
+        return;
+    out->active = true;
+    out->map = key;
+    out->identity = map.identity;
+    out->surfaces.assign(surfaces.begin(), surfaces.end());
+    out->colors.assign(curves, GfVec3f(1.0f));
+    for (size_t c = 0; c < curves; ++c) {
+        if (!values.present.empty() && (c >= values.present.size() || !values.present[c])) continue;
+        double const *const v = values.values.data() + c * k;
+        // One value arrives as an operator reads it; three are the bare texel.
+        out->colors[c] = k < 3 ? GfVec3f(float(v[0]))
+            : GfVec3f(map.Shape(float(v[0])), map.Shape(float(v[1])), map.Shape(float(v[2])));
+    }
+    out->digest = ColorsDigest(3u, TfToken(), out->colors);
 }
 
 void Phase(UsdGenPublishContext const &ctx, char const *name,
@@ -527,6 +611,12 @@ UsdGenTilePublication BuildTile(TileInputs const &in, UsdGenChunkGroup const &tv
         look.rootColor != lookFallback.rootColor ||
         look.tipColor != lookFallback.tipColor ||
         !look.rampColors.empty();
+    GfVec3f rootColor, tipColor;
+    UsdGenLookEnds(look, &rootColor, &tipColor);
+    // usdGen:look:colorMap multiplies the look at every strand. Alone, it is the
+    // strand's colour: the fallback brown under it would only darken it.
+    bool const mapped = in.map.active && !displayColor;
+    if (mapped && !authoredLook) rootColor = tipColor = GfVec3f(1.0f);
 
     // The rest of the look as CONSTANT primvars, so the shading of a groom
     // does not depend on the tile keeping the synthetic material: a user who
@@ -559,13 +649,20 @@ UsdGenTilePublication BuildTile(TileInputs const &in, UsdGenChunkGroup const &tv
         entry.output = std::move(plane);
         extraPlanes.push_back(std::move(entry));
     };
-    if (authoredLook) {
-        // Ramp-aware, matching UsdGenTilePublisher::_LookColors: the shader
-        // has one lerp, so a multi-stop ramp presents as its last stop.
-        GfVec3f const tip = look.rampColors.size() >= 2
-            ? look.rampColors[look.rampColors.size() - 1]
-            : look.tipColor;
-        addLookConstant(kHairTipColor, {tip[0], tip[1], tip[2]});
+    // The shader has one lerp, so a multi-stop ramp presents as its two ends.
+    if (authoredLook && !mapped)
+        addLookConstant(kHairTipColor, {tipColor[0], tipColor[1], tipColor[2]});
+    // Under a colour map the tip differs from strand to strand, as the root does.
+    UsdGenPlane mappedTip;
+    bool const tipPerCurve = mapped &&
+        std::none_of(extraPlanes.begin(), extraPlanes.end(),
+                     [](auto const &e) { return e.output.name == kHairTipColor.GetString(); });
+    if (tipPerCurve) {
+        mappedTip.name = usdGenUsd::ToToken(kHairTipColor);
+        mappedTip.interpolation = UsdGenTokens().uniform;
+        mappedTip.type = UsdGenTokens().float_;
+        mappedTip.arity = 3;
+        mappedTip.f.reserve(size_t(tv.live[0]) * 3);
     }
     if (look.rampExponent != lookFallback.rampExponent)
         addLookConstant(kHairColorRamp,
@@ -587,12 +684,14 @@ UsdGenTilePublication BuildTile(TileInputs const &in, UsdGenChunkGroup const &tv
     // `bakeTarget != TfToken("none")` -- a token-registry lookup -- for
     // every curve (1M lookups at bench scale, and a mutex convoy under
     // tile threading). The mode below selects the identical branch.
-    enum ColorMode { NoColor, Preview, Plane, SourcePlane, Root };
+    enum ColorMode { NoColor, Preview, Plane, SourcePlane, Root, Mapped };
     ColorMode colorMode = NoColor;
     if (previewColors.active)
         colorMode = Preview;
     else if (displayColor)
         colorMode = Plane;
+    else if (mapped)
+        colorMode = Mapped;
     else if (look.bakeTarget != hydraCurvesTokens::none())
         colorMode = (!authoredLook && sourceColor) ? SourcePlane : Root;
     // Extra planes partitioned once per tile (bit-identical): the CV loop
@@ -645,7 +744,7 @@ UsdGenTilePublication BuildTile(TileInputs const &in, UsdGenChunkGroup const &tv
     if (useBulk)
         useBulk = _BuildTilePublicationBulk(tv, term, chunks,
                                             colorMode == Root,
-                                            look.rootColor, &pub,
+                                            rootColor, &pub,
                                             &depSurface, &hasDep);
     if (!useBulk) {
         for (uint32_t i = 0; i < tv.chunkCount; ++i) {
@@ -703,7 +802,13 @@ UsdGenTilePublication BuildTile(TileInputs const &in, UsdGenChunkGroup const &tv
                 else if (colorMode == SourcePlane)
                     _GatherColor(*sourceColor, g, p0, &pub.displayColor);
                 else if (colorMode == Root)
-                    pub.displayColor.push_back(look.rootColor);
+                    pub.displayColor.push_back(rootColor);
+                else if (colorMode == Mapped) {
+                    GfVec3f const map = g < in.map.colors.size() ? in.map.colors[g] : GfVec3f(1.0f);
+                    pub.displayColor.push_back(GfCompMult(rootColor, map));
+                    if (tipPerCurve)
+                        for (int k = 0; k < 3; ++k) mappedTip.f.push_back(tipColor[k] * map[k]);
+                }
                 for (ExtraPlanePublication *extra : uniformPlanes)
                     _GatherPlaneElement(*extra->source, g, &extra->output);
             }
@@ -711,6 +816,7 @@ UsdGenTilePublication BuildTile(TileInputs const &in, UsdGenChunkGroup const &tv
     }
     for (auto& extra : extraPlanes)
         pub.extraUniform.push_back(std::move(extra.output));
+    if (tipPerCurve) pub.extraUniform.push_back(std::move(mappedTip));
     std::sort(pub.extraUniform.begin(), pub.extraUniform.end(),
               [](UsdGenPlane const& left, UsdGenPlane const& right) {
                   return left.name < right.name;
@@ -868,7 +974,7 @@ UsdGenRef<const UsdGenPublication> BuildPublication(UsdGenPublishContext const &
     UsdGenRef<UsdGenCurvePublication> const out = UsdGenNewCurvePublication();
     UsdGenCurvePublication &gen = *out;
     gen.tiles.reserve(ctx.groups.size());
-    TileInputs const inputs{spec, term, ctx.chunks, state.colors};
+    TileInputs const inputs{spec, term, ctx.chunks, state.colors, state.map};
 
     // usdGen:preview recolours every tile, including those whose geometry
     // this cook did not touch.
@@ -879,6 +985,7 @@ UsdGenRef<const UsdGenPublication> BuildPublication(UsdGenPublishContext const &
             !publish->previewValues(ctx, state.hooks.get(), &values, ctx.diag))
             values = UsdGenPreviewValues{};
         PreviewColors(spec, term, values, &state.colors);
+        LookMapColors(ctx, publish, term, &state);
     }
     gen.colorDigest = state.colors.digest;
     // ...and so does usdGen:look, which is baked into every tile's
@@ -911,6 +1018,7 @@ UsdGenRef<const UsdGenPublication> BuildPublication(UsdGenPublishContext const &
         mix(&h, lk.bakeMode.Hash());
         mix(&h, lk.bakeTarget.Hash());
         mix(&h, lk.bakePrimvar.Hash());
+        if (state.map.active) mix(&h, state.map.digest);
         gen.colorDigest = h;
     }
     const bool recolour = prev && prev->colorDigest != gen.colorDigest;
@@ -1140,11 +1248,15 @@ UsdGenRef<const UsdGenPublication> BuildGroupPublication(UsdGenPublishContext co
                                                          uint16_t group)
 {
     if (!ctx.spec || !ctx.terminal || group >= ctx.groups.size()) return {};
+    // The look's colour map is read over the whole terminal, once it is done:
+    // such a groom streams no groups.
+    if (PresentationOf(*ctx.spec).colorMap.IsValid()) return {};
     // Streamed groups never carry preview colours: the engine streams only
     // when no preview is active.
     UsdGenPreviewColors const none{};
+    UsdGenLookMapColors const noMap{};
     UsdGenCurveColumns const term = UsdGenCurveColumns::Of(*ctx.terminal);
-    TileInputs const inputs{*ctx.spec, term, ctx.chunks, none};
+    TileInputs const inputs{*ctx.spec, term, ctx.chunks, none, noMap};
     UsdGenRef<UsdGenCurvePublication> one = UsdGenNewCurvePublication();
     one->tiles.push_back(BuildTile(inputs, ctx.groups[group]));
     one->groups = 1;

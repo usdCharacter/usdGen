@@ -53,8 +53,8 @@ USDGEN_EXPR_API bool UsdGenNodeEmitsLimitSurfaceUv(UsdGenGraphSpec const &desc, 
 
 /// Parses a map prim's usdGen:map:* params once (the map types'
 /// parseOptions). Unauthored or mistyped params keep their defaults.
-bool UsdGenParseMapOptions(UsdGenMapInputView const &map, UsdGenMapOptions *out,
-                           std::string *error);
+USDGEN_EXPR_API bool UsdGenParseMapOptions(UsdGenMapInputView const &map, UsdGenMapOptions *out,
+                                           std::string *error);
 
 /// One connected destination's evaluated values, decoded from the typed
 /// destination buffer into doubles. `count` is 1 for the groom domain, the

@@ -546,7 +546,9 @@ bool UsdGenCpuParameters::ResolveSamplers(UsdGenGraphSpec const &desc,
                 state->texture = UsdGenPtexTexture::Open(std::string(map->resolvedAssetPath), options, &error);
             else if (map->paintValues.empty())
                 warnings_.push_back(call + ": " + desc.Label(map->key) +
-                    " carries no paint payload (see the capture errors); using usdGen:map:default");
+                    " carries no paint values: usdGen:paint:surface must name the painted mesh and "
+                    "usdGen:paint:primvar a faceVarying float or color3f primvar on it; "
+                    "using usdGen:map:default");
             if (state->texture) {
                 const int window = state->texture->SampleChannels();
                 if ((state->channel < 0 && window < 3) || state->channel >= window)

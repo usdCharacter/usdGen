@@ -451,6 +451,8 @@ bool PlaybackCompatible(Desc const& a, Desc const& b) {
         a.look.hueJitter != b.look.hueJitter ||
         a.look.valueJitter != b.look.valueJitter ||
         a.look.jitterSeed != b.look.jitterSeed ||
+        a.look.colorMap != b.look.colorMap ||
+        a.look.colorMapMode != b.look.colorMapMode ||
         a.preview.source != b.preview.source ||
         a.preview.colorMap != b.preview.colorMap ||
         a.preview.range != b.preview.range ||

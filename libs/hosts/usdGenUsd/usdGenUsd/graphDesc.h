@@ -118,9 +118,8 @@ struct UsdGenMapDesc : UsdGenMapData
 
 /// usdGen:preview:* on the description (UsdGenPreviewSpec and the
 /// presentation's preview colours). 'source' is the
-/// first authored target, unresolved: a UsdGenExpression prim, a
-/// UsdGenPtexMap prim (the builders add it to 'maps') or an operator
-/// attribute path.
+/// first authored target, unresolved: a UsdGenExpression prim, a map prim
+/// (the builders add it to 'maps') or an operator attribute path.
 struct UsdGenPreviewDesc
 {
     SdfPath  source;                    // empty == no preview

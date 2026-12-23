@@ -15,6 +15,7 @@
 #include "pxr/base/gf/vec2f.h"
 #include "pxr/base/gf/vec3f.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -92,10 +93,32 @@ struct UsdGenHydraSurfaceMesh {
     GfMatrix4d worldMatrix{1.0};
 };
 USDGEN_HYDRA_CURVES_API UsdGenHydraSurfaceMesh UsdGenHydraSurfaceMeshOf(UsdGenInputRecord const &) noexcept;
+/// True when both surface records carry the very same rest mesh and uv set. An
+/// unchanged column keeps its address from one lowering to the next, and no
+/// other column can take that address while one of the records is held.
+USDGEN_HYDRA_CURVES_API bool UsdGenHydraSameRestMesh(UsdGenInputRecord const &,
+                                                     UsdGenInputRecord const &) noexcept;
+
+/// What the publisher needs to know of a map input (the kind with the Map
+/// role): an identity that moves with any edit of its contents or parameters,
+/// and how usdGen:map:scale, offset and clamp shape a sample of it.
+struct UsdGenHydraMap {
+    uint64_t identity = 0;
+    float scale = 1.0f, offset = 0.0f;
+    GfVec2f clamp{0.0f, 0.0f};             // empty: no clamp
+    float Shape(float sample) const noexcept
+    {
+        sample = sample * scale + offset;
+        return clamp[0] < clamp[1] ? std::min(clamp[1], std::max(clamp[0], sample)) : sample;
+    }
+};
+/// False when the spec has no map 'key'.
+USDGEN_HYDRA_CURVES_API bool UsdGenHydraFindMap(UsdGenGraphSpec const &spec, UsdGenNodeKey key,
+                                                UsdGenHydraMap *out);
 
 /// Registration only (usdGenRegister_usdGenHydraCurves): interns the names
-/// above and resolves the curve type and the surface kind. False with a
-/// reason when UsdGenCurveSet is not registered.
+/// above and resolves the curve type and the surface and map kinds. False with
+/// a reason when UsdGenCurveSet is not registered.
 bool UsdGenHydraCurvesResolveNames(char const **reason);
 
 }  // namespace usdGen

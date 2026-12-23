@@ -1379,7 +1379,11 @@ BuildGraphDescFromStage(
         }
     };
 
-    auto mapFor = [&](SdfPath const &p) {
+    // `shapes`: an operator or an expression reads the map. One that only
+    // colours the strands may be unusable: its reader reports it, and the
+    // groom still cooks.
+    std::vector<std::string> unreported;
+    auto mapFor = [&](SdfPath const &p, bool shapes = true) {
         if (mapIndex.count(p.GetString())) {
             return;
         }
@@ -1401,7 +1405,7 @@ BuildGraphDescFromStage(
             _PullParams(prim, time, &map.params);
             if (map.type == TfToken("UsdGenPaintMap")) {
                 _CapturePaintMap(stage, prim, time, &map,
-                                 &desc.validationErrors);
+                                 shapes ? &desc.validationErrors : &unreported);
             }
         }
         mapIndex.emplace(p.GetString(), desc.maps.size());
@@ -1479,6 +1483,16 @@ BuildGraphDescFromStage(
               UsdTimeCode::Default(), &look.valueJitter);
     _GetTyped(descPrim.GetAttribute(TfToken("usdGen:look:jitterSeed")),
               UsdTimeCode::Default(), &look.jitterSeed);
+    _GetToken(descPrim, "usdGen:look:colorMapMode", &look.colorMapMode);
+    if (UsdRelationship const rel =
+            descPrim.GetRelationship(TfToken("usdGen:look:colorMap"))) {
+        SdfPathVector targets;
+        rel.GetForwardedTargets(&targets);
+        if (!targets.empty()) {
+            look.colorMap = targets.front().GetPrimPath();
+            mapFor(look.colorMap, false);
+        }
+    }
 
     // usdGen:preview:* (viewport value preview). The source stays unresolved
     // except that a map target joins the map pool, so the cooker can read it.
@@ -1497,7 +1511,7 @@ BuildGraphDescFromStage(
     if (preview.source.IsPrimPath()) {
         UsdPrim const target = stage->GetPrimAtPath(preview.source);
         if (target && UsdGenIsMapTypeName(target.GetPrimTypeInfo().GetTypeName()))
-            mapFor(preview.source);
+            mapFor(preview.source, false);
     }
 
     // purpose / visibility inherited by hand to every tile (C2): read the

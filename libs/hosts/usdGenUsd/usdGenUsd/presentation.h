@@ -21,6 +21,7 @@
 #include "pxr/base/tf/token.h"
 #include "pxr/base/vt/array.h"
 #include "pxr/base/vt/types.h"
+#include "pxr/usd/sdf/path.h"
 
 #include <cstdint>
 
@@ -41,12 +42,14 @@ inline constexpr char kPresentationBsplineText[] = "bspline";
 inline constexpr char kPresentationHeatText[] = "heat";
 inline constexpr char kPresentationLitText[] = "lit";
 inline constexpr char kPresentationAllPurposeText[] = "allPurpose";
+inline constexpr char kPresentationBakeText[] = "bake";
 inline UsdGenTextToken<kPresentationCatmullRomText> const s_presentationCatmullRom{};
 inline UsdGenTextToken<kPresentationDisplayColorText> const s_presentationDisplayColor{};
 inline UsdGenTextToken<kPresentationBsplineText> const s_presentationBspline{};
 inline UsdGenTextToken<kPresentationHeatText> const s_presentationHeat{};
 inline UsdGenTextToken<kPresentationLitText> const s_presentationLit{};
 inline UsdGenTextToken<kPresentationAllPurposeText> const s_presentationAllPurpose{};
+inline UsdGenTextToken<kPresentationBakeText> const s_presentationBake{};
 
 }  // namespace usdGenUsd
 
@@ -68,7 +71,21 @@ struct UsdGenLookDesc
     float    hueJitter = 0.0f;
     float    valueJitter = 0.0f;
     int      jitterSeed = 0;
+    PXR_NS::SdfPath  colorMap;            // usdGen:look:colorMap: a map read at every strand root
+    PXR_NS::TfToken  colorMapMode = *usdGenUsd::s_presentationBake;        // bake | shader
 };
+
+/// The two colours a look draws with: the hair shader has one root-to-tip
+/// blend, not a ramp, so usdGen:look:colorRamp, which replaces rootColor and
+/// tipColor when it is authored, presents as its first and last stop. The
+/// stops are in authored order; their positions must ascend (C1 §2.12).
+inline void UsdGenLookEnds(UsdGenLookDesc const &look, PXR_NS::GfVec3f *root,
+                           PXR_NS::GfVec3f *tip)
+{
+    bool const ramp = !look.rampColors.empty();
+    *root = ramp ? look.rampColors.front() : look.rootColor;
+    *tip = ramp ? look.rampColors.back() : look.tipColor;
+}
 
 }  // namespace usdGen
 
@@ -82,6 +99,7 @@ struct UsdGenPresentation
     PXR_NS::TfToken purpose;                  // inherited by hand to every tile (C2)
     PXR_NS::TfToken visibility;               // inherited by hand to every tile (C2)
     usdGen::UsdGenNodeKey material;           // the description's bound Material (C2)
+    usdGen::UsdGenNodeKey colorMap;           // the map baked into the look; invalid for none
     PXR_NS::TfToken basis = *s_presentationBspline;   // the published basis (C2)
     PXR_NS::TfToken previewColorMap = *s_presentationHeat;   // heat | viridis | gray | ids | rgb
     PXR_NS::GfVec2f previewRange{0.0f, 1.0f};

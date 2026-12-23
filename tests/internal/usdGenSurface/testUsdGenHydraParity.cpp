@@ -27,6 +27,7 @@
 #include "pxr/usd/usd/prim.h"
 #include "pxr/usd/usd/attribute.h"
 #include "pxr/usd/usd/primRange.h"
+#include "pxr/usd/usd/relationship.h"
 #include "pxr/usd/usd/stage.h"
 #include "pxr/usd/usd/timeCode.h"
 #include "pxr/usdImaging/usdImaging/sceneIndices.h"
@@ -261,6 +262,8 @@ int CheckDesc(UsdGenGraphDesc const &a, UsdGenGraphDesc const &b,
     CheckEq(a.look.hueJitter, b.look.hueJitter, ctx + "look.hueJitter");
     CheckEq(a.look.valueJitter, b.look.valueJitter, ctx + "look.valueJitter");
     CheckEq(a.look.jitterSeed, b.look.jitterSeed, ctx + "look.jitterSeed");
+    CheckEq(a.look.colorMap, b.look.colorMap, ctx + "look.colorMap");
+    CheckEq(a.look.colorMapMode, b.look.colorMapMode, ctx + "look.colorMapMode");
     CheckEq(a.preview.source, b.preview.source, ctx + "preview.source");
     CheckEq(a.preview.colorMap, b.preview.colorMap, ctx + "preview.colorMap");
     CheckEq(a.preview.range, b.preview.range, ctx + "preview.range");
@@ -415,6 +418,63 @@ def Xform "World" {
             HdDataSourceLocator(TfToken("usdGen"), TfToken("rest"), TfToken("st"))));
         Check(leaf && leaf->GetValue(0.0f).Get<VtVec2fArray>().size() == 8,
               "the rest snapshot publishes indexed st flattened");
+        ++opened;
+    }
+    {
+        // The whole look, and the map only the look reads.
+        auto stage = UsdStage::CreateInMemory();
+        Check(stage->GetRootLayer()->ImportFromString(R"USD(#usda 1.0
+def Xform "World" {
+    def Mesh "Skin" {
+        point3f[] points = [(0,0,0),(1,0,0),(1,0,1),(0,0,1)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0,1,2,3]
+    }
+    def UsdGenDescription "Coat" (prepend apiSchemas = ["UsdGenLookAPI"]) {
+        rel usdGen:surface = </World/Skin>
+        color3f usdGen:look:rootColor = (0.9, 0.8, 0.7)
+        color3f usdGen:look:tipColor = (0.1, 0.2, 0.3)
+        color3f[] usdGen:look:colorRamp:colors = [(1,0,0),(0,1,0),(0,0,1)]
+        float[] usdGen:look:colorRamp:positions = [0, 0.4, 1]
+        uniform token usdGen:look:colorRamp:interpolation = "linear"
+        float usdGen:look:rampExponent = 2
+        float usdGen:look:hueJitter = 0.1
+        float usdGen:look:valueJitter = 0.2
+        uniform int usdGen:look:jitterSeed = 7
+        uniform token usdGen:look:colorMapMode = "shader"
+        rel usdGen:look:colorMap = </World/Coat/Maps/tint>
+        def Scope "Ops" {
+            def UsdGenScatter "scatter" {
+                float usdGen:density = 1
+            }
+        }
+        def Scope "Maps" {
+            def UsdGenImageMap "tint" {
+                asset usdGen:map:file = @missing.png@
+                float usdGen:map:scale = 0.5
+            }
+        }
+    }
+}
+)USD"), "load authored look fixture");
+        UsdGenGraphDescBuildOptions opts;
+        opts.time = 0;
+        auto const a = BuildGraphDescFromStage(stage, SdfPath("/World/Coat"), opts);
+        UsdImagingCreateSceneIndicesInfo info;
+        info.stage = stage;
+        auto const sis = UsdImagingCreateSceneIndices(info);
+        auto const b = BuildGraphDescFromHydra(*sis.finalSceneIndex, SdfPath("/World/Coat"), opts);
+        CheckDesc(a, b, "authored look");
+        Check(a.look.colorMap == SdfPath("/World/Coat/Maps/tint") &&
+                  a.look.colorMapMode == TfToken("shader") && a.look.rampColors.size() == 3,
+              "the look names its colour map");
+        Check(a.maps.size() == 1 && a.maps[0].path == a.look.colorMap && a.validationErrors.empty(),
+              "and brings it into the map pool, where a missing texture is no error");
+        stage->GetPrimAtPath(SdfPath("/World/Coat/Ops/scatter"))
+            .CreateRelationship(TfToken("usdGen:densityMap"))
+            .SetTargets({SdfPath("/World/Coat/Maps/tint")});
+        Check(BuildGraphDescFromStage(stage, SdfPath("/World/Coat"), opts).validationErrors.size() == 1,
+              "unless an operator reads it as well");
         ++opened;
     }
     {

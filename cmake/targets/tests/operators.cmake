@@ -177,6 +177,15 @@ add_test(NAME testUsdGenValuePreview COMMAND testUsdGenValuePreview)
 set_tests_properties(testUsdGenValuePreview PROPERTIES
     ENVIRONMENT_MODIFICATION "${_usdgen_m1_env}" LABELS "T1;expressions;examples;preview" TIMEOUT 300)
 
+# usdGen:look:colorMap — the map baked into the look, through the same chain.
+add_executable(testUsdGenLookColorMap tests/hosts/usdGenHydra/testUsdGenLookColorMap.cpp)
+target_link_libraries(testUsdGenLookColorMap PRIVATE usdGenTestUtilsHd)
+target_compile_definitions(testUsdGenLookColorMap PRIVATE
+    USDGEN_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME testUsdGenLookColorMap COMMAND testUsdGenLookColorMap)
+set_tests_properties(testUsdGenLookColorMap PROPERTIES
+    ENVIRONMENT_MODIFICATION "${_usdgen_m1_env}" LABELS "T1;look;maps" TIMEOUT 300)
+
 add_executable(testUsdGenExpressionTransport tests/hosts/usdGenHydra/testUsdGenExpressionTransport.cpp)
 target_link_libraries(testUsdGenExpressionTransport PRIVATE usdGenTestUtilsHd)
 target_compile_definitions(testUsdGenExpressionTransport PRIVATE

@@ -18,11 +18,14 @@ namespace {
 struct Names {
     UsdGenToken statics[UsdGenCurveSlots::Count];
     UsdGenToken sourceColor;
-    UsdGenToken points, faceVertexCounts, faceVertexIndices;
+    UsdGenToken points, faceVertexCounts, faceVertexIndices, restPoints, uv;
     UsdGenTypeId curveSet = UsdGenTypeId::Invalid;
     UsdGenTypeId surfaceKind = UsdGenTypeId::Invalid;
     UsdGenInputDesc const *surfaceDesc = nullptr;
     size_t worldMatrix = SIZE_MAX;   // index in a surface record's values
+    UsdGenToken mapScale, mapOffset, mapClamp;
+    UsdGenTypeId mapKind = UsdGenTypeId::Invalid;
+    UsdGenInputDesc const *mapDesc = nullptr;
 };
 Names gNames;
 
@@ -171,6 +174,51 @@ UsdGenHydraSurfaceMesh UsdGenHydraSurfaceMeshOf(UsdGenInputRecord const &record)
     return mesh;
 }
 
+bool UsdGenHydraSameRestMesh(UsdGenInputRecord const &a, UsdGenInputRecord const &b) noexcept
+{
+    if (a.key != b.key || !a.data || !b.data) return false;
+    UsdGenElementSetView const sets[2] = {a.data->View(), b.data->View()};
+    auto same = [&](UsdGenToken const &name, bool *any) {
+        void const *data[2] = {};
+        uint64_t size[2] = {};
+        for (int i = 0; i < 2; ++i) {
+            UsdGenSlot const slot = name.IsEmpty() ? kUsdGenNoSlot : sets[i].channels->Find(name);
+            if (slot == kUsdGenNoSlot || !sets[i].Has(slot)) continue;
+            data[i] = sets[i].columns[slot];
+            size[i] = sets[i].Values(slot);
+        }
+        if (any) *any = size[0] != 0;
+        return size[0] == size[1] && (size[0] == 0 || data[0] == data[1]);
+    };
+    // A surface without rest points is its own rest.
+    bool rest = false;
+    return same(gNames.restPoints, &rest) && (rest || same(gNames.points, nullptr)) &&
+        same(gNames.uv, nullptr) && same(gNames.faceVertexCounts, nullptr) &&
+        same(gNames.faceVertexIndices, nullptr);
+}
+
+bool UsdGenHydraFindMap(UsdGenGraphSpec const &spec, UsdGenNodeKey key, UsdGenHydraMap *out)
+{
+    *out = UsdGenHydraMap();
+    if (gNames.mapKind == UsdGenTypeId::Invalid) return false;
+    UsdGenInputRecord const *const record = spec.FindInput(gNames.mapKind, key);
+    if (!record) return false;
+    if (gNames.mapDesc && gNames.mapDesc->resolveMap) {
+        UsdGenResolvedMapValue value;
+        gNames.mapDesc->resolveMap(*record, &value);
+        out->identity = value.identity;
+    }
+    for (UsdGenParamValue const &param : record->values) {
+        if (param.name == gNames.mapScale && param.value.IsHolding<float>())
+            out->scale = param.value.UncheckedGet<float>();
+        else if (param.name == gNames.mapOffset && param.value.IsHolding<float>())
+            out->offset = param.value.UncheckedGet<float>();
+        else if (param.name == gNames.mapClamp && param.value.IsHolding<usdGen::UsdGenVec2f>())
+            out->clamp = usdGenUsd::ToHost(param.value.UncheckedGet<usdGen::UsdGenVec2f>());
+    }
+    return true;
+}
+
 bool UsdGenHydraCurvesResolveNames(char const **reason)
 {
     UsdGenCompileTokenScope scope;
@@ -184,6 +232,8 @@ bool UsdGenHydraCurvesResolveNames(char const **reason)
     n.points = UsdGenInternToken("points");
     n.faceVertexCounts = UsdGenInternToken("faceVertexCounts");
     n.faceVertexIndices = UsdGenInternToken("faceVertexIndices");
+    n.restPoints = UsdGenInternToken("restPoints");
+    n.uv = UsdGenInternToken("uv");
     n.curveSet = UsdGenTypeRegistry::Get().Find(UsdGenInternToken("UsdGenCurveSet"));
     n.surfaceKind = UsdGenInputKindWithRole(UsdGenInputRole::Surface);
     n.surfaceDesc = UsdGenFindInputDesc(n.surfaceKind);
@@ -193,6 +243,11 @@ bool UsdGenHydraCurvesResolveNames(char const **reason)
         for (size_t i = 0; i < n.surfaceDesc->attributes.size(); ++i)
             if (n.surfaceDesc->attributes[i] == worldMatrix) n.worldMatrix = i;
     }
+    n.mapScale = UsdGenInternToken("map:scale");
+    n.mapOffset = UsdGenInternToken("map:offset");
+    n.mapClamp = UsdGenInternToken("map:clamp");
+    n.mapKind = UsdGenInputKindWithRole(UsdGenInputRole::Map);
+    n.mapDesc = UsdGenFindInputDesc(n.mapKind);
     if (n.curveSet == UsdGenTypeId::Invalid) {
         if (reason) *reason = "the type UsdGenCurveSet is not registered (usdGenCurves did not load)";
         return false;

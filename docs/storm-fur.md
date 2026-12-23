@@ -1011,9 +1011,9 @@ dual-scattering `theta_h` and the signed `a_f`/`a_b` fits are not.
 The description's `usdGen:look:*` used to reach the shader by two different
 routes, and only one of them survived an explicitly bound material:
 
-- `rootColor` (plus the ramp, hue/value jitter and any colour map) is **baked
-  by the tiles into `displayColor`**, a primvar. It arrives whatever material
-  is bound.
+- `rootColor` (or the first stop of a colour ramp, times any colour map) is
+  **baked by the tiles into `displayColor`**, a primvar. It arrives whatever
+  material is bound.
 - `tipColor` is a **material input**. The publisher copies it onto the
   *synthetic* default `UsdGenHairStrands` material it builds from the look, so
   the default binding carries both ends of the ramp.
@@ -1033,7 +1033,7 @@ rest of the look as CONSTANT primvars alongside the baked `displayColor`:
 
 | primvar | type | from |
 |---|---|---|
-| `hairTipColor` | `color3f` | `usdGen:look:tipColor`, or the last ramp stop |
+| `hairTipColor` | `color3f` | `usdGen:look:tipColor`, or the last ramp stop; one value per strand under a colour map |
 | `hairColorRamp` | `float` | `usdGen:look:rampExponent` |
 | `hairRandomHue` | `float` | `usdGen:look:hueJitter` |
 | `hairRandomValue` | `float` | `usdGen:look:valueJitter` |
@@ -1067,12 +1067,53 @@ mixed into the generation's `colorDigest`, the same digest `usdGen:preview`
 uses to force a recolour of every tile. Without that the strands would keep
 their previous colour while the synthetic material updated underneath them.
 
-Setting `usdGen:look:bakeMode = "perCV"` is still not a fix for anything here —
-it bakes the resolved ramp into `displayColor` per vertex, but the shader has
-no way to know that and blends toward the tip on top of it, applying the tip
-twice.
+`usdGen:look:bakeMode = "perCV"` is not read, and baking the resolved ramp into
+`displayColor` per vertex would not be a fix for anything here: the shader has
+no way to know that and would blend toward the tip on top of it, applying the
+tip twice.
 
-Pinned by `tests/testUsdGenLookPrimvars.cpp`.
+Pinned by `tests/internal/usdGen/testUsdGenLookPrimvars.cpp`.
+
+### A colour map on the look
+
+`usdGen:look:colorMap` names a map prim that is read once at every strand's
+root and multiplied into the look, so a painted scalp can drive the hair's
+colour:
+
+    def UsdGenDescription "Fur" (prepend apiSchemas = ["UsdGenLookAPI"])
+    {
+        rel usdGen:surface = </World/Skin>
+        rel usdGen:look:colorMap = </World/Groom/Fur/Maps/tint>
+
+        def Scope "Maps"
+        {
+            def UsdGenImageMap "tint"
+            {
+                asset usdGen:map:file = @textures/scalp_color.png@
+                token usdGen:map:colorSpace = "sRGB"
+            }
+        }
+    }
+
+- Both ends of the strand are multiplied: `displayColor` is the root colour
+  times the map and `hairTipColor` the tip colour times the map, each one value
+  per strand. With no authored root, tip or ramp the map is the strand's colour
+  as it is, rather than a tint of the schema's default brown.
+- A `UsdGenImageMap` is read at the surface's `st` under the strand's root, on
+  the rest mesh, with the map's own `filter` and `wrap`. `colorSpace` is
+  `"raw"` by default; author `"sRGB"`, or `"auto"` to go by the file, for an
+  ordinary colour texture. A `UsdGenPtexMap` is read at the root's face. Three
+  channels are a colour. A texture with fewer, and a `UsdGenPaintMap`, gives a
+  grey. `usdGen:map:scale`, `offset` and `clamp` apply to each channel.
+- A map that cannot be read is reported and every strand reads
+  `usdGen:map:default`; the groom still cooks.
+- `usdGen:look:colorMapMode = "shader"` bakes nothing: the material you bind is
+  expected to read the texture itself, through the tiles' `st`.
+- The map is read once the whole groom is cooked, so a groom with one appears
+  complete instead of tile by tile on its first cook. Strands that only move
+  are not read again.
+
+Pinned by `tests/hosts/usdGenHydra/testUsdGenLookColorMap.cpp`.
 
 ### What is approximated, beyond the list above
 

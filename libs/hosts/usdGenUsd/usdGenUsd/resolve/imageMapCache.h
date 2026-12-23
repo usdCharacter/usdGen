@@ -25,13 +25,19 @@ struct UsdGenDecodedImageMap {
     }
 };
 
-// Decodes `resolvedAssetPath` once per current global generation. Concurrent
-// callers for the same key join the same load and receive the same immutable
-// payload object. The path must already have been resolved by the caller's
-// source-specific asset layer (UsdStage or Hydra); this API never opens a
-// stage or reads a scene-index data source.
+// How a texture's values are stored (usdGen:map:colorSpace). SRGB decodes the
+// colour channels to linear and leaves alpha alone; Auto does so when the file
+// says it is sRGB, which an 8-bit colour image is unless it says otherwise.
+enum class UsdGenImageColorSpace : uint8_t { Raw, SRGB, Auto };
+
+// Decodes `resolvedAssetPath` once per colour space and current global
+// generation. Concurrent callers for the same key join the same load and
+// receive the same immutable payload object. The path must already have been
+// resolved by the caller's source-specific asset layer (UsdStage or Hydra);
+// this API never opens a stage or reads a scene-index data source.
 USDGEN_USD_API UsdGenDecodedImageMap ResolveUsdGenImageMap(
-    std::string const& resolvedAssetPath);
+    std::string const& resolvedAssetPath,
+    UsdGenImageColorSpace colorSpace = UsdGenImageColorSpace::Raw);
 
 // Bumps the global image generation and drops cache-owned references. Existing
 // plans/jobs retain their shared immutable payloads and therefore remain safe.
@@ -44,7 +50,9 @@ USDGEN_USD_API uint64_t CurrentUsdGenImageMapGeneration() noexcept;
 
 // Re-resolves every ImageMap in one descriptor against a single coherent
 // cache generation and stamps every map kind with that reload epoch. Decode
-// diagnostics owned by this helper are replaced, not accumulated.
+// diagnostics owned by this helper are replaced, not accumulated. A map that
+// only colours the strands (the look's, or a previewed one) is not worth a
+// cook: it is left without pixels, and its reader reports it.
 USDGEN_USD_API void ResolveUsdGenImageMaps(usdGen::UsdGenGraphDesc* desc);
 
 } // namespace usdGenImaging
