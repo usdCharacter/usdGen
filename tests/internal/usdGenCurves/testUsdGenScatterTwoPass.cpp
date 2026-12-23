@@ -3,7 +3,7 @@
 // one-pass emission specifies: per-face counts from the pinned hash
 // family, stable curve ids, morton order with face-major ties, and
 // bit-exact positions/uv/frames, including the overflow-fan recompute
-// (ntri > 2), restricted capture, flip, and error parity.
+// (ntri > 2), restricted capture, flip, faceVarying uv sets, and error parity.
 #include "utils/pxrInterop.h"
 #include "usdGen/api/ext/op.h"
 #include "usdGenUsd/lower.h"
@@ -112,7 +112,8 @@ static UsdGenGraphDesc Desc(UsdGenSurfaceDesc const &s, double density,
 }
 
 static bool RunDirect(UsdGenGraphDesc const &d, UsdGenCurveBuffer *out,
-                      std::string *error = nullptr)
+                      std::string *error = nullptr,
+                      std::vector<std::string> *warnings = nullptr)
 {
     UsdGenNodeDesc const &node = d.nodes[0];
     usdGenUsd::LoweredParams stackParams(d, node, usdGenTest::OpRecord("UsdGenScatter"));
@@ -138,6 +139,7 @@ static bool RunDirect(UsdGenGraphDesc const &d, UsdGenCurveBuffer *out,
         return false;
     }
     *out = UsdGenCaptureBuffer(*cap);
+    if (warnings) *warnings = diag.warnings;
     return true;
 }
 
@@ -417,6 +419,39 @@ int main()
         CHECK(sub.totalCurves == wantSub);
         for (size_t i = 0; i < sub.totalCurves; ++i)
             CHECK(sub.rootPrim[i] >= 0 && sub.rootPrim[i] < 4500);
+    }
+
+    // A faceVarying uv set has one value per face corner, the way a mesh with
+    // seams is authored. Spreading the per-point set over the corners changes
+    // nothing, and a face in another chart moves only its own strands. The whole
+    // mesh takes the two-pass path, the 100-face subset the one-pass path.
+    for (int faces : {0, 100}) {
+        UsdGenSurfaceDesc perPoint = s;
+        for (int f = 0; f < faces; ++f) perPoint.subsetFaces.push_back(f * 50);
+        UsdGenSurfaceDesc perCorner = perPoint;
+        perCorner.uv.clear();
+        for (int v : s.faceVertexIndices) perCorner.uv.push_back(s.uv[size_t(v)]);
+        UsdGenCurveBuffer a, b, c;
+        CHECK(RunDirect(Desc(perPoint, density, seed), &a) && a.totalCurves > 0);
+        CHECK(RunDirect(Desc(perCorner, density, seed), &b));
+        CHECK(SameRoots(a, b));
+        for (size_t f = 1; f < nFaces; f += 2)
+            for (size_t k = cornerOff[f]; k < cornerOff[f + 1]; ++k)
+                perCorner.uv[k][0] += 1.0f;
+        CHECK(RunDirect(Desc(perCorner, density, seed), &c));
+        CHECK(c.totalCurves == a.totalCurves);
+        for (size_t i = 0; i < a.totalCurves; ++i) {
+            usdGen::UsdGenVec2f const chart(a.rootPrim[i] % 2 ? 1.0f : 0.0f, 0.0f);
+            CHECK((c.rootUV[i] - (a.rootUV[i] + chart)).GetLength() < 1e-5f);
+        }
+        // Any other count cannot be placed on a face: say so, and use none of it.
+        UsdGenSurfaceDesc odd = perPoint;
+        odd.uv.resize(7);
+        std::vector<std::string> warnings;
+        CHECK(RunDirect(Desc(odd, density, seed), &c, nullptr, &warnings));
+        CHECK(warnings.size() == 1 && warnings[0].find("7 uv values") != std::string::npos);
+        for (size_t i = 0; i < c.totalCurves; ++i)
+            CHECK(c.rootUV[i] == usdGen::UsdGenVec2f(1.0f / 3.0f, 1.0f / 3.0f));
     }
 
     // Error parity: malformed multipliers and count overflow fail closed
