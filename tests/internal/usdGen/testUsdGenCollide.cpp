@@ -2294,6 +2294,81 @@ static void CheckDensePolygonCollider()
     Check(worst < 1e-5, "dense polygon contacts match a scan of every triangle");
 }
 
+// A sphere with poles has a few tight faces and many flat ones, like a body with
+// eyelids. Its default subdivision surface must cook, and inside must be told
+// from outside across faces that are cut at different rates.
+static void CheckPoleSphereLimit()
+{
+    UsdGenSurfaceDesc sphere;
+    sphere.path = SdfPath("/collide/collider");
+    sphere.subdivisionScheme = TfToken("catmullClark");
+    int const around = 16, down = 10;
+    double const pi = 3.14159265358979323846;
+    usdGen::UsdGenVec3d const center(0.5);
+    auto ring = [&](int j, int i) { return 1 + (j - 1) * around + i % around; };
+    auto face = [&](std::vector<int> const &corners) {
+        sphere.faceVertexCounts.push_back(int(corners.size()));
+        for (int v : corners) sphere.faceVertexIndices.push_back(v);
+    };
+    sphere.points.push_back(usdGen::UsdGenVec3f(center + usdGen::UsdGenVec3d(0.0, 0.5, 0.0)));
+    for (int j = 1; j < down; ++j)
+        for (int i = 0; i < around; ++i) {
+            double const t = pi * j / down, p = 2.0 * pi * i / around;
+            sphere.points.push_back(usdGen::UsdGenVec3f(center + usdGen::UsdGenVec3d(
+                std::sin(t) * std::cos(p), std::cos(t), std::sin(t) * std::sin(p)) * 0.5));
+        }
+    int const bottom = int(sphere.points.size());
+    sphere.points.push_back(usdGen::UsdGenVec3f(center - usdGen::UsdGenVec3d(0.0, 0.5, 0.0)));
+    for (int i = 0; i < around; ++i) face({0, ring(1, i + 1), ring(1, i)});
+    for (int j = 1; j + 1 < down; ++j)
+        for (int i = 0; i < around; ++i)
+            face({ring(j, i), ring(j, i + 1), ring(j + 1, i + 1), ring(j + 1, i)});
+    for (int i = 0; i < around; ++i) face({bottom, ring(down - 1, i), ring(down - 1, i + 1)});
+    sphere.restPoints = sphere.points;
+
+    UsdGenCollisionLimitSurface limit;
+    std::string why;
+    bool const built = limit.Build(usdGenUsd::Lower(sphere), &why);
+    Check(built, "pole sphere limit builds");
+    if (!built) return;
+    double least = 1e9, most = 0.0;
+    for (int f = 0; f < int(sphere.faceVertexCounts.size()); ++f) {
+        std::vector<usdGen::UsdGenVec2d> uv;
+        std::vector<std::array<int, 3>> facets;
+        if (!limit.TessellateFace(f, 6, &uv, &facets)) continue;
+        for (usdGen::UsdGenVec2d const &at : uv) {
+            usdGen::UsdGenVec3d q, du, dv;
+            if (!limit.Evaluate(f, at[0], at[1], &q, &du, &dv)) continue;
+            least = std::min(least, (q - center).GetLength());
+            most = std::max(most, (q - center).GetLength());
+        }
+    }
+    std::vector<usdGen::UsdGenVec3f> const points = ScatterPoints(center, 0.6, 1500);
+    UsdGenGraphDesc desc = OneLimitStrand(sphere, points[0], 0.0f);
+    desc.curveSets[0] = StraightStrands(SdfPath("/collide/hair"), points, 2, 0.0f);
+    UsdGenCurveBuffer out;
+    bool const cooked = Cook(desc, &out) && out.totalCvs == points.size() * 2;
+    Check(cooked, "a sphere with poles collides as its default subdivision surface");
+    if (!cooked) return;
+    int inside = 0, outside = 0, wrong = 0;
+    for (size_t i = 0; i < points.size(); ++i) {
+        double const before = (usdGen::UsdGenVec3d(points[i]) - center).GetLength();
+        usdGen::UsdGenVec3f const got(out.px[2 * i], out.py[2 * i], out.pz[2 * i]);
+        double const after = (usdGen::UsdGenVec3d(got) - center).GetLength();
+        if (before > most + 1e-4) {
+            ++outside;
+            wrong += got != points[i];
+        } else if (before < least - 1e-4) {
+            ++inside;
+            wrong += after < least - 1e-4 || after > most + 1e-4;
+        }
+    }
+    std::printf("  pole sphere: radius %.4f to %.4f, %d inside, %d outside, %d wrong\n",
+                least, most, inside, outside, wrong);
+    Check(inside > 200 && outside > 200 && wrong == 0,
+          "every point is told inside from outside a sphere with poles");
+}
+
 static void CheckAnalyticLimitContact(double scale)
 {
     UsdGenSurfaceDesc s;
@@ -2504,6 +2579,48 @@ static void CheckSubdivisionLimit()
             uv[size_t(facets[0][1])] + uv[size_t(facets[0][2])])/3.0;
         Check(limit.Evaluate(0,middle[0],middle[1],&q,&du,&dv),
               "non-quad subface evaluates in its authored domain");
+    }
+    // Faces cut at different rates share the finer rate along an edge, and must
+    // then meet without a gap: every boundary side has its twin next door.
+    UsdGenSurfaceDesc cube = ClosedCube(SdfPath("/collide/collider"));
+    cube.subdivisionScheme = TfToken("catmullClark");
+    Check(limit.Build(usdGenUsd::Lower(cube),&why),"closed cube limit builds for shared edges");
+    {
+        std::map<std::pair<int,int>,int> shared;
+        std::array<int,6> const rates = {{2,4,2,8,4,2}};
+        auto edgeKey = [&](int f, int k) {
+            return std::pair<int,int>(std::minmax(cube.faceVertexIndices[size_t(4*f+k)],
+                cube.faceVertexIndices[size_t(4*f+(k+1)%4)]));
+        };
+        for (int f=0; f<6; ++f) for (int k=0; k<4; ++k) {
+            int &rate=shared[edgeKey(f,k)];
+            rate=std::max(rate,rates[size_t(f)]);
+        }
+        struct Side { usdGen::UsdGenVec3d a, b; int face; };
+        std::vector<Side> open;
+        for (int f=0; f<6; ++f) {
+            std::array<int,4> edges;
+            for (int k=0; k<4; ++k) edges[size_t(k)]=shared[edgeKey(f,k)];
+            uv.clear(); facets.clear();
+            Check(limit.TessellateFace(f,rates[size_t(f)],&uv,&facets,edges.data()),
+                  "a face tessellates with its neighbours' edge rates");
+            std::set<std::pair<int,int>> sides;
+            for (auto const &t : facets)
+                for (int k=0; k<3; ++k) sides.insert({t[size_t(k)],t[size_t((k+1)%3)]});
+            for (auto const &side : sides) {
+                if (sides.count({side.second,side.first})) continue;
+                usdGen::UsdGenVec3d a,b;
+                limit.Evaluate(f,uv[size_t(side.first)][0],uv[size_t(side.first)][1],&a,&du,&dv);
+                limit.Evaluate(f,uv[size_t(side.second)][0],uv[size_t(side.second)][1],&b,&du,&dv);
+                open.push_back({a,b,f});
+            }
+        }
+        size_t twins=0;
+        for (Side const &x : open)
+            for (Side const &y : open)
+                twins+=x.face!=y.face && (x.a-y.b).GetLength()<1e-9 && (x.b-y.a).GetLength()<1e-9;
+        Check(!open.empty() && twins==open.size(),
+              "faces cut at different rates meet without a gap");
     }
     nonquad.path = SdfPath("/collide/collider");
     nonquad.restPoints = nonquad.points;
@@ -2745,6 +2862,7 @@ int main()
     CheckCudaRejectsCollide();
     CheckSubdivisionLimit();
     CheckDensePolygonCollider();
+    CheckPoleSphereLimit();
     CheckCutGrazingEntry();
     std::printf("testUsdGenCollide: %s\n", failures ? "FAILED" : "PASS");
     return failures ? 1 : 0;

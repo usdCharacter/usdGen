@@ -676,7 +676,8 @@ bool UsdGenCollisionLimitSurface::Evaluate(int face, double u, double v,
 
 bool UsdGenCollisionLimitSurface::TessellateFace(int face, int rate,
         std::vector<UsdGenVec2d>* uv,
-        std::vector<std::array<int, 3>>* facets) const {
+        std::vector<std::array<int, 3>>* facets,
+        int const* edgeRates) const {
     if (!HasFace(face) || !uv || !facets || rate < 1) return false;
     auto const& parameterization =
         _state->faces[size_t(face)].surface->GetParameterization();
@@ -717,8 +718,17 @@ bool UsdGenCollisionLimitSurface::TessellateFace(int face, int rate,
         }
         return true;
     }
-    OpenSubdiv::Bfr::Tessellation tess(
-        parameterization, rate);
+    int const edges = parameterization.GetFaceSize();
+    bool const uniform = !edgeRates ||
+        std::all_of(edgeRates, edgeRates + edges, [&](int r) { return r == rate; });
+    std::vector<int> rates;
+    if (!uniform) {
+        rates.assign(edgeRates, edgeRates + edges);
+        rates.push_back(rate);   // the inside
+    }
+    OpenSubdiv::Bfr::Tessellation const tess = uniform
+        ? OpenSubdiv::Bfr::Tessellation(parameterization, rate)
+        : OpenSubdiv::Bfr::Tessellation(parameterization, int(rates.size()), rates.data());
     if (!tess.IsValid() || tess.GetFacetSize() != 3) return false;
     std::vector<double> rawUv(size_t(tess.GetNumCoords()) * 2);
     std::vector<int> rawFacets(size_t(tess.GetNumFacets()) * 3);
