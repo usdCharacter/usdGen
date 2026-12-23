@@ -1108,7 +1108,10 @@ colour:
 - A map that cannot be read is reported and every strand reads
   `usdGen:map:default`; the groom still cooks.
 - `usdGen:look:colorMapMode = "shader"` bakes nothing: the material you bind is
-  expected to read the texture itself, through the tiles' `st`.
+  expected to read the texture itself, through the tiles' `st`. That is the
+  scalp's own uv for strands scattered on the mesh. On a limit surface
+  (`usdGen:subdivisionLevel`) and for imported strands `st` is the place on the
+  face instead, so leave the map to `"bake"` there.
 - The map is read once the whole groom is cooked, so a groom with one appears
   complete instead of tile by tile on its first cook. Strands that only move
   are not read again.

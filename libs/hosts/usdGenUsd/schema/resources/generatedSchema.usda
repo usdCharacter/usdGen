@@ -4592,7 +4592,7 @@ class "UsdGenLookAPI"
         customData = {
             string userDocBrief = '"bake" multiplies usdGen:look:colorMap into the published root and tip colours.'
         }
-        doc = "\"bake\" multiplies usdGen:look:colorMap into the published root and tip colours. \"shader\" bakes nothing and leaves the texture to the bound material, which can read it through the tiles' st. Expression evaluation: groom (once per operator)."
+        doc = "\"bake\" multiplies usdGen:look:colorMap into the published root and tip colours. \"shader\" bakes nothing and leaves the texture to the bound material, which can read it through the tiles' st where the strands are scattered on the mesh itself; on a limit surface, and for imported strands, st is the place on the face. Expression evaluation: groom (once per operator)."
     )
     color3f[] usdGen:look:colorRamp:colors = [] (
         customData = {
