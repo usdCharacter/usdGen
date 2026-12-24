@@ -1042,7 +1042,7 @@
       ],
       "source": [
         "libs/core/primitives/usdGenCurves/usdGenCurves/ops/widthBlend.cpp",
-        "libs/usdGen/usdGen/opRegistry.cpp",
+        "libs/core/usdGen/usdGen/registries/opRegistry.cpp",
         "tools/docs/utility_fixtures.cpp"
       ],
       "examples": [
@@ -1237,10 +1237,11 @@
           "name": "usdGen:mode",
           "type": "uniform token",
           "default": "\"alongCurve\"",
-          "description": "alongCurve smooths each strand internally; neighbours blends same-index CVs of nearby strands.",
+          "description": "alongCurve smooths each strand internally; neighbours blends same-index CVs of nearby strands; box averages window CVs to each side along the strand and keeps both ends.",
           "allowed": [
             "alongCurve",
-            "neighbours"
+            "neighbours",
+            "box"
           ]
         },
         {
@@ -1524,7 +1525,7 @@
           "name": "usdGen:taper",
           "type": "bool",
           "default": "true",
-          "description": "Reduce the curl radius toward the ends."
+          "description": "Grow the curl radius from zero at the root to its full value at the tip. Off, the whole strand coils at the full radius, root included."
         },
         {
           "name": "usdGen:axisMode",
@@ -1779,7 +1780,7 @@
           "name": "usdGen:displace:map",
           "type": "rel",
           "default": null,
-          "description": "Optional scalar map sampled at each rest root."
+          "description": "Height map: a UsdGenImageMap, UsdGenPtexMap or UsdGenPaintMap, read once at every strand root through its own channel, scale, offset and clamp. One target at most; without one the sample is 0."
         },
         {
           "name": "usdGen:displace:base",
@@ -2153,7 +2154,7 @@
           "name": "usdGen:sculpt:lockedCurves",
           "type": "uint64[]",
           "default": "[]",
-          "description": "Curve IDs protected from downstream styling."
+          "description": "Ids of the strands a freeze brush has locked. Checked for duplicates; no operator acts on them yet."
         },
         {
           "name": "usdGen:sculpt:rootPrims",
@@ -2788,7 +2789,7 @@
       ],
       "source": [
         "libs/hosts/usdGenUsd/schema/schema.usda",
-        "libs/usdGen/usdGen/opRegistry.cpp",
+        "libs/core/usdGen/usdGen/registries/opRegistry.cpp",
         "libs/hosts/usdGenUsd/schema/schema.usda"
       ],
       "examples": [],

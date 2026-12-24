@@ -118,9 +118,8 @@ struct UsdGenMapDesc : UsdGenMapData
 
 /// usdGen:preview:* on the description (UsdGenPreviewSpec and the
 /// presentation's preview colours). 'source' is the
-/// first authored target, unresolved: a UsdGenExpression prim, a
-/// UsdGenPtexMap prim (the builders add it to 'maps') or an operator
-/// attribute path.
+/// first authored target, unresolved: a UsdGenExpression prim, a map prim
+/// (the builders add it to 'maps') or an operator attribute path.
 struct UsdGenPreviewDesc
 {
     SdfPath  source;                    // empty == no preview
@@ -159,6 +158,7 @@ struct UsdGenGraphDesc
     double   timeCodesPerSecond = 24.0; // USD default; expressions expose seconds
     UsdGenBackendId executionBackend = kUsdGenBackendCpu;   // UsdGenFindBackend at lowering
     std::vector<std::string> validationErrors;
+    std::vector<std::string> warnings;   // worth telling the author; the groom still cooks
 };
 
 }  // namespace usdGen

@@ -574,12 +574,25 @@ bool UsdGenScatterOp::Capture(
     auto const *rest = surf.restPoints.empty() ? nullptr : surf.restPoints.data();
     auto const *fvc = surf.faceVertexCounts.empty() ? nullptr : surf.faceVertexCounts.data();
     auto const *fvi = surf.faceVertexIndices.empty() ? nullptr : surf.faceVertexIndices.data();
-    auto const *uv = surf.uv.empty() ? nullptr : surf.uv.data();
     if (!rest || !fvc || !fvi) {
         buf.totalCurves = 0;
         buf.totalCvs = 0;
         return true;  // the empty-topology warning above already fired
     }
+    // One uv per point, or one per face corner (faceVarying, the usual authoring
+    // of a mesh with seams). No other count can be placed on a face.
+    auto const *uv = surf.uv.empty() ? nullptr : surf.uv.data();
+    bool const uvPerPoint = surf.uv.size() == surf.restPoints.size();
+    if (uv && !uvPerPoint && surf.uv.size() != surf.faceVertexIndices.size()) {
+        if (diag) diag->Warn(std::string("UsdGenScatter::Capture: surface '") +
+            UsdGenLabel(ctx.desc, surf.key) + "' has " + std::to_string(surf.uv.size()) +
+            " uv values for " + std::to_string(surf.restPoints.size()) + " points and " +
+            std::to_string(surf.faceVertexIndices.size()) + " face corners; ignoring them");
+        uv = nullptr;
+    }
+    auto const uvAt = [&](size_t corner) {
+        return uv[uvPerPoint ? size_t(fvi[corner]) : corner];
+    };
 
     // faceVertexIndices are FACE-RELATIVE (02 §2.2): face f's corners are
     // fvi[cornerOff[f] .. cornerOff[f] + fvc[f]). Unrestricted faces run in
@@ -879,9 +892,9 @@ bool UsdGenScatterOp::Capture(
             pos = p0 * (1.0f - r1) + pb * (u2 * r1) + pc * (r1 * (1.0f - u2));
             puv=UsdGenVec2f(1.0f / 3.0f, 1.0f / 3.0f);
             if (uv)
-                puv = uv[fvi[cbase]] * (1.0f - r1)
-                    + uv[fvi[ib]] * (u2 * r1)
-                    + uv[fvi[ic]] * (r1 * (1.0f - u2));
+                puv = uvAt(cbase) * (1.0f - r1)
+                    + uvAt(ib) * (u2 * r1)
+                    + uvAt(ic) * (r1 * (1.0f - u2));
             // orthonormal frame: N_rest from the fan, T from a triangle
             // edge Gram-Schmidt'd against N (plan/04 :639). Replaces the M0
             // |dot(e0,N)| > 0.5 heuristic, which produced non-orthogonal
@@ -1114,9 +1127,9 @@ bool UsdGenScatterOp::Capture(
             pos = p0 * (1.0f - r1) + pb * (u2 * r1) + pc * (r1 * (1.0f - u2));
             puv = UsdGenVec2f(1.0f / 3.0f, 1.0f / 3.0f);
             if (uv)
-                puv = uv[fvi[cbase]] * (1.0f - r1)
-                    + uv[fvi[ib]] * (u2 * r1)
-                    + uv[fvi[ic]] * (r1 * (1.0f - u2));
+                puv = uvAt(cbase) * (1.0f - r1)
+                    + uvAt(ib) * (u2 * r1)
+                    + uvAt(ic) * (r1 * (1.0f - u2));
             UsdGenVec3f e0 = pb - p0;
             float const e0d = UsdGenDot(e0, Nrest);
             float const e0l2 = UsdGenDot(e0, e0);

@@ -33,7 +33,15 @@ else()
     # The native dependency builds its tests when GTest is found. The editor
     # does not need that dependency suite as part of a usdGen build.
     set(CMAKE_DISABLE_FIND_PACKAGE_GTest ON)
+    # Its static GLEW is linked into the shared noodles library.
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
     FetchContent_MakeAvailable(noodles)
+    # noodles pins RapidJSON 1.1.0, whose unused GenericStringRef::operator=
+    # assigns a const member. GCC 15 made that an error by default.
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
+       CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 15)
+        target_compile_options(noodles PRIVATE -Wno-template-body)
+    endif()
 endif()
 
 set(_usdnoodles_definitions

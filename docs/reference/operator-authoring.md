@@ -11,6 +11,47 @@ first sibling is the terminal result that usdGen publishes. The small
 `Grow` above `Scatter` for this reason. There is no authored
 `usdGen:input` wire for an ordinary stack.
 
+## Keep the order when a variant overrides an operator
+
+USD composes child names from the weakest opinion up. A variant, an inherit or
+a reference that only overrides one operator therefore brings that operator to
+the front of `Ops`, where it runs last, and this happens even if none of its
+values win. A `density` variant written like this turns `width, grow, scatter`
+into `scatter, width, grow`, and the groom no longer cooks:
+
+```usda
+variantSet "density" = {
+    "preview" {
+        over "Ops"
+        {
+            over "scatter"
+            {
+                float usdGen:density = 500
+            }
+        }
+    }
+}
+```
+
+usdGen warns when the operators do not compose in the order they are written
+in, and names the line to add. Author it on `Ops`, next to the operators, and
+every variant keeps their order:
+
+```usda
+def Scope "Ops"
+{
+    reorder nameChildren = ["width", "grow", "scatter"]
+    ...
+}
+```
+
+In Python this is `ops.SetChildrenReorder(["width", "grow", "scatter"])`. An
+override in a stronger layer, such as a shot layer over the asset, does not
+move anything. Remember that an attribute authored on the operator itself is
+stronger than one in a variant: leave it out there if variants should set it.
+
+## Building a stack
+
 Most stacks begin with `Scatter` followed by `Grow` or `GuideInterpolate`.
 `CurveSource` and `ReferenceSource` can begin with authored curves instead.
 Modifiers then refine shape, width, and movement. A source that is disabled

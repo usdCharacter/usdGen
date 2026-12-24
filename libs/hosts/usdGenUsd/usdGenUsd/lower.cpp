@@ -208,6 +208,8 @@ UsdGenOpNode LowerNode(UsdGenNodeDesc const &node, Lowering &keys)
 
 inline constexpr char kRgbText[] = "rgb";
 UsdGenTextToken<kRgbText> const sRgb{};
+inline constexpr char kShaderText[] = "shader";
+UsdGenTextToken<kShaderText> const sShader{};
 
 // The source's one root-binding surface: device admission permits at most
 // one, and a binding absent from the surfaces is rejected, so none is named
@@ -262,6 +264,10 @@ UsdGenGraphSpec Lower(UsdGenGraphDesc const &desc, NodeKeyMap &map)
     presentation.purpose = desc.purpose;
     presentation.visibility = desc.visibility;
     presentation.material = keys.Key(desc.materialPath);
+    // In "shader" mode the material reads the map itself: a map is either baked
+    // or wired, never both.
+    if (desc.look.colorMapMode != *sShader)
+        presentation.colorMap = keys.Key(desc.look.colorMap);
     spec.defaultWidth = desc.defaultWidth;
     spec.tileTarget = desc.tileTarget;
     presentation.basis = desc.curveBasis;

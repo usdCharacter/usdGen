@@ -5,22 +5,25 @@
 //
 // A description whose usdGen:preview:source targets something publishes that
 // value as its displayColor instead of the look, so an artist can see what an
-// expression, a Ptex map or an operator's parameter does to every strand.
+// expression, a map or an operator's parameter does to every strand.
 // There are three kinds of source:
 //
 //   * a UsdGenExpression prim, evaluated here over the published (terminal)
 //     strands in the usdGen:preview:evaluation domain;
-//   * a UsdGenPtexMap prim, read at every strand root exactly as ptex() reads
-//     it, through a private one-line `ptex("map")` expression;
+//   * a map prim, read at every strand root (ops/rootMap.h);
 //   * an operator attribute: the values that operator was cooked with (its
 //     UsdGenCpuParameters over its INPUT strands, matched to the published
 //     strands by curve id), or its authored value when nothing is connected.
 //
 // A preview never fails a cook. Whatever it cannot show is reported as a
 // warning, and those strands carry no value.
+//
+// The publisher reads usdGen:look:colorMap through here as well: a map source
+// with three channels.
 #pragma once
 
 #include "usdGenExpr/cpuParameters.h"
+#include "usdGenCurves/ops/rootMap.h"
 #include "usdGenCurves/types/curveSet.h"
 #include "usdGen/api/graphSpec.h"
 #include "usdGen/api/publishDesc.h"
@@ -53,11 +56,9 @@ private:
                  double frame, Values *values, std::string *warning);
     bool FromAttribute(UsdGenGraphSpec const &desc, UsdGenGraph const &graph,
                        Values *values, std::string *warning);
-    bool Evaluate(UsdGenGraphSpec const &desc, UsdGenOpNode const &node,
-                  UsdGenCurveSetView const &terminal, double frame, std::string *warning);
 
-    UsdGenCpuParameters _parameters;   // expression and map previews
-    UsdGenGraphSpec _mapDesc;          // the private ptex("map") expression's world
+    UsdGenCpuParameters _parameters;   // expression previews
+    UsdGenRootMap _map;                // map previews
     std::vector<double> _scratch;
     std::vector<double> _values;       // Build's output, per published element
     std::vector<uint8_t> _present;

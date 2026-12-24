@@ -12,6 +12,8 @@
 // "bogus", times {bool, int, float, float2, vector3f}, times {groom,
 // primitive, point}. Must equal tests/golden/opContracts.txt byte for byte;
 // USDGEN_GOLDEN_WRITE=1 rewrites it (a design change, never a refactor fix).
+// The matrix also has to admit the evaluation domain the schema gives each
+// attribute.
 
 #include "utils/pxrInterop.h"
 #include "golden/goldenGraphs.h"
@@ -26,14 +28,18 @@
 #include "pxr/base/vt/types.h"
 #include "pxr/base/vt/value.h"
 #include "pxr/usd/sdf/schema.h"
+#include "pxr/usd/usd/attribute.h"
+#include "pxr/usd/usd/prim.h"
 #include "pxr/usd/usd/primDefinition.h"
 #include "pxr/usd/usd/schemaRegistry.h"
+#include "pxr/usd/usd/stage.h"
 
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -45,6 +51,7 @@ using namespace usdGen;
 namespace {
 
 int g_failures = 0;
+size_t g_defaultDomains = 0;
 void Fail(std::string const &what)
 {
     ++g_failures;
@@ -161,6 +168,30 @@ std::string Admission(TfToken const &type, std::string const &name, Native const
         out += UsdGenValidateExpressionBindings(spec.nodes[0], &spec, &errors) ? letters[d] : '-';
     }
     return out;
+}
+
+/// An expression connected to an attribute is evaluated in the domain the
+/// schema's metadata names. Wherever the op takes an expression, that default
+/// must be a domain it accepts, or a plain connection can never cook.
+void CheckDefaultDomains(UsdPrim const &prim)
+{
+    for (UsdAttribute const &attribute : prim.GetAttributes()) {
+        std::string const property = attribute.GetName().GetString();
+        if (property.rfind("usdGen:", 0) != 0) continue;
+        Native const *const native = std::find_if(std::begin(kNatives), std::end(kNatives),
+            [&](Native const &n) { return attribute.GetTypeName().GetAsToken() == n.name; });
+        if (native == std::end(kNatives)) continue;
+        std::string const accepted = Admission(prim.GetTypeName(), property.substr(7), *native);
+        if (accepted == "---") continue;
+        std::string const evaluation =
+            attribute.GetCustomDataByKey(TfToken("usdGen:evaluation")).GetWithDefault(std::string());
+        char const letter = evaluation == "groom" ? 'G' : evaluation == "primitive" ? 'P'
+            : evaluation == "point" ? 'T' : '?';
+        ++g_defaultDomains;
+        if (accepted.find(letter) == std::string::npos)
+            Fail(prim.GetTypeName().GetString() + "." + property + ": the schema evaluates it per '" +
+                 evaluation + "', the op accepts " + accepted);
+    }
 }
 
 void Snapshot(TfToken const &type, std::ostringstream &os)
@@ -342,9 +373,15 @@ int main()
     std::ostringstream os;
     os << "# testUsdGenOpContracts: the engine's view of every registered op.\n"
           "# Never edit by hand; USDGEN_GOLDEN_WRITE=1 rewrites.\n";
-    for (TfToken const &type : types) Snapshot(type, os);
+    UsdStageRefPtr const stage = UsdStage::CreateInMemory();
+    for (TfToken const &type : types) {
+        Snapshot(type, os);
+        CheckDefaultDomains(stage->DefinePrim(SdfPath("/" + type.GetString()), type));
+    }
     std::string const text = os.str();
-    std::printf("%zu ops, %zu bytes of contract text\n", types.size(), text.size());
+    std::printf("%zu ops, %zu bytes of contract text, %zu default evaluation domains\n",
+                types.size(), text.size(), g_defaultDomains);
+    if (!g_defaultDomains) Fail("the schema names no evaluation domain");
 
     std::string const path = std::string(USDGEN_GOLDEN_DIR) + "/opContracts.txt";
     char const *write = std::getenv("USDGEN_GOLDEN_WRITE");

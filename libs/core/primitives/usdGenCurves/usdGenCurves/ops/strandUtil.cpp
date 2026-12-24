@@ -122,10 +122,7 @@ void ResnapRoot(float *p, size_t n, UsdGenVec3f const &delta)
 // ---------------------------------------------------------------------------
 
 
-namespace {
-
-// Ericson 5.1.5, double precision. Returns barycentrics (u,v,w) of the
-// closest point on triangle abc to p.
+// Ericson 5.1.5, double precision.
 UsdGenVec3d ClosestBary(UsdGenVec3d const &p, UsdGenVec3d const &a, UsdGenVec3d const &b, UsdGenVec3d const &c)
 {
     UsdGenVec3d const ab = b - a, ac = c - a, ap = p - a;
@@ -157,6 +154,8 @@ UsdGenVec3d ClosestBary(UsdGenVec3d const &p, UsdGenVec3d const &a, UsdGenVec3d 
     double const v = vb / denom, w = vc / denom;
     return UsdGenVec3d(1.0 - v - w, v, w);
 }
+
+namespace {
 
 double BoxDistanceSq(float const lo[3], float const hi[3], UsdGenVec3f const &p)
 {

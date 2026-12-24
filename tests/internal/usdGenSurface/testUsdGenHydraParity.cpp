@@ -27,9 +27,11 @@
 #include "pxr/usd/usd/prim.h"
 #include "pxr/usd/usd/attribute.h"
 #include "pxr/usd/usd/primRange.h"
+#include "pxr/usd/usd/relationship.h"
 #include "pxr/usd/usd/stage.h"
 #include "pxr/usd/usd/timeCode.h"
 #include "pxr/usdImaging/usdImaging/sceneIndices.h"
+#include "pxr/usdImaging/usdImaging/stageSceneIndex.h"
 
 #include <algorithm>
 #include <cmath>
@@ -246,6 +248,7 @@ int CheckDesc(UsdGenGraphDesc const &a, UsdGenGraphDesc const &b,
     for (size_t i = 0; i < std::min(a.maps.size(), b.maps.size()); ++i) {
         CheckMap(a.maps[i], b.maps[i], i);
     }
+    CheckEq(a.warnings, b.warnings, ctx + "warnings");
     CheckEq(a.look.rootColor, b.look.rootColor, ctx + "look.rootColor");
     CheckEq(a.look.tipColor, b.look.tipColor, ctx + "look.tipColor");
     CheckEq(a.look.rampColors, b.look.rampColors, ctx + "look.rampColors");
@@ -261,6 +264,8 @@ int CheckDesc(UsdGenGraphDesc const &a, UsdGenGraphDesc const &b,
     CheckEq(a.look.hueJitter, b.look.hueJitter, ctx + "look.hueJitter");
     CheckEq(a.look.valueJitter, b.look.valueJitter, ctx + "look.valueJitter");
     CheckEq(a.look.jitterSeed, b.look.jitterSeed, ctx + "look.jitterSeed");
+    CheckEq(a.look.colorMap, b.look.colorMap, ctx + "look.colorMap");
+    CheckEq(a.look.colorMapMode, b.look.colorMapMode, ctx + "look.colorMapMode");
     CheckEq(a.preview.source, b.preview.source, ctx + "preview.source");
     CheckEq(a.preview.colorMap, b.preview.colorMap, ctx + "preview.colorMap");
     CheckEq(a.preview.range, b.preview.range, ctx + "preview.range");
@@ -372,6 +377,174 @@ def Xform "World" {
         auto b=BuildGraphDescFromHydra(*sis.finalSceneIndex,SdfPath("/World/Coat"),opts);
         CheckDesc(a,b,"authored subdivision opinions");
         Check(a.surfaces.size()==1 && a.surfaces[0].creaseSharpnesses==VtFloatArray{2.5f},"authored sharpness captured");
+        ++opened;
+    }
+    {
+        // Most packages write st indexed: the values once, and an index per
+        // face corner. Both builders hand the engine one value per corner.
+        auto stage = UsdStage::CreateInMemory();
+        Check(stage->GetRootLayer()->ImportFromString(R"USD(#usda 1.0
+def Xform "World" {
+    def Mesh "Skin" (prepend apiSchemas=["UsdGenRestAPI"]) {
+        point3f[] points = [(0,0,0),(1,0,0),(2,0,0),(0,1,0),(1,1,0),(2,1,0)]
+        int[] faceVertexCounts = [4,4]
+        int[] faceVertexIndices = [0,1,4,3, 1,2,5,4]
+        texCoord2f[] primvars:st = [(0,0),(0.5,0),(0.5,0.5),(0,0.5)] (
+            interpolation = "faceVarying"
+        )
+        int[] primvars:st:indices = [0,1,2,3, 3,2,1,0]
+    }
+    def UsdGenDescription "Coat" {
+        rel usdGen:surface = </World/Skin>
+        def Scope "Ops" {
+            def UsdGenScatter "scatter" {
+                float usdGen:density = 1
+            }
+        }
+    }
+}
+)USD"), "load indexed st fixture");
+        UsdGenGraphDescBuildOptions opts;
+        opts.time = 0;
+        auto const a = BuildGraphDescFromStage(stage, SdfPath("/World/Coat"), opts);
+        UsdImagingCreateSceneIndicesInfo info;
+        info.stage = stage;
+        auto const sis = UsdImagingCreateSceneIndices(info);
+        auto const b = BuildGraphDescFromHydra(*sis.finalSceneIndex, SdfPath("/World/Coat"), opts);
+        CheckDesc(a, b, "indexed st");
+        Check(a.surfaces.size() == 1 && a.surfaces[0].uv == usdGen::UsdGenVec2fArray{
+                  {0,0},{0.5f,0},{0.5f,0.5f},{0,0.5f}, {0,0.5f},{0.5f,0.5f},{0.5f,0},{0,0}},
+              "indexed st reaches the engine flattened");
+        auto const leaf = HdSampledDataSource::Cast(HdContainerDataSource::Get(
+            sis.finalSceneIndex->GetPrim(SdfPath("/World/Skin")).dataSource,
+            HdDataSourceLocator(TfToken("usdGen"), TfToken("rest"), TfToken("st"))));
+        Check(leaf && leaf->GetValue(0.0f).Get<VtVec2fArray>().size() == 8,
+              "the rest snapshot publishes indexed st flattened");
+        ++opened;
+    }
+    {
+        // The whole look, and the map only the look reads.
+        auto stage = UsdStage::CreateInMemory();
+        Check(stage->GetRootLayer()->ImportFromString(R"USD(#usda 1.0
+def Xform "World" {
+    def Mesh "Skin" {
+        point3f[] points = [(0,0,0),(1,0,0),(1,0,1),(0,0,1)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0,1,2,3]
+    }
+    def UsdGenDescription "Coat" (prepend apiSchemas = ["UsdGenLookAPI"]) {
+        rel usdGen:surface = </World/Skin>
+        color3f usdGen:look:rootColor = (0.9, 0.8, 0.7)
+        color3f usdGen:look:tipColor = (0.1, 0.2, 0.3)
+        color3f[] usdGen:look:colorRamp:colors = [(1,0,0),(0,1,0),(0,0,1)]
+        float[] usdGen:look:colorRamp:positions = [0, 0.4, 1]
+        uniform token usdGen:look:colorRamp:interpolation = "linear"
+        float usdGen:look:rampExponent = 2
+        float usdGen:look:hueJitter = 0.1
+        float usdGen:look:valueJitter = 0.2
+        uniform int usdGen:look:jitterSeed = 7
+        uniform token usdGen:look:colorMapMode = "shader"
+        rel usdGen:look:colorMap = </World/Coat/Maps/tint>
+        def Scope "Ops" {
+            def UsdGenScatter "scatter" {
+                float usdGen:density = 1
+            }
+        }
+        def Scope "Maps" {
+            def UsdGenImageMap "tint" {
+                asset usdGen:map:file = @missing.png@
+                float usdGen:map:scale = 0.5
+            }
+        }
+    }
+}
+)USD"), "load authored look fixture");
+        UsdGenGraphDescBuildOptions opts;
+        opts.time = 0;
+        auto const a = BuildGraphDescFromStage(stage, SdfPath("/World/Coat"), opts);
+        UsdImagingCreateSceneIndicesInfo info;
+        info.stage = stage;
+        auto const sis = UsdImagingCreateSceneIndices(info);
+        auto const b = BuildGraphDescFromHydra(*sis.finalSceneIndex, SdfPath("/World/Coat"), opts);
+        CheckDesc(a, b, "authored look");
+        Check(a.look.colorMap == SdfPath("/World/Coat/Maps/tint") &&
+                  a.look.colorMapMode == TfToken("shader") && a.look.rampColors.size() == 3,
+              "the look names its colour map");
+        Check(a.maps.size() == 1 && a.maps[0].path == a.look.colorMap && a.validationErrors.empty(),
+              "and brings it into the map pool, where a missing texture is no error");
+        stage->GetPrimAtPath(SdfPath("/World/Coat/Ops/scatter"))
+            .CreateRelationship(TfToken("usdGen:densityMap"))
+            .SetTargets({SdfPath("/World/Coat/Maps/tint")});
+        Check(BuildGraphDescFromStage(stage, SdfPath("/World/Coat"), opts).validationErrors.size() == 1,
+              "unless an operator reads it as well");
+        ++opened;
+    }
+    {
+        // The map a relationship gives an operator: one, or an error.
+        auto stage = UsdStage::CreateInMemory();
+        Check(stage->GetRootLayer()->ImportFromString(R"USD(#usda 1.0
+def Xform "World" {
+    def Mesh "Skin" {
+        point3f[] points = [(0,0,0),(1,0,0),(1,0,1),(0,0,1)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0,1,2,3]
+        float[] primvars:height = [0, 0.25, 0.5, 1] ( interpolation = "faceVarying" )
+    }
+    def UsdGenDescription "Coat" {
+        rel usdGen:surface = </World/Skin>
+        def Scope "Ops" {
+            def UsdGenDisplace "displace" {
+                float usdGen:displace:amount = 0.1
+                rel usdGen:displace:map = </World/Coat/Maps/height>
+            }
+            def UsdGenScatter "scatter" {
+                float usdGen:density = 1
+            }
+        }
+        def Scope "Maps" {
+            def UsdGenPaintMap "height" {
+                rel usdGen:paint:surface = </World/Skin>
+                token usdGen:paint:primvar = "height"
+                asset usdGen:paint:bakedFile = @height.ptx@
+            }
+        }
+    }
+}
+)USD"), "load displace map fixture");
+        UsdImagingCreateSceneIndicesInfo info;
+        info.stage = stage;
+        auto const sis = UsdImagingCreateSceneIndices(info);
+        SdfPath const map("/World/Coat/Maps/height");
+        auto const compare = [&](std::string const &what) {
+            UsdGenGraphDescBuildOptions opts;
+            opts.time = 0;
+            sis.stageSceneIndex->ApplyPendingUpdates();
+            auto const a = BuildGraphDescFromStage(stage, SdfPath("/World/Coat"), opts);
+            auto const b = BuildGraphDescFromHydra(*sis.finalSceneIndex, SdfPath("/World/Coat"), opts);
+            CheckDesc(a, b, what);
+            Check(a.validationErrors == b.validationErrors, what + ": the same errors");
+            return b;
+        };
+        auto const one = compare("displace map");
+        UsdGenNodeDesc const &op = one.nodes.back();
+        Check(op.type == TfToken("UsdGenDisplace") && op.maps == SdfPathVector{map} &&
+                  op.mapBindings.size() == 1 && op.mapBindings[0].map == map &&
+                  op.mapBindings[0].relationship == TfToken("usdGen:displace:map") &&
+                  one.maps.size() == 1 && one.maps[0].paintValues.size() == 4 &&
+                  one.validationErrors.empty(),
+              "usdGen:displace:map binds its map to the operator");
+        UsdRelationship const rel = stage->GetPrimAtPath(op.path)
+            .GetRelationship(TfToken("usdGen:displace:map"));
+        rel.SetTargets({map, SdfPath("/World/Skin")});
+        auto const two = compare("two displace maps");
+        Check(two.nodes.back().mapBindings.empty() && two.validationErrors.size() == 1 &&
+                  two.validationErrors[0].find("usdGen:displace:map requires exactly one target") !=
+                      std::string::npos,
+              "and refuses two");
+        rel.SetTargets({});
+        auto const none = compare("no displace map");
+        Check(none.nodes.back().mapBindings.empty() && none.validationErrors.empty(),
+              "an empty relationship binds nothing");
         ++opened;
     }
     {

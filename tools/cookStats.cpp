@@ -177,6 +177,7 @@ int main(int argc, char **argv)
             ? usdGenImaging::BuildGraphDescFromHydra(*indices.finalSceneIndex, prim.GetPath())
             : usdGenImaging::BuildGraphDescFromStage(stage, prim.GetPath());
         for (auto const &e : desc.validationErrors) std::printf("  validation: %s\n", e.c_str());
+        for (auto const &w : desc.warnings) std::printf("  warning: %s\n", w.c_str());
         if (dumpSets) {
             for (auto const &cs : desc.curveSets) {
                 std::printf("  curveSet %s role=%s curves=%zu planes=%zu", cs.path.GetText(),

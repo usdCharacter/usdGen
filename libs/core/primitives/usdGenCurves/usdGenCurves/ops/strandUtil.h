@@ -260,6 +260,10 @@ inline void FanTriangulate(Ints const &counts, Ints const &indices,
     }
 }
 
+/// Barycentric coordinates of the point of triangle abc closest to p.
+UsdGenVec3d ClosestBary(UsdGenVec3d const &p, UsdGenVec3d const &a, UsdGenVec3d const &b,
+                        UsdGenVec3d const &c);
+
 struct ClosestHit
 {
     bool hit = false;

@@ -106,7 +106,8 @@ replaces the hair material with a flat preview and colours every strand by:
 With **Follow edits** on, every edit that compiles is previewed as you type.
 The editor writes `usdGen:preview:source`, `colorMap`, `range`, `evaluation`
 and `shading` on the description in the session layer only; the same
-properties can be authored by hand:
+properties can be authored by hand, where the source may also be a
+`UsdGenPaintMap` or a `UsdGenImageMap`:
 
     over "Fur"
     {
@@ -126,8 +127,10 @@ renders only — a 260-unit backdrop in the viewable scene blows out usdview's
 bbox-derived near/far and clips the hair on zoom.
 
 Look colour is authored as `usdGen:look:rootColor` and `tipColor` on the
-description. See "Binding your own material loses half the look" in
-`docs/storm-fur.md` before binding a different material.
+description, and `usdGen:look:colorMap` multiplies them by a texture read at
+every strand root ("A colour map on the look" in `docs/storm-fur.md`). See
+"Binding your own material used to lose half the look" there before binding a
+different material.
 
     .\bin\render_ue_parity.ps1 -Label <name>              # renders\ue-parity\<name>_*
     .\bin\render_ue_parity.ps1 -Label ref -Supersample 4  # converged reference, offline only

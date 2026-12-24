@@ -59,6 +59,7 @@ uint64_t PresentationDigest(UsdGenPresentation const &p)
     f.F32(look.hueJitter);
     f.F32(look.valueJitter);
     f.U64(uint64_t(int64_t(look.jitterSeed)));
+    f.U64(p.colorMap.value);
     f.Text(p.purpose);
     f.Text(p.visibility);
     f.U64(p.material.value);

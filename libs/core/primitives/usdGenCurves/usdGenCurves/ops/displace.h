@@ -1,16 +1,15 @@
 // usdGen — UsdGenDisplaceOp. 02-schema.md §2.7, 04-operators.md §3.
 // Height-field displacement along the rest root normal:
 //   P[i] += N_root * amount * ((sample - base) * scale + offset) * mask,
-// where sample is the displace:map value at the strand root (the rel target
-// is sampled by the expression lane and arrives as a groom/primitive scalar
-// field, exactly like clump:map; 0 when unconnected) and amount, base,
-// scale, offset and mask are sampled per CV. Every CV including the root
-// moves: this type declares no lockRoots. mode = height only; mode = vector
-// fails closed because no vector map type is consumable through the existing
-// transport (only UsdGenPtexMap, scalar channels). TopologyEffect = None.
+// where sample is the usdGen:displace:map value at the strand root, read once
+// at capture (0 without a map), and amount, base, scale, offset and mask are
+// sampled per CV. Every CV including the root moves: this type declares no
+// lockRoots. mode = height only; mode = vector fails closed because a map
+// gives one value. TopologyEffect = None.
 #ifndef USDGEN_OP_DISPLACE_H
 #define USDGEN_OP_DISPLACE_H
 
+#include "usdGenCurves/ops/rootMap.h"
 #include "usdGen/api/ext/op.h"
 #include "usdGen/api/ids.h"
 
@@ -44,6 +43,9 @@ public:
                   UsdGenChunkView const &chunk) const override;
     std::unique_ptr<UsdGenCapture> CreateCapture() const override;
     uint32_t PlanesTouched() const override;
+
+private:
+    mutable UsdGenRootMapSurfaceDigest _surfaceDigest;
 };
 
 class UsdGenRegistrar;

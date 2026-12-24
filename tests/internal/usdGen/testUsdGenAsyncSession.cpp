@@ -12,6 +12,7 @@
 #include "usdGen/api/session.h"
 #include "usdGen/exec/executionCache.h"
 #include "usdGenCurves/types/curveSet.h"
+#include "usdGenSurface/imagePayload.h"
 
 #include "pxr/pxr.h"
 #include "pxr/base/gf/vec2f.h"
@@ -394,6 +395,52 @@ int main()
         Check(WaitFor(newTerminal) && newPublished.load(std::memory_order_acquire),
               "replacement alone publishes the full generation");
         progressive.Drain();
+    }
+
+    // usdGen:look:colorMap is read over the finished terminal, so no tile of
+    // such a groom goes out without the colours it will end up with.
+    {
+        GfVec3f const tint(0.25f, 0.5f, 0.75f);
+        UsdGenGraphDesc desc = MakeProgressDesc();
+        UsdGenMapDesc map;
+        map.path = SdfPath("/async/tint");
+        map.type = TfToken("UsdGenImageMap");
+        map.resolvedAssetPath = "tint";
+        map.imagePayload = UsdGenImagePayload::Create(1, 1, 3, {tint[0], tint[1], tint[2]});
+        desc.maps.push_back(map);
+        desc.look.colorMap = map.path;
+        auto tinted = [&](UsdGenPublication const *publication, size_t *tiles) {
+            bool ok = true;
+            for (auto const &tile : usdGen::UsdGenCurvePublicationOf(publication).tiles) {
+                ++*tiles;
+                ok = ok && !tile.displayColor.empty();
+                for (GfVec3f const &c : tile.displayColor) ok = ok && GfIsClose(c, tint, 1e-6);
+            }
+            return ok;
+        };
+        UsdGenSession progressive(4);
+        usdGenUsd::SetGraphDesc(progressive, desc);
+        std::atomic<bool> terminal{false}, published{false}, early{true};
+        size_t handedOut = 0, whole = 0;   // written by one callback at a time
+        UsdGenSession::CommitRequest request;
+        request.frame = 1.0;
+        Check(progressive.CommitAsync(std::move(request),
+            [&](UsdGenSession::SnapshotPtr snapshot, UsdGenExecutionPipeline::Outcome outcome) {
+                published.store(outcome == UsdGenExecutionPipeline::Outcome::Published &&
+                    snapshot && snapshot->generation &&
+                    tinted(snapshot->generation->publication.Get(), &whole),
+                    std::memory_order_release);
+                terminal.store(true, std::memory_order_release);
+            },
+            [&](UsdGenSession::TileProgressPtr tile) {
+                if (tile && !tinted(tile->tile.Get(), &handedOut))
+                    early.store(false, std::memory_order_release);
+            }), "a progressive cook with a colour map is accepted");
+        Check(WaitFor(terminal) && published.load(std::memory_order_acquire) && whole > 1,
+              "a groom with a colour map publishes every tile in the map's colour");
+        progressive.Drain();
+        Check(early.load(std::memory_order_acquire) && handedOut == whole,
+              "and hands out no tile in another one");
     }
 
     // Seed an actual good publication before exercising supersession and

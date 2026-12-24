@@ -69,7 +69,7 @@ public:
             // opinion; the former must not fall through to points.
             if (attr && attr.GetResolveInfo().HasAuthoredValueOpinion()) {
                 VtValue value;
-                return attr.Get(&value, UsdTimeCode::Default()) &&
+                return rest.ComputeFlattened(&value, UsdTimeCode::Default()) &&
                     value.IsHolding<VtVec3fArray>() ? value : VtValue(VtVec3fArray());
             }
             VtValue value;
@@ -79,7 +79,7 @@ public:
         if (_leaf == St) {
             UsdGeomPrimvar st = UsdGeomPrimvarsAPI(_prim).GetPrimvar(TfToken("st"));
             VtValue value;
-            return st && st.GetAttr().Get(&value, UsdTimeCode::Default()) &&
+            return st && st.ComputeFlattened(&value, UsdTimeCode::Default()) &&
                 value.IsHolding<VtVec2fArray>() ? value : VtValue(VtVec2fArray());
         }
         if (_leaf == Normals) {

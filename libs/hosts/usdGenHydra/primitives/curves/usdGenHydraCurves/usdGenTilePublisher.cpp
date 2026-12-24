@@ -282,13 +282,16 @@ _Assemble(usdGen::UsdGenTilePublication const &tile,
         }
         HdSampledDataSourceHandle values;
         if (plane.name == "hairTipColor" && plane.arity == 3 &&
-            plane.interpolation == "constant" && plane.f.size() == 3) {
+            ((plane.interpolation == "constant" && plane.f.size() == 3) ||
+             (plane.interpolation == "uniform" && plane.f.size() == numCurves * 3))) {
             // The look's tip colour as a real color3f, not a float[3]: the
             // shader declares it `vec3` and Storm's codegen types the primvar
             // from the value, not from elementSize. See the cooker for why it
             // is published at all (a user-bound material otherwise gets the
-            // Sdr default tips).
-            VtVec3fArray packed(1, GfVec3f(plane.f[0], plane.f[1], plane.f[2]));
+            // Sdr default tips). One value, or one per strand under a colour map.
+            VtVec3fArray packed(plane.f.size() / 3);
+            for (size_t i = 0; i < packed.size(); ++i)
+                packed[i] = GfVec3f(plane.f[3 * i], plane.f[3 * i + 1], plane.f[3 * i + 2]);
             _Add(&pvNames, &pvValues, usdGenUsd::ToTf(plane.name),
                  _Primvar(_Samp(packed), usdGenUsd::ToTf(plane.interpolation), TfToken("color")));
             continue;
@@ -716,21 +719,6 @@ _SurfaceMaterial(TfToken const &identifier, HdContainerDataSourceHandle const &p
         HdMaterialSchema::BuildRetained(2, contextNames, contextValues));
 }
 
-// A two-colour approximation of the look's ramp: the authored root/tip pair,
-// or the first and last stop when a multi-stop usdGen:look:colorRamp exists
-// (the shader has one lerp, not a ramp). Stop ORDER is the authored order;
-// usdGen:look:colorRamp:positions is required to be ascending (C1 §2.12).
-void
-_LookColors(usdGen::UsdGenLookDesc const &look, GfVec3f *root, GfVec3f *tip)
-{
-    *root = look.rootColor;
-    *tip = look.tipColor;
-    if (look.rampColors.size() >= 2) {
-        *root = look.rampColors[0];
-        *tip = look.rampColors[look.rampColors.size() - 1];
-    }
-}
-
 void
 _MixBits(uint64_t *h, uint64_t v)
 {
@@ -771,10 +759,10 @@ UsdGenTilePublisher::BuildDefaultMaterialDataSource(
     usdGen::UsdGenLookDesc const &look)
 {
     GfVec3f root, tip;
-    _LookColors(look, &root, &tip);
+    usdGen::UsdGenLookEnds(look, &root, &tip);
 
     // baseColor is only consulted where the prim carries no displayColor
-    // (usdGen:look:bakeTarget "none"); the tile otherwise bakes rootColor into
+    // (usdGen:look:bakeTarget "none"); the tile otherwise bakes the root into
     // displayColor per curve and the shader reads that as the root albedo.
     // Authoring it anyway keeps the two routes agreeing.
     TfToken const names[] = {
@@ -825,7 +813,7 @@ UsdGenTilePublisher::DefaultMaterialLookDigest(
     usdGen::UsdGenLookDesc const &look)
 {
     GfVec3f root, tip;
-    _LookColors(look, &root, &tip);
+    usdGen::UsdGenLookEnds(look, &root, &tip);
     uint64_t h = 0x9e3779b97f4a7c15ull;
     for (int i = 0; i < 3; ++i) { _MixFloat(&h, root[i]); _MixFloat(&h, tip[i]); }
     _MixFloat(&h, look.rampExponent);
@@ -921,8 +909,8 @@ UsdGenTilePublisher::ScalpShadowAlbedo(usdGen::UsdGenLookDesc const &look)
 {
     // The transmitted light is tinted by what the hair absorbs, so the cap
     // needs the same root albedo the strands use.
-    GfVec3f root = look.rootColor;
-    if (!look.rampColors.empty()) root = look.rampColors.front();
+    GfVec3f root, tip;
+    usdGen::UsdGenLookEnds(look, &root, &tip);
     return root;
 }
 

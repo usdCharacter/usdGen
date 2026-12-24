@@ -8,6 +8,7 @@
 #include "usdGenUsd/walk/expressionConnection.h"
 #include "usdGenUsd/resolve/imageMapCache.h"
 #include "usdGenUsd/walk/usdGenGraphDescShared.h"
+#include "usdGenUsd/walk/usdGenOperatorOrder.h"
 
 #include "usdGenUsd/resolve/authoredPlaneConvert.h"
 #include "usdGenUsd/resolve/sdfValueShape.h"
@@ -172,9 +173,10 @@ _GetPrimvar(UsdPrim const &prim, TfToken const &name, UsdTimeCode time,
     if (!pv) {
         return;
     }
-    pv.Get(out, time);
+    // Indexed primvars come flattened, as they do through Hydra.
+    pv.ComputeFlattened(out, time);
     if (out->IsEmpty() && time != UsdTimeCode::Default()) {
-        pv.Get(out, UsdTimeCode::Default());
+        pv.ComputeFlattened(out, UsdTimeCode::Default());
     }
 }
 
@@ -1107,6 +1109,8 @@ BuildGraphDescFromStage(
         return desc;
     }
     desc.terminal = operatorOrder.back();
+    if (std::string warning = UsdGenOperatorOrderWarning(descPrim); !warning.empty())
+        desc.warnings.push_back(std::move(warning));
     std::unordered_map<std::string, UsdGenLane> curveRoles;
 
     // Expressions are providers, never stack nodes.  Preserve native output
@@ -1183,10 +1187,14 @@ BuildGraphDescFromStage(
                 rel.GetName().GetString() == "usdGen:frozen:curves";
             bool const isColliders =
                 isCollide && rel.GetName().GetString() == "usdGen:colliders";
-            bool const isRegionMap =
-                (node.type == TfToken("UsdGenCurveSource") || node.type == TfToken("UsdGenDeform") ||
-                 node.type == TfToken("UsdGenGuideInterpolate")) &&
-                rel.GetName().GetString() == "usdGen:regionMap";
+            // Maps an operator reads one of: the region map of the operators
+            // with a surface cage, and Displace's height.
+            bool const isOneMap =
+                ((node.type == TfToken("UsdGenCurveSource") || node.type == TfToken("UsdGenDeform") ||
+                  node.type == TfToken("UsdGenGuideInterpolate")) &&
+                 rel.GetName().GetString() == "usdGen:regionMap") ||
+                (node.type == TfToken("UsdGenDisplace") &&
+                 rel.GetName().GetString() == "usdGen:displace:map");
             // Reference-lane curve sets of the whole-strand operators: trim
             // blades (Trim), card spines and the tile strand library
             // (CardSource). Matched by full name like part:curves.
@@ -1232,7 +1240,7 @@ BuildGraphDescFromStage(
                 bucket = &node.curves;
             } else if (isColliders) {
                 bucket = &nodeColliders;
-            } else if (isRegionMap) {
+            } else if (isOneMap) {
                 SdfPathVector targets;
                 rel.GetTargets(&targets);
                 // Schema relationships are present with zero targets when
@@ -1242,11 +1250,10 @@ BuildGraphDescFromStage(
                 if (targets.size() > 1) {
                     desc.validationErrors.push_back(
                         node.path.GetString() +
-                        ": usdGen:regionMap requires exactly one target");
+                        ": " + fullName + " requires exactly one target");
                 } else if (targets.size() == 1) {
                     node.maps.push_back(targets.front());
-                    node.mapBindings.push_back(
-                        {targets.front(), TfToken("usdGen:regionMap")});
+                    node.mapBindings.push_back({targets.front(), TfToken(fullName)});
                 }
                 continue;
             } else {
@@ -1378,7 +1385,11 @@ BuildGraphDescFromStage(
         }
     };
 
-    auto mapFor = [&](SdfPath const &p) {
+    // `shapes`: an operator or an expression reads the map. One that only
+    // colours the strands may be unusable: its reader reports it, and the
+    // groom still cooks.
+    std::vector<std::string> unreported;
+    auto mapFor = [&](SdfPath const &p, bool shapes = true) {
         if (mapIndex.count(p.GetString())) {
             return;
         }
@@ -1400,7 +1411,7 @@ BuildGraphDescFromStage(
             _PullParams(prim, time, &map.params);
             if (map.type == TfToken("UsdGenPaintMap")) {
                 _CapturePaintMap(stage, prim, time, &map,
-                                 &desc.validationErrors);
+                                 shapes ? &desc.validationErrors : &unreported);
             }
         }
         mapIndex.emplace(p.GetString(), desc.maps.size());
@@ -1478,6 +1489,16 @@ BuildGraphDescFromStage(
               UsdTimeCode::Default(), &look.valueJitter);
     _GetTyped(descPrim.GetAttribute(TfToken("usdGen:look:jitterSeed")),
               UsdTimeCode::Default(), &look.jitterSeed);
+    _GetToken(descPrim, "usdGen:look:colorMapMode", &look.colorMapMode);
+    if (UsdRelationship const rel =
+            descPrim.GetRelationship(TfToken("usdGen:look:colorMap"))) {
+        SdfPathVector targets;
+        rel.GetForwardedTargets(&targets);
+        if (!targets.empty()) {
+            look.colorMap = targets.front().GetPrimPath();
+            mapFor(look.colorMap, false);
+        }
+    }
 
     // usdGen:preview:* (viewport value preview). The source stays unresolved
     // except that a map target joins the map pool, so the cooker can read it.
@@ -1496,7 +1517,7 @@ BuildGraphDescFromStage(
     if (preview.source.IsPrimPath()) {
         UsdPrim const target = stage->GetPrimAtPath(preview.source);
         if (target && UsdGenIsMapTypeName(target.GetPrimTypeInfo().GetTypeName()))
-            mapFor(preview.source);
+            mapFor(preview.source, false);
     }
 
     // purpose / visibility inherited by hand to every tile (C2): read the

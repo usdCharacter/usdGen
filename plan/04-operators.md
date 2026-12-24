@@ -14,9 +14,17 @@ checks. Face subsets restrict collision to their selected faces, and an empty
 subset remains an error.
 
 Otherwise-valid unsupported or rejected subdivision topology emits a warning
-with collider path, scheme and reason before polygon fallback. Unsafe geometry,
-failed evaluation and unmet precision bounds can fail the cook instead. This
-does not add a schema control: artists author the Mesh subdivision token.
+with collider path, scheme and reason before polygon fallback. Unsafe geometry
+and failed evaluation can fail the cook instead. This does not add a schema
+control: artists author the Mesh subdivision token.
+
+One tessellation rate serves the whole proxy while that takes at most 250,000
+triangles. Past that each face takes the coarsest rate that keeps its chords
+within tolerance, and neighbours share the finer rate along their edge, so a few
+tight faces do not refine a whole body. A face that runs out of budget keeps its
+measured chord error, which widens the candidate search; contacts are still
+solved on the limit patch. Only a mesh whose faces alone need more than a
+million triangles fails the cook.
 Viewport complexity changes display refinement, not native collision.
 The historical v3 waiting statement in §4 below is retained as design history;
 it no longer describes the implemented Collide operator.

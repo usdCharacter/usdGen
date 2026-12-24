@@ -2,19 +2,17 @@
 // Height-field displacement along the rest root normal:
 //   P[i] += N_root * amount * ((sample - base) * scale + offset) * mask.
 //
-// Map transport mirrors Clump: the CPU kernel never samples a map prim
-// itself. UsdGenResolvedMapValue carries identity only, and the only CPU
-// sampling path (cpuParameters ResolveSamplers, ptex()) runs inside the
-// expression evaluator, so the rel target arrives here as an ordinary
-// connected scalar field on displace:map, sampled per curve root (04 §3:
-// "map sampled per root (CPU, capture, S37)"). Unconnected sample is 0.
+// Capture reads the map of rel usdGen:displace:map once at every strand root
+// (04 §3: "map sampled per root (CPU, capture, S37)", ops/rootMap.h) and keeps
+// the samples; without one the sample is 0. A relationship cannot carry an
+// expression, but an in-memory description may still connect one to
+// displace:map, and that field then takes the map's place.
 // amount/base/scale/offset/mask are sampled per CV; mask clamps to [0, 1].
 // Every CV including the root moves (no lockRoots on this type), so at zero
 // effect (amount 0, mask 0, or a zero field) Evaluate copies the input
-// bit-for-bit. mode = vector fails closed: only UsdGenPtexMap is consumable
-// and only through single scalar channels (r/g/b/a/luminance), so no vector
-// map type reaches the kernel. All work is per curve/CV in Evaluate (no
-// capture payload); Capture only validates literals and connected values.
+// bit-for-bit. mode = vector fails closed: a map gives one scalar per strand
+// (usdGen:map:channel), so no vector reaches the kernel. Capture also
+// validates literals and connected values.
 #include "usdGenCurves/ops/displace.h"
 #include "usdGen/api/token.h"
 #include "usdGen/api/span.h"
@@ -24,6 +22,9 @@
 #include "usdGen/api/engineTokens.h"
 
 #include "usdGenCurves/ops/opUtil.h"
+#include "usdGenCurves/ops/strandUtil.h"
+#include "usdGenSurface/maps/mapInput.h"
+#include "usdGenSurface/surfaceInput.h"
 
 #include "usdGenMath/math.h"
 
@@ -43,6 +44,7 @@ namespace {
 
 struct UsdGenDisplaceCapture final : public UsdGenCapturePayload
 {
+    std::vector<float> samples;   // the map per strand; empty without one
     std::unique_ptr<UsdGenCapture> Clone() const override
     {
         return std::make_unique<UsdGenDisplaceCapture>(*this);
@@ -59,6 +61,7 @@ constexpr UsdGenExprAdmission kFloatAll{expr::ScalarType::Float32, 1, "float", D
 constexpr UsdGenExprAdmission kBoolGroom{expr::ScalarType::Bool, 1, "bool", D::Groom};
 constexpr UsdGenExprAdmission kFloatRoot{expr::ScalarType::Float32, 1, "float", D::Groom | D::Primitive};
 constexpr char const *kModes[] = {"height", "vector"};
+constexpr UsdGenMapSlotDecl kMaps[] = {{"usdGen:displace:map"}};
 UsdGenParamDecl const kParams[kCount] = {
     {"input", UsdGenParamClass::Capture},
     {"surface", UsdGenParamClass::Capture},
@@ -93,8 +96,7 @@ bool UsdGenDisplaceOp::Bind(UsdGenParamView const &params, UsdGenDiagnostics *di
     }
     if (mode == kModeVector) {
         if (diag) diag->Error("UsdGenDisplace: usdGen:mode 'vector' is not supported: "
-                              "only UsdGenPtexMap height maps are consumable, through "
-                              "single scalar channels");
+                              "usdGen:displace:map gives one height per strand");
         return false;
     }
     for (UsdGenParamSlot s : {kAmount, kBase, kScale, kOffset}) {
@@ -111,16 +113,21 @@ bool UsdGenDisplaceOp::Bind(UsdGenParamView const &params, UsdGenDiagnostics *di
 
 UsdGenEpoch UsdGenDisplaceOp::CaptureDigest(UsdGenCaptureContext const &ctx) const
 {
-    // Pure-evaluate kernel: the digest is the structural mode token plus the
-    // upstream generation and the seed. Value edits (including connected-value
-    // edits, which the scheduler folds into the capture identity separately)
-    // sweep without recapturing anything.
+    // The digest is the structural mode token plus the upstream generation and
+    // the seed. Value edits (including connected-value edits, which the
+    // scheduler folds into the capture identity separately) sweep without
+    // recapturing anything. A bound map is read on the rest surface (its own
+    // identity is mixed by the scheduler too).
     UsdGenParamView const *p = ctx.params ? &*ctx.params : nullptr;
     uint64_t h = 1469598103934665603ULL;
     auto feed = [&](uint64_t v) { h ^= v; h *= 0x100000001b3ULL; };
     feed(p ? uint64_t(UsdGenStylerEnum(*p, kMode, kModeHeight) + 2) : 0u);
     feed(ctx.upstreamGeneration);
     feed(uint64_t(ctx.seed));
+    if (ctx.desc && ctx.surface < UsdGenSurfaceInputs(*ctx.desc).size() &&
+        !strand::BoundMaps(ctx.desc, ctx.mapBindings, ctx.mapBindingCount,
+                           Record().MapRelationships()[0]).empty())
+        feed(_surfaceDigest.Digest(UsdGenSurfaceAt(*ctx.desc, ctx.surface)));
     return {h, h ^ 0x9E3779B97F4A7C15ull};
 }
 
@@ -131,7 +138,8 @@ bool UsdGenDisplaceOp::Capture(
     UsdGenDiagnostics *diag)
 {
     UsdGenCurveSetView const upstream = UsdGenCurveSetView::Of(in.Primary());
-    (void)out;
+    std::vector<float> &samples = static_cast<UsdGenDisplaceCapture *>(out)->samples;
+    samples.clear();
     UsdGenParamView const *p = ctx.params ? &*ctx.params : nullptr;
     if (!p) return true;
     // Literals and the mode token are validated here (the CPU lane never
@@ -158,8 +166,22 @@ bool UsdGenDisplaceOp::Capture(
             return false;
         }
     }
+    std::vector<UsdGenMapInputView> const maps = strand::BoundMaps(
+        ctx.desc, ctx.mapBindings, ctx.mapBindingCount, Record().MapRelationships()[0]);
+    if (!maps.empty() && !map.connected) {
+        UsdGenRootMap reader;
+        std::string message;
+        bool const read = reader.Read(*ctx.desc, maps.front().key, 1, upstream, 0.0, &message);
+        if (diag && !message.empty()) {
+            message = "UsdGenDisplace: usdGen:displace:map: " + message;
+            if (read) diag->Warn(message);
+            else diag->Error(message);
+        }
+        if (!read) return false;
+        samples.assign(reader.Values().begin(), reader.Values().end());
+    }
     for (uint32_t c = 0; c != R; ++c) {
-        if (!Finite(map.Value(c, spans[c]))) {
+        if (!Finite(c < samples.size() ? double(samples[c]) : map.Value(c, spans[c]))) {
             if (diag) diag->Error("UsdGenDisplace: per-strand displace:map must be finite");
             return false;
         }
@@ -183,7 +205,7 @@ void UsdGenDisplaceOp::Evaluate(
 {
     UsdGenCurveChunk curve(chunk);
     UsdGenCurveChunk const *view = &curve;
-    (void)captureIn;
+    std::vector<float> const &samples = static_cast<UsdGenDisplaceCapture const &>(captureIn).samples;
     UsdGenParamView const *p = ctx.params ? &*ctx.params : nullptr;
     UsdGenParamField const mapField =
         p ? p->GetScalarField(kMap, 0.0) : UsdGenParamField{0.0};
@@ -212,7 +234,8 @@ void UsdGenDisplaceOp::Evaluate(
         size_t const curve = curveBase + c;
         // The map sample is per strand root (04 §3: sampled per root); the
         // remaining controls vary per CV.
-        float const sample = static_cast<float>(mapField.Value(curve, cvBase + g));
+        float const sample = curve < samples.size()
+            ? samples[curve] : static_cast<float>(mapField.Value(curve, cvBase + g));
         UsdGenVec3f const N = rootN ? rootN[c] : UsdGenVec3f(0.0f, 0.0f, 1.0f);
         for (size_t i = 0; i < n; ++i) {
             size_t const o = g + i;
@@ -243,6 +266,7 @@ UsdGenOpId UsdGenRegisterDisplaceOp(UsdGenRegistrar &r)
     d.create = &Create;
     d.countChanges = 0;
     d.params = UsdGenSpan(kParams);
+    d.mapSlots = UsdGenSpan(kMaps);
     return r.RegisterOp(d);
 }
 

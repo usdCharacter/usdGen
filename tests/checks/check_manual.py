@@ -28,7 +28,8 @@ MEDIA = ROOT / "docs" / "reference" / "media.json"
 CHARACTER = ROOT / "docs" / "reference" / "character.json"
 UI = ROOT / "docs" / "reference" / "ui.json"
 SCHEMA = ROOT / "libs" / "hosts" / "usdGenUsd" / "schema" / "schema.usda"
-REGISTRY = ROOT / "libs" / "usdGen" / "usdGen" / "opRegistry.cpp"
+# Every registered operator, as testUsdGenOpContracts reads them from the registry.
+REGISTRY = ROOT / "tests" / "golden" / "opContracts.txt"
 ISSUES: list[str] = []
 WARNINGS: list[str] = []
 
@@ -69,8 +70,8 @@ def schema_operators() -> tuple[set[str], dict[str, set[str]]]:
 
 def registered_operators() -> set[str]:
     source = REGISTRY.read_text(encoding="utf-8")
-    operators = set(re.findall(r'Register\(TfToken\("(UsdGen\w+)"\)', source))
-    check(bool(operators), "could not discover registered kernels in opRegistry.cpp")
+    operators = set(re.findall(r'^(UsdGen\w+) static ', source, re.MULTILINE))
+    check(bool(operators), "could not discover registered kernels in opContracts.txt")
     return operators
 
 

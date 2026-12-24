@@ -60,9 +60,14 @@ public:
     bool HasFace(int face) const;
     bool Evaluate(int face, double u, double v, UsdGenVec3d* p,
                   UsdGenVec3d* du, UsdGenVec3d* dv) const;
+    /// Cuts `face` into triangles, `rate` segments to a side. `edgeRates` (one
+    /// per face edge, optional) cuts the boundary differently, so faces that
+    /// agree on a shared edge meet vertex to vertex. A face with sub-faces is
+    /// always a fan of `rate` by `rate` quads, 2 * `rate` segments to an edge.
     bool TessellateFace(int face, int rate,
         std::vector<UsdGenVec2d>* uv,
-        std::vector<std::array<int, 3>>* facets) const;
+        std::vector<std::array<int, 3>>* facets,
+        int const* edgeRates = nullptr) const;
     bool FaceControlBounds(int face, UsdGenVec3d* lo,
                            UsdGenVec3d* hi) const;
     bool FaceIsTriangle(int face) const;

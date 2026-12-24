@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Nick Burkard
 // SPDX-License-Identifier: MIT
 #include "usdGenCurves/preview/valuePreview.h"
-#include "usdGenSurface/surfaceInput.h"
 #include "usdGenSurface/maps/mapInput.h"
 #include "usdGenExpr/exprInput.h"
 #include "usdGenExpr/expressions/valueShape.h"
@@ -43,8 +42,7 @@ namespace {
 using Domain = expr::Domain;
 
 // Preview names live in UsdGenCurveTokens (interned at registration, never at
-// load). previewChannels are the per-channel destinations of a map preview,
-// rgbChannels the channel each one reads.
+// load).
 
 /// Text of a property name without `usdGen:`.
 std::string_view CanonicalText(UsdGenToken const &name)
@@ -139,52 +137,6 @@ std::vector<size_t> MatchCurves(UsdGenCurveSetView const &from, UsdGenCurveSetVi
     return match;
 }
 
-/// The surface every operator of the description roots on (ADR R15), which is
-/// what ptex() needs to place a strand root on a face.
-UsdGenPoolVector<UsdGenNodeKey> RootSurfaces(UsdGenGraphSpec const &desc)
-{
-    for (UsdGenOpNode const &node : desc.nodes)
-        if (!node.surfaces.empty()) return node.surfaces;
-    return {};
-}
-
-UsdGenOpNode PreviewNode(UsdGenGraphSpec const &desc)
-{
-    UsdGenOpNode node;
-    node.key = desc.description;
-    // No op type: the preview evaluates bindings only.
-    node.surfaces = RootSurfaces(desc);
-    return node;
-}
-
-void SetParam(UsdGenMapData *map, UsdGenToken const &name, UsdGenValue value)
-{
-    for (UsdGenParamValue &param : map->params) {
-        if (param.name == name) {
-            param.value = std::move(value);
-            return;
-        }
-    }
-    map->params.push_back({name, std::move(value), false});
-}
-
-void EraseParam(UsdGenMapData *map, char const *name)
-{
-    map->params.erase(std::remove_if(map->params.begin(), map->params.end(),
-                                     [&](UsdGenParamValue const &p) { return p.name == name; }),
-                      map->params.end());
-}
-
-std::string Join(std::vector<std::string> const &messages)
-{
-    std::string text;
-    for (std::string const &message : messages) {
-        if (!text.empty()) text += "; ";
-        text += message;
-    }
-    return text;
-}
-
 /// The previewed source's text: its prim, then '.' and the attribute.
 std::string SourceText(UsdGenGraphSpec const &desc)
 {
@@ -197,22 +149,6 @@ std::string SourceText(UsdGenGraphSpec const &desc)
 }
 
 } // namespace
-
-bool UsdGenValuePreview::Evaluate(UsdGenGraphSpec const &desc, UsdGenOpNode const &node,
-                                  UsdGenCurveSetView const &terminal, double frame,
-                                  std::string *message)
-{
-    double const rate = desc.timeCodesPerSecond;
-    double const seconds = std::isfinite(rate) && rate > 0.0 ? frame / rate : frame;
-    std::vector<std::string> diagnostics;
-    bool changed = false;
-    bool const ok = _parameters.Evaluate(desc, node, terminal, frame, seconds, 0,
-                                         &changed, &diagnostics);
-    for (std::string &warning : _parameters.TakeWarnings())
-        diagnostics.push_back(std::move(warning));
-    *message = Join(diagnostics);
-    return ok;
-}
 
 bool UsdGenValuePreview::FromExpression(UsdGenGraphSpec const &desc,
                                         UsdGenCurveSetView const &terminal, double frame,
@@ -240,7 +176,7 @@ bool UsdGenValuePreview::FromExpression(UsdGenGraphSpec const &desc,
         return false;
     }
 
-    UsdGenOpNode node = PreviewNode(desc);
+    UsdGenOpNode node = UsdGenRootedNode(desc);
     UsdGenParamBinding binding;
     binding.expression = expression->key;
     binding.output = output->name;
@@ -254,7 +190,7 @@ bool UsdGenValuePreview::FromExpression(UsdGenGraphSpec const &desc,
     node.expressionBindings.push_back(std::move(binding));
 
     std::string message;
-    if (!Evaluate(desc, node, terminal, frame, &message)) {
+    if (!UsdGenEvaluateRooted(&_parameters, desc, node, terminal, frame, &message)) {
         *warning = message;
         return false;
     }
@@ -277,91 +213,13 @@ bool UsdGenValuePreview::FromMap(UsdGenGraphSpec const &desc,
                                  Values *values, std::string *warning)
 {
     UsdGenPreviewSpec const &preview = desc.preview;
-    UsdGenInputRecord const *mapRecord = UsdGenFindMapInput(desc, preview.source);
-    UsdGenMapInputView const mapView =
-        mapRecord ? UsdGenMapInputView::Of(*mapRecord) : UsdGenMapInputView{};
-    UsdGenMapInputView const *map = &mapView;
-    if (!UsdGenMapHas(*map, kUsdGenTypeMapPtex)) {
-        *warning = SourceText(desc) + " is a " + map->type.GetString() +
-            "; only a UsdGenPtexMap can be previewed";
-        return false;
-    }
-    // ptex("map") in a world of its own: the description's surfaces and
-    // placement, and a copy of the map the expression's input targets.
-    _mapDesc.description = desc.description;
-    _mapDesc.labels = desc.labels;
-    _mapDesc.xformMatrix = desc.xformMatrix;
-    UsdGenSpan<const UsdGenInputRecord> const surfaces = UsdGenSurfaceInputs(desc);
-    _mapDesc.timeCodesPerSecond = desc.timeCodesPerSecond;
-    expr::ValueShape const floatShape = expr::ValueShapeFromNativeType(UsdGenTokens().float_);
-
-    // "rgb" reads the first three texture channels unscaled; a map with fewer
-    // falls back to the value an operator reads, usdGen:map:channel.
-    std::string colourFailure;
-    for (int attempt = preview.mapChannels == 3 ? 0 : 1; attempt < 2; ++attempt) {
-        bool const colour = attempt == 0;
-        unsigned const channels = colour ? 3u : 1u;
-        _mapDesc.inputs.assign(surfaces.begin(), surfaces.end());
-        UsdGenOpNode node = PreviewNode(desc);
-        for (unsigned k = 0; k < channels; ++k) {
-            UsdGenMapData copy;
-            UsdGenCopyMapData(*map, &copy);
-            UsdGenNodeKey const copyKey = _mapDesc.DeriveKey(map->key, UsdGenCurveTokens().previewChannels[k]);
-            if (colour) {
-                SetParam(&copy, UsdGenCurveTokens().mapChannel, UsdGenValue(UsdGenCurveTokens().rgbChannels[k]));
-                SetParam(&copy, UsdGenCurveTokens().mapFirstChannel, UsdGenValue(0));
-                SetParam(&copy, UsdGenCurveTokens().mapChannelCount, UsdGenValue(3));
-                EraseParam(&copy, "map:scale");
-                EraseParam(&copy, "map:offset");
-                EraseParam(&copy, "map:clamp");
-            }
-            UsdGenExpressionData expression;
-            expression.source = "ptex(\"map\")";
-            expression.inputs.push_back({UsdGenCurveTokens().map, {copyKey}, {}, {copyKey}});
-            expression.outputs.push_back({UsdGenTokens().result, UsdGenTokens().float_, floatShape});
-            UsdGenParamBinding binding;
-            binding.expression = copyKey;
-            binding.output = UsdGenTokens().result;
-            binding.nativeType = UsdGenTokens().float_;
-            binding.destination = UsdGenCurveTokens().previewChannels[k];
-            binding.destinationShape = floatShape;
-            binding.domain = Domain::Primitive;
-            binding.literal = UsdGenValue(0.0f);
-            node.expressionBindings.push_back(std::move(binding));
-            _mapDesc.inputs.push_back(UsdGenMapRecord(copy, copyKey, map->paintSurface, UsdGenText()));
-            _mapDesc.inputs.push_back(UsdGenExpressionRecord(expression, copyKey, UsdGenText()));
-        }
-        _mapDesc.SortInputs();
-        std::string message;
-        if (!Evaluate(_mapDesc, node, terminal, frame, &message)) {
-            if (colour) {
-                colourFailure = message;
-                continue;
-            }
-            *warning = message;
-            return false;
-        }
-        size_t const curves = terminal.totalCurves;
-        _scratch.assign(curves * channels, 0.0);
-        for (unsigned k = 0; k < channels; ++k) {
-            UsdGenExpressionValue const *value = _parameters.Find(UsdGenCurveTokens().previewChannels[k]);
-            if (!value || value->count != curves) {
-                *warning = SourceText(desc) + " produced no value per strand";
-                return false;
-            }
-            for (size_t c = 0; c < curves; ++c) _scratch[c * channels + k] = value->values[c];
-        }
-        *warning = colourFailure.empty() ? message
-            : SourceText(desc) + " cannot be shown as rgb (" + colourFailure +
-              "); showing its usdGen:map:channel instead";
-        values->domain = Domain::Primitive;
-        values->components = channels;
-        values->count = curves;
-        values->data = _scratch.data();
-        values->geometry = &terminal;
-        return true;
-    }
-    return false;
+    if (!_map.Read(desc, preview.source, preview.mapChannels, terminal, frame, warning)) return false;
+    values->domain = Domain::Primitive;
+    values->components = _map.Components();
+    values->count = terminal.totalCurves;
+    values->data = _map.Values().data();
+    values->geometry = &terminal;
+    return true;
 }
 
 bool UsdGenValuePreview::FromAttribute(UsdGenGraphSpec const &desc, UsdGenGraph const &graph,
@@ -453,8 +311,8 @@ void UsdGenValuePreview::Build(UsdGenGraphSpec const &desc, UsdGenGraph const &g
         ok = FromMap(desc, terminal, frame, &values, &warning);
     } else {
         warning = SourceText(desc) + " is not a UsdGenExpression under " +
-            desc.Label(desc.description) + "/Expressions, a UsdGenPtexMap, or an operator "
-            "attribute of this description";
+            desc.Label(desc.description) + "/Expressions, a map, or an operator attribute of "
+            "this description";
     }
 
     bool const perCv = ok && values.domain == Domain::Point;

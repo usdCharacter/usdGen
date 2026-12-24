@@ -153,7 +153,7 @@ std::unordered_set<std::string> const s_hydraStockNames{
     "categories",
     // Adapter-owned derived metadata is consumed explicitly by the
     // builder and must not enter S14's authored parameter sweep.
-    "expressionBindings", "expressions", "operatorOrder",
+    "expressionBindings", "expressions", "operatorOrder", "operatorOrderWarning",
     "usdGenRuntime", "usdGenCurveRest",
 };
 
@@ -1347,24 +1347,25 @@ _HReadNode(HdSceneIndexBase &input, SdfPath const &p, _HdTime t)
     };
     if (node.type == TfToken("UsdGenScatter")) maskMaps("densityMap", "usdGen:densityMap");
     if (node.type == TfToken("UsdGenLength")) maskMaps("lengthMap", "usdGen:lengthMap");
-    if (node.type == TfToken("UsdGenCurveSource") || node.type == TfToken("UsdGenDeform") ||
-        node.type == TfToken("UsdGenGuideInterpolate")) {
-        SdfPathVector regionMap;
-        if (_HGetPathArray(ug, &regionMap, {"regionMap"})) {
-            // The schema relationship exists even when unauthored, so an
-            // empty target list is "not set". surfaceCage admission still
-            // requires a bound map later. More than one target is invalid.
-            if (regionMap.size() > 1) {
-                captured.validationErrors.push_back(
-                    node.path.GetString() +
-                    ": usdGen:regionMap requires exactly one target");
-            } else if (regionMap.size() == 1) {
-                node.maps.push_back(regionMap.front());
-                node.mapBindings.push_back(
-                    {regionMap.front(), TfToken("usdGen:regionMap")});
-            }
+    // Maps an operator reads one of.
+    auto oneMap = [&](std::initializer_list<char const *> locator, char const *relationship) {
+        SdfPathVector targets;
+        if (!_HGetPathArray(ug, &targets, locator)) return;
+        // The schema relationship exists even when unauthored, so an
+        // empty target list is "not set". surfaceCage admission still
+        // requires a bound map later. More than one target is invalid.
+        if (targets.size() > 1) {
+            captured.validationErrors.push_back(
+                node.path.GetString() + ": " + relationship + " requires exactly one target");
+        } else if (targets.size() == 1) {
+            node.maps.push_back(targets.front());
+            node.mapBindings.push_back({targets.front(), TfToken(relationship)});
         }
-    }
+    };
+    if (node.type == TfToken("UsdGenCurveSource") || node.type == TfToken("UsdGenDeform") ||
+        node.type == TfToken("UsdGenGuideInterpolate"))
+        oneMap({"regionMap"}, "usdGen:regionMap");
+    if (node.type == TfToken("UsdGenDisplace")) oneMap({"displace", "map"}, "usdGen:displace:map");
     return captured;
 }
 
@@ -1606,6 +1607,9 @@ CaptureGraphDescFromHydra(
         return result;
     }
     desc.terminal = operatorOrder.back();
+    std::string orderWarning;
+    if (_HGetTyped(descUg, t, &orderWarning, {"operatorOrderWarning"}) && !orderWarning.empty())
+        desc.warnings.push_back(std::move(orderWarning));
     std::unordered_map<std::string, UsdGenLane> curveRoles;
 
     if (HdContainerDataSourceHandle expressions = _HChild(descUg, "expressions")) {
@@ -1759,7 +1763,11 @@ CaptureGraphDescFromHydra(
         }
     };
 
-    auto mapFor = [&](SdfPath const &p) {
+    // `shapes`: an operator or an expression reads the map. One that only
+    // colours the strands may be unusable: its reader reports it, and the
+    // groom still cooks.
+    std::vector<std::string> unreported;
+    auto mapFor = [&](SdfPath const &p, bool shapes = true) {
         if (mapIndex.count(p.GetString())) {
             return;
         }
@@ -1786,7 +1794,7 @@ CaptureGraphDescFromHydra(
             _HPullUsdGen(ug, t, nullptr, &map.params, "usdGen");
             if (map.type == TfToken("UsdGenPaintMap")) {
                 _HCapturePaintMap(input, primDs, t, &map,
-                                     &desc.validationErrors);
+                                  shapes ? &desc.validationErrors : &unreported);
             }
         }
         mapIndex.emplace(p.GetString(), desc.maps.size());
@@ -1884,6 +1892,14 @@ CaptureGraphDescFromHydra(
     _HGetTyped(lookDs, t, &look.hueJitter, {"hueJitter"});
     _HGetTyped(lookDs, t, &look.valueJitter, {"valueJitter"});
     _HGetTyped(lookDs, t, &look.jitterSeed, {"jitterSeed"});
+    _HGetToken(lookDs, t, &look.colorMapMode, {"colorMapMode"});
+    {
+        SdfPathVector targets;
+        if (_HGetPathArray(lookDs, &targets, {"colorMap"}) && !targets.empty()) {
+            look.colorMap = targets.front().GetPrimPath();
+            mapFor(look.colorMap, false);
+        }
+    }
 
     // usdGen:preview:* (viewport value preview); twin of the stage builder.
     usdGen::UsdGenPreviewDesc &preview = desc.preview;
@@ -1901,7 +1917,7 @@ CaptureGraphDescFromHydra(
         HdContainerDataSourceHandle targetDs;
         if (_HPrim(input, preview.source, &targetDs, nullptr) &&
             UsdGenIsMapTypeName(_HUsdTypeName(targetDs)))
-            mapFor(preview.source);
+            mapFor(preview.source, false);
     }
 
     // Purpose keeps the V2-9a absence semantics for free: Hydra carries only

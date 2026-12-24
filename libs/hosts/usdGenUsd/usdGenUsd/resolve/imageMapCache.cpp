@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <exception>
@@ -22,9 +23,11 @@ namespace {
 
 struct Key {
     std::string path;
+    UsdGenImageColorSpace colorSpace = UsdGenImageColorSpace::Raw;
     uint64_t generation = 0;
     bool operator==(Key const& rhs) const noexcept {
-        return generation == rhs.generation && path == rhs.path;
+        return generation == rhs.generation && colorSpace == rhs.colorSpace &&
+            path == rhs.path;
     }
 };
 // A loading entry is inserted by CAS; the caller that inserted it decodes,
@@ -77,12 +80,21 @@ float HalfToFloat(uint16_t bits) noexcept {
     return value;
 }
 
-UsdGenDecodedImageMap Decode(std::string const& path, uint64_t generation) {
+// The sRGB transfer function (IEC 61966-2-1).
+float SrgbToLinear(float value) noexcept {
+    return value <= 0.04045f ? value / 12.92f
+                             : std::pow((value + 0.055f) / 1.055f, 2.4f);
+}
+
+UsdGenDecodedImageMap Decode(std::string const& path, UsdGenImageColorSpace colorSpace,
+                             uint64_t generation) {
     UsdGenDecodedImageMap result;
     result.textureGeneration = generation;
     if (path.empty()) { result.error = "ImageMap has an empty resolved asset path"; return result; }
+    // Hio answers what the file says but never converts a texel.
+    bool const ask = colorSpace == UsdGenImageColorSpace::Auto;
     HioImageSharedPtr image = HioImage::OpenForReading(
-        path, 0, 0, HioImage::Raw, true);
+        path, 0, 0, ask ? HioImage::Auto : HioImage::Raw, true);
     if (!image) { result.error = "HioImage could not open '" + path + "'"; return result; }
     int const width = image->GetWidth(), height = image->GetHeight();
     HioFormat const format = image->GetFormat();
@@ -112,14 +124,30 @@ UsdGenDecodedImageMap Decode(std::string const& path, uint64_t generation) {
     storage.width = width; storage.height = height; storage.depth = 1;
     storage.format = format; storage.flipped = false; storage.data = source.data();
     if (!image->Read(storage)) { result.error = "HioImage read failed for '" + path + "'"; return result; }
+    // The last of two or four channels is alpha, which is never encoded.
+    int const encoded =
+        colorSpace == UsdGenImageColorSpace::SRGB || (ask && image->IsColorSpaceSRGB())
+            ? (channels == 2 || channels == 4 ? channels - 1 : channels) : 0;
     std::vector<float> texels(pixels * size_t(channels));
-    for (size_t i = 0; i != texels.size(); ++i) {
-        uint8_t const* value = source.data() + i * componentBytes;
-        if (type == HioTypeUnsignedByte || type == HioTypeUnsignedByteSRGB)
-            texels[i] = float(*value) / 255.0f;
-        else if (type == HioTypeHalfFloat) {
-            uint16_t raw; std::memcpy(&raw, value, sizeof(raw)); texels[i] = HalfToFloat(raw);
-        } else std::memcpy(&texels[i], value, sizeof(float));
+    if (type == HioTypeUnsignedByte || type == HioTypeUnsignedByteSRGB) {
+        float stored[256], decoded[256];
+        for (int i = 0; i != 256; ++i) {
+            stored[i] = float(i) / 255.0f;
+            decoded[i] = SrgbToLinear(stored[i]);
+        }
+        for (int c = 0; c != channels; ++c) {
+            float const* const values = c < encoded ? decoded : stored;
+            for (size_t i = size_t(c); i < texels.size(); i += size_t(channels))
+                texels[i] = values[source[i]];
+        }
+    } else {
+        for (size_t i = 0; i != texels.size(); ++i) {
+            uint8_t const* value = source.data() + i * componentBytes;
+            if (type == HioTypeHalfFloat) {
+                uint16_t raw; std::memcpy(&raw, value, sizeof(raw)); texels[i] = HalfToFloat(raw);
+            } else std::memcpy(&texels[i], value, sizeof(float));
+            if (int(i % size_t(channels)) < encoded) texels[i] = SrgbToLinear(texels[i]);
+        }
     }
     std::string error;
     // Hio's non-flipped storage is retained as top-down rows. Sampling owns
@@ -129,6 +157,35 @@ UsdGenDecodedImageMap Decode(std::string const& path, uint64_t generation) {
         usdGen::UsdGenImageRowOrientation::TopDown, &error);
     if (!result.payload) result.error = error.empty() ? "ImageMap payload creation failed" : error;
     return result;
+}
+
+UsdGenImageColorSpace ColorSpaceOf(usdGen::UsdGenMapDesc const& map) {
+    for (auto const& param : map.params) {
+        if (param.name.GetString() != "map:colorSpace" ||
+            !param.value.IsHolding<usdGen::UsdGenToken>()) continue;
+        std::string const& text = param.value.UncheckedGet<usdGen::UsdGenToken>().GetString();
+        return text == "sRGB" ? UsdGenImageColorSpace::SRGB
+            : text == "auto" ? UsdGenImageColorSpace::Auto : UsdGenImageColorSpace::Raw;
+    }
+    return UsdGenImageColorSpace::Raw;
+}
+
+// True when the look or the preview reads the map, and no operator or
+// expression does.
+bool OnlyColours(usdGen::UsdGenGraphDesc const& desc, SdfPath const& map) {
+    if (map != desc.look.colorMap && map != desc.preview.source) return false;
+    auto reads = [&](SdfPathVector const& maps) {
+        return std::find(maps.begin(), maps.end(), map) != maps.end();
+    };
+    for (auto const& node : desc.nodes) {
+        if (reads(node.maps)) return false;
+        for (auto const& binding : node.mapBindings)
+            if (binding.map == map) return false;
+    }
+    for (auto const& expression : desc.expressions)
+        for (auto const& input : expression.inputs)
+            if (reads(input.maps)) return false;
+    return true;
 }
 
 } // namespace
@@ -153,7 +210,7 @@ void ResolveUsdGenImageMaps(usdGen::UsdGenGraphDesc* desc) {
             auto const& map = desc->maps[i];
             decoded[i] = {};
             if (map.type != TfToken("UsdGenImageMap")) continue;
-            decoded[i] = ResolveUsdGenImageMap(map.resolvedAssetPath);
+            decoded[i] = ResolveUsdGenImageMap(map.resolvedAssetPath, ColorSpaceOf(map));
             if (decoded[i].textureGeneration != generation) {
                 coherent = false;
                 break;
@@ -166,7 +223,7 @@ void ResolveUsdGenImageMaps(usdGen::UsdGenGraphDesc* desc) {
         map.textureGeneration = generation;
         if (map.type != TfToken("UsdGenImageMap")) continue;
         map.imagePayload = std::move(decoded[i].payload);
-        if (!decoded[i].error.empty())
+        if (!decoded[i].error.empty() && !OnlyColours(*desc, map.path))
             desc->validationErrors.push_back(prefix + map.path.GetString() +
                 ": " + decoded[i].error);
     }
@@ -187,11 +244,12 @@ uint64_t InvalidateUsdGenImageMapCache() noexcept {
     }
 }
 
-UsdGenDecodedImageMap ResolveUsdGenImageMap(std::string const& path) {
+UsdGenDecodedImageMap ResolveUsdGenImageMap(std::string const& path,
+                                            UsdGenImageColorSpace colorSpace) {
     for (;;) {
         std::shared_ptr<Table const> table = TableCell().Load();
         uint64_t const generation = GenerationOf(table);
-        Key const key{path, generation};
+        Key const key{path, colorSpace, generation};
         std::shared_ptr<Entry> entry;
         if (table) {
             for (auto const& item : table->entries)
@@ -222,7 +280,7 @@ UsdGenDecodedImageMap ResolveUsdGenImageMap(std::string const& path) {
         UsdGenDecodedImageMap decoded;
         std::shared_ptr<const UsdGenDecodedImageMap> completed;
         try {
-            decoded = Decode(path, generation);
+            decoded = Decode(path, colorSpace, generation);
             completed = std::make_shared<const UsdGenDecodedImageMap>(decoded);
         } catch (std::exception const& error) {
             decoded = UsdGenDecodedImageMap{{}, generation,

@@ -68,9 +68,9 @@ class UsdGenDescription "UsdGenDescription"
     uniform token usdGen:curve:basis = "bspline" (
         allowedTokens = ["bspline", "catmullRom", "linear"]
         customData = {
-            string userDocBrief = 'Basis token copied onto every published BasisCurves prim: "bspline" or "catmullRom".'
+            string userDocBrief = 'Basis token copied onto every published BasisCurves prim: "bspline", "catmullRom" or "linear".'
         }
-        doc = 'Basis token copied onto every published BasisCurves prim: "bspline" or "catmullRom". Publication only; no kernel evaluates the basis. Expression evaluation: groom (once per operator).'
+        doc = 'Basis token copied onto every published BasisCurves prim: "bspline", "catmullRom" or "linear". Publication only; no kernel evaluates the basis. Expression evaluation: groom (once per operator).'
     )
     rel usdGen:guides (
         customData = {
@@ -112,7 +112,7 @@ class UsdGenDescription "UsdGenDescription"
         customData = {
             string userDocBrief = "Viewport-only value preview: the strands are coloured by what this targets instead of the look, and bind a flat preview material."
         }
-        doc = "Viewport-only value preview: the strands are coloured by what this targets instead of the look, and bind a flat preview material. A target may be a UsdGenExpression prim, a UsdGenPtexMap prim, or an operator attribute such as </Groom/Fur/Ops/clump.usdGen:clump:amount> (the values that operator was evaluated with, or its authored value when nothing is connected). Only the first target is used; no target shows the look. The SeExpr editor authors this in the session layer. CPU lane only. Expression evaluation: groom (once per operator)."
+        doc = "Viewport-only value preview: the strands are coloured by what this targets instead of the look, and bind a flat preview material. A target may be a UsdGenExpression prim, a UsdGenPtexMap, UsdGenPaintMap or UsdGenImageMap prim, or an operator attribute such as </Groom/Fur/Ops/clump.usdGen:clump:amount> (the values that operator was evaluated with, or its authored value when nothing is connected). Only the first target is used; no target shows the look. The SeExpr editor authors this in the session layer. CPU lane only. Expression evaluation: groom (once per operator)."
     )
     rel usdGen:surface (
         customData = {
@@ -773,9 +773,12 @@ class UsdGenCurveSource "UsdGenCurveSource"
     )
     uniform uint64 usdGen:expectMapGeneration = 0 (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Required captured texture generation of usdGen:regionMap for surfaceCage interpolation."
         }
-        doc = "Required captured texture generation of usdGen:regionMap for surfaceCage interpolation. A mismatch is a cook error rather than a stale-map fallback."
+        doc = "Required captured texture generation of usdGen:regionMap for surfaceCage interpolation. A mismatch is a cook error rather than a stale-map fallback. Expression evaluation: groom (once per operator)."
     )
     uniform token usdGen:idSource = "primvar" (
         allowedTokens = ["primvar", "index"]
@@ -806,9 +809,12 @@ class UsdGenCurveSource "UsdGenCurveSource"
     )
     uniform int usdGen:regionMapChannel = 0 (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "The categorical channel to sample from usdGen:regionMap for surfaceCage interpolation."
         }
-        doc = "The categorical channel to sample from usdGen:regionMap for surfaceCage interpolation."
+        doc = "The categorical channel to sample from usdGen:regionMap for surfaceCage interpolation. Expression evaluation: groom (once per operator)."
     )
     uniform int usdGen:resampleTo = 0 (
         customData = {
@@ -1330,9 +1336,9 @@ class UsdGenLength "UsdGenLength"
     uniform token usdGen:length:mode = "scale" (
         allowedTokens = ["set", "scale", "cull", "randomRange"]
         customData = {
-            string userDocBrief = 'How usdGen:length:value is interpreted: "set" is an absolute target length, "scale" a multiplier, "cull" removes strands below the threshold.'
+            string userDocBrief = 'How usdGen:length:value is interpreted: "set" is an absolute target length, "scale" a multiplier, "cull" removes strands below the threshold, "randomRange" scales each strand by a draw between usdGen:length:min and usdGen:length:max.'
         }
-        doc = 'How usdGen:length:value is interpreted: "set" is an absolute target length, "scale" a multiplier, "cull" removes strands below the threshold. Expression evaluation: groom (once per operator).'
+        doc = 'How usdGen:length:value is interpreted: "set" is an absolute target length, "scale" a multiplier, "cull" removes strands below the threshold, "randomRange" scales each strand by a draw between usdGen:length:min and usdGen:length:max. Expression evaluation: groom (once per operator).'
     )
     float2 usdGen:length:random = (1, 1) (
         customData = {
@@ -1527,49 +1533,49 @@ class UsdGenDirection "UsdGenDirection"
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = "Strength for Direction."
+            string userDocBrief = "Fraction of rotation toward the target direction."
         }
-        doc = "Strength for Direction. Declared for the frozen v1-v3 vocabulary; no kernel implements Direction yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root)."
+        doc = "Fraction of rotation toward the target direction. Expression evaluation: primitive (once per curve root)."
     )
     float usdGen:aroundN = 0 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Direction control "aroundN".'
+            string userDocBrief = "Additional rotation about the root normal after tiltN."
         }
-        doc = 'Authored Direction control "aroundN". Declared for the frozen v1-v3 vocabulary; no kernel implements Direction yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Additional rotation about the root normal after tiltN. Expression evaluation: groom (once per operator)."
     )
     vector3f usdGen:direction = (0, 1, 0) (
         customData = {
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = 'Authored Direction control "direction".'
+            string userDocBrief = "Target combing direction in description space; a curve-set source can supply captured tangents instead."
         }
-        doc = 'Authored Direction control "direction". Declared for the frozen v1-v3 vocabulary; no kernel implements Direction yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root).'
+        doc = "Target combing direction in description space; a curve-set source can supply captured tangents instead. Expression evaluation: primitive (once per curve root)."
     )
     uniform token usdGen:direction:interpolation = "catmullRom" (
         allowedTokens = ["linear", "catmullRom", "bspline", "constant"]
         customData = {
-            string userDocBrief = "Interpolation token for Direction."
+            string userDocBrief = "Interpolation of the direction ramp."
         }
-        doc = "Interpolation token for Direction. Declared for the frozen v1-v3 vocabulary; no kernel implements Direction yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Interpolation of the direction ramp. Expression evaluation: groom (once per operator)."
     )
     float2[] usdGen:direction:knots = [(0, 1), (1, 1)] (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = "(position, value) ramp knots with position in [0, 1] for Direction."
+            string userDocBrief = "Root-to-tip ramp for the direction influence."
         }
-        doc = "(position, value) ramp knots with position in [0, 1] for Direction. Declared for the frozen v1-v3 vocabulary; no kernel implements Direction yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Root-to-tip ramp for the direction influence. Expression evaluation: groom (once per operator)."
     )
     rel usdGen:direction:source (
         customData = {
-            string userDocBrief = "Relationship consumed by Direction."
+            string userDocBrief = "Optional curve set or operator whose tangents supply the target."
         }
-        doc = "Relationship consumed by Direction. Declared for the frozen v1-v3 vocabulary; no kernel implements Direction yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Optional curve set or operator whose tangents supply the target. Map targets are not supported. Expression evaluation: groom (once per operator)."
     )
     bool usdGen:enabled = 1 (
         customData = {
@@ -1585,18 +1591,18 @@ class UsdGenDirection "UsdGenDirection"
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Direction control "followSkinContour".'
+            string userDocBrief = "Blend the target toward its projection into the root tangent plane."
         }
-        doc = 'Authored Direction control "followSkinContour". Declared for the frozen v1-v3 vocabulary; no kernel implements Direction yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Blend the target toward its projection into the root tangent plane. Expression evaluation: groom (once per operator)."
     )
     float usdGen:lift = 0 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = 'Authored Direction control "lift".'
+            string userDocBrief = "Additional rotation around the root binormal, in degrees."
         }
-        doc = 'Authored Direction control "lift". Declared for the frozen v1-v3 vocabulary; no kernel implements Direction yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root).'
+        doc = "Additional rotation around the root binormal, in degrees. Expression evaluation: primitive (once per curve root)."
     )
     float usdGen:mask = 1 (
         customData = {
@@ -1610,9 +1616,9 @@ class UsdGenDirection "UsdGenDirection"
     uniform token usdGen:mode = "rigid" (
         allowedTokens = ["rigid", "perSegment"]
         customData = {
-            string userDocBrief = "Mode token for Direction."
+            string userDocBrief = '"rigid" rotates CV offsets around the root; "perSegment" accumulates turns while preserving segment lengths.'
         }
-        doc = "Mode token for Direction. Declared for the frozen v1-v3 vocabulary; no kernel implements Direction yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = '"rigid" rotates CV offsets around the root; "perSegment" accumulates turns while preserving segment lengths. Expression evaluation: groom (once per operator).'
     )
     uniform int usdGen:seed = 0 (
         customData = {
@@ -1628,27 +1634,27 @@ class UsdGenDirection "UsdGenDirection"
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Direction control "tiltN".'
+            string userDocBrief = "Rotate the target about the root normal, in degrees."
         }
-        doc = 'Authored Direction control "tiltN". Declared for the frozen v1-v3 vocabulary; no kernel implements Direction yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Rotate the target about the root normal, in degrees. Expression evaluation: groom (once per operator)."
     )
     float usdGen:tiltU = 0 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Direction control "tiltU".'
+            string userDocBrief = "Rotate the target about the root tangent, in degrees."
         }
-        doc = 'Authored Direction control "tiltU". Declared for the frozen v1-v3 vocabulary; no kernel implements Direction yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Rotate the target about the root tangent, in degrees. Expression evaluation: groom (once per operator)."
     )
     float usdGen:tiltV = 0 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Direction control "tiltV".'
+            string userDocBrief = "Rotate the target about the root binormal, in degrees."
         }
-        doc = 'Authored Direction control "tiltV". Declared for the frozen v1-v3 vocabulary; no kernel implements Direction yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Rotate the target about the root binormal, in degrees. Expression evaluation: groom (once per operator)."
     )
 }
 
@@ -1668,18 +1674,18 @@ class UsdGenSmooth "UsdGenSmooth"
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = "Iteration count for Smooth."
+            string userDocBrief = "Number of smoothing passes."
         }
-        doc = "Iteration count for Smooth. Declared for the frozen v1-v3 vocabulary; no kernel implements Smooth yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Number of smoothing passes. Expression evaluation: groom (once per operator)."
     )
     bool usdGen:lockRoot = 1 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Smooth control "lockRoot".'
+            string userDocBrief = "Keep root CVs fixed during smoothing."
         }
-        doc = 'Authored Smooth control "lockRoot". Declared for the frozen v1-v3 vocabulary; no kernel implements Smooth yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Keep root CVs fixed during smoothing. Expression evaluation: groom (once per operator)."
     )
     float usdGen:mask = 1 (
         customData = {
@@ -1693,27 +1699,27 @@ class UsdGenSmooth "UsdGenSmooth"
     uniform token usdGen:mode = "alongCurve" (
         allowedTokens = ["alongCurve", "neighbours", "box"]
         customData = {
-            string userDocBrief = "Mode token for Smooth."
+            string userDocBrief = '"alongCurve" smooths each strand internally; "neighbours" blends same-index CVs of nearby strands; "box" averages usdGen:window CVs to each side along the strand and keeps both ends.'
         }
-        doc = "Mode token for Smooth. Declared for the frozen v1-v3 vocabulary; no kernel implements Smooth yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = '"alongCurve" smooths each strand internally; "neighbours" blends same-index CVs of nearby strands; "box" averages usdGen:window CVs to each side along the strand and keeps both ends. Expression evaluation: groom (once per operator).'
     )
     int usdGen:numNeighbors = 4 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = 'Authored Smooth control "numNeighbors".'
+            string userDocBrief = "Maximum nearby strands used for each neighbor-mode blend."
         }
-        doc = 'Authored Smooth control "numNeighbors". Declared for the frozen v1-v3 vocabulary; no kernel implements Smooth yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root).'
+        doc = "Maximum nearby strands used for each neighbor-mode blend. Expression evaluation: primitive (once per curve root)."
     )
     float usdGen:searchRadius = 0 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = 'Authored Smooth control "searchRadius".'
+            string userDocBrief = "Maximum root distance for strands to count as neighbors."
         }
-        doc = 'Authored Smooth control "searchRadius". Declared for the frozen v1-v3 vocabulary; no kernel implements Smooth yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root).'
+        doc = "Maximum root distance for strands to count as neighbors. Expression evaluation: primitive (once per curve root)."
     )
     uniform int usdGen:seed = 0 (
         customData = {
@@ -1729,9 +1735,9 @@ class UsdGenSmooth "UsdGenSmooth"
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = 'Authored Smooth control "strength".'
+            string userDocBrief = "Blend factor toward the smoothed position."
         }
-        doc = 'Authored Smooth control "strength". Declared for the frozen v1-v3 vocabulary; no kernel implements Smooth yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root).'
+        doc = "Blend factor toward the smoothed position. Expression evaluation: primitive (once per curve root)."
     )
     int usdGen:window = 2 (
         customData = {
@@ -1751,16 +1757,16 @@ class UsdGenResample "UsdGenResample"
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Resample control "cvCount".'
+            string userDocBrief = "Number of CVs to produce on each strand."
         }
-        doc = 'Authored Resample control "cvCount". Declared for the frozen v1-v3 vocabulary; no kernel implements Resample yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Number of CVs to produce on each strand. Expression evaluation: groom (once per operator)."
     )
     uniform token usdGen:distribution = "uniform" (
         allowedTokens = ["uniform", "keepParam"]
         customData = {
-            string userDocBrief = 'Authored Resample control "distribution".'
+            string userDocBrief = "Spacing rule for resampled CVs."
         }
-        doc = 'Authored Resample control "distribution". Declared for the frozen v1-v3 vocabulary; no kernel implements Resample yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Spacing rule for resampled CVs. Expression evaluation: groom (once per operator)."
     )
     bool usdGen:enabled = 1 (
         customData = {
@@ -1785,9 +1791,9 @@ class UsdGenResample "UsdGenResample"
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Resample control "restoreSegmentLengths".'
+            string userDocBrief = "Restore original segment lengths after placing the new CVs."
         }
-        doc = 'Authored Resample control "restoreSegmentLengths". Declared for the frozen v1-v3 vocabulary; no kernel implements Resample yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Restore original segment lengths after placing the new CVs. Expression evaluation: groom (once per operator)."
     )
     uniform int usdGen:seed = 0 (
         customData = {
@@ -1834,34 +1840,34 @@ class UsdGenScale "UsdGenScale"
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = "Scale for Scale."
+            string userDocBrief = "Base multiplier of every offset from the root."
         }
-        doc = "Scale for Scale. Declared for the frozen v1-v3 vocabulary; no kernel implements Scale yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root)."
+        doc = "Base multiplier of every offset from the root. Expression evaluation: primitive (once per curve root)."
     )
     uniform token usdGen:scale:interpolation = "catmullRom" (
         allowedTokens = ["linear", "catmullRom", "bspline", "constant"]
         customData = {
-            string userDocBrief = "Interpolation token for Scale."
+            string userDocBrief = "Interpolation of the scale ramp."
         }
-        doc = "Interpolation token for Scale. Declared for the frozen v1-v3 vocabulary; no kernel implements Scale yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Interpolation of the scale ramp. Expression evaluation: groom (once per operator)."
     )
     float2[] usdGen:scale:knots = [(0, 1), (1, 1)] (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = "(position, value) ramp knots with position in [0, 1] for Scale."
+            string userDocBrief = "Root-to-tip multiplier ramp."
         }
-        doc = "(position, value) ramp knots with position in [0, 1] for Scale. Declared for the frozen v1-v3 vocabulary; no kernel implements Scale yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Root-to-tip multiplier ramp. Expression evaluation: groom (once per operator)."
     )
     float2 usdGen:scaleRandom = (1, 1) (
         customData = {
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = 'Authored Scale control "scaleRandom".'
+            string userDocBrief = "Per-curve random multiplier range."
         }
-        doc = 'Authored Scale control "scaleRandom". Declared for the frozen v1-v3 vocabulary; no kernel implements Scale yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root).'
+        doc = "Per-curve random multiplier range. Expression evaluation: primitive (once per curve root)."
     )
     uniform int usdGen:seed = 0 (
         customData = {
@@ -1875,11 +1881,11 @@ class UsdGenScale "UsdGenScale"
     bool usdGen:widthToo = 0 (
         customData = {
             dictionary usdGen = {
-                string evaluation = "point"
+                string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Scale control "widthToo".'
+            string userDocBrief = "Apply the same local multiplier to strand widths."
         }
-        doc = 'Authored Scale control "widthToo". Declared for the frozen v1-v3 vocabulary; no kernel implements Scale yet (02 §8.2), so this value is never read. Expression evaluation: point (once per CV).'
+        doc = "Apply the same local multiplier to strand widths. Expression evaluation: groom (once per operator)."
     )
 }
 
@@ -1888,18 +1894,18 @@ class UsdGenCurl "UsdGenCurl"
     uniform token usdGen:axisMode = "curveTangent" (
         allowedTokens = ["curveTangent", "guide"]
         customData = {
-            string userDocBrief = 'Authored Curl control "axisMode".'
+            string userDocBrief = '"curveTangent" follows the input curve; "guide" uses the root frame.'
         }
-        doc = 'Authored Curl control "axisMode". Declared for the frozen v1-v3 vocabulary; no kernel implements Curl yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = '"curveTangent" follows the input curve; "guide" uses the root frame. Expression evaluation: groom (once per operator).'
     )
     bool usdGen:clockwise = 1 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Curl control "clockwise".'
+            string userDocBrief = "Reverse the direction of rotation around the curl axis."
         }
-        doc = 'Authored Curl control "clockwise". Declared for the frozen v1-v3 vocabulary; no kernel implements Curl yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Reverse the direction of rotation around the curl axis. Expression evaluation: groom (once per operator)."
     )
     bool usdGen:enabled = 1 (
         customData = {
@@ -1915,9 +1921,9 @@ class UsdGenCurl "UsdGenCurl"
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = "Frequency for Curl."
+            string userDocBrief = "Number of curl cycles per unit of arc length."
         }
-        doc = "Frequency for Curl. Declared for the frozen v1-v3 vocabulary; no kernel implements Curl yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root)."
+        doc = "Number of curl cycles per unit of arc length. Expression evaluation: primitive (once per curve root)."
     )
     float usdGen:mask = 1 (
         customData = {
@@ -1933,43 +1939,43 @@ class UsdGenCurl "UsdGenCurl"
             dictionary usdGen = {
                 string evaluation = "point"
             }
-            string userDocBrief = 'Authored Curl control "phase".'
+            string userDocBrief = "Base angular phase of the curl."
         }
-        doc = 'Authored Curl control "phase". Declared for the frozen v1-v3 vocabulary; no kernel implements Curl yet (02 §8.2), so this value is never read. Expression evaluation: point (once per CV).'
+        doc = "Base angular phase of the curl. Expression evaluation: point (once per CV)."
     )
     float usdGen:phaseRandom = 0 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "point"
             }
-            string userDocBrief = 'Authored Curl control "phaseRandom".'
+            string userDocBrief = "Stable per-curve phase variation."
         }
-        doc = 'Authored Curl control "phaseRandom". Declared for the frozen v1-v3 vocabulary; no kernel implements Curl yet (02 §8.2), so this value is never read. Expression evaluation: point (once per CV).'
+        doc = "Stable per-curve phase variation. Expression evaluation: point (once per CV)."
     )
     float usdGen:radius = 0.02 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = "Radius for Curl."
+            string userDocBrief = "Base curl radius in scene units."
         }
-        doc = "Radius for Curl. Declared for the frozen v1-v3 vocabulary; no kernel implements Curl yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root)."
+        doc = "Base curl radius in scene units. Expression evaluation: primitive (once per curve root)."
     )
     uniform token usdGen:radius:interpolation = "catmullRom" (
         allowedTokens = ["linear", "catmullRom", "bspline", "constant"]
         customData = {
-            string userDocBrief = "Interpolation token for Curl."
+            string userDocBrief = "Interpolation of the radius ramp."
         }
-        doc = "Interpolation token for Curl. Declared for the frozen v1-v3 vocabulary; no kernel implements Curl yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Interpolation of the radius ramp. Expression evaluation: groom (once per operator)."
     )
     float2[] usdGen:radius:knots = [(0, 1), (1, 1)] (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = "(position, value) ramp knots with position in [0, 1] for Curl."
+            string userDocBrief = "Root-to-tip multiplier ramp for curl radius."
         }
-        doc = "(position, value) ramp knots with position in [0, 1] for Curl. Declared for the frozen v1-v3 vocabulary; no kernel implements Curl yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Root-to-tip multiplier ramp for curl radius. Expression evaluation: groom (once per operator)."
     )
     uniform int usdGen:seed = 0 (
         customData = {
@@ -1983,11 +1989,11 @@ class UsdGenCurl "UsdGenCurl"
     bool usdGen:taper = 1 (
         customData = {
             dictionary usdGen = {
-                string evaluation = "point"
+                string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Curl control "taper".'
+            string userDocBrief = "Grow the curl radius from zero at the root to its full value at the tip."
         }
-        doc = 'Authored Curl control "taper". Declared for the frozen v1-v3 vocabulary; no kernel implements Curl yet (02 §8.2), so this value is never read. Expression evaluation: point (once per CV).'
+        doc = "Grow the curl radius from zero at the root to its full value at the tip. Off, the whole strand coils at the full radius, root included. Expression evaluation: groom (once per operator)."
     )
 }
 
@@ -1998,50 +2004,50 @@ class UsdGenBend "UsdGenBend"
             dictionary usdGen = {
                 string evaluation = "point"
             }
-            string userDocBrief = "Angle in degrees for Bend."
+            string userDocBrief = "Base bend angle in degrees."
         }
-        doc = "Angle in degrees for Bend. Declared for the frozen v1-v3 vocabulary; no kernel implements Bend yet (02 §8.2), so this value is never read. Expression evaluation: point (once per CV)."
+        doc = "Base bend angle in degrees. Expression evaluation: point (once per CV)."
     )
     uniform token usdGen:angle:interpolation = "catmullRom" (
         allowedTokens = ["linear", "catmullRom", "bspline", "constant"]
         customData = {
-            string userDocBrief = "Interpolation token for Bend."
+            string userDocBrief = "Interpolation of the bend ramp."
         }
-        doc = "Interpolation token for Bend. Declared for the frozen v1-v3 vocabulary; no kernel implements Bend yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Interpolation of the bend ramp. Expression evaluation: groom (once per operator)."
     )
     float2[] usdGen:angle:knots = [(0, 1), (1, 1)] (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = "(position, value) ramp knots with position in [0, 1] for Bend."
+            string userDocBrief = "Root-to-tip multiplier ramp for the angle."
         }
-        doc = "(position, value) ramp knots with position in [0, 1] for Bend. Declared for the frozen v1-v3 vocabulary; no kernel implements Bend yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Root-to-tip multiplier ramp for the angle. Expression evaluation: groom (once per operator)."
     )
     float2 usdGen:angleRandom = (1, 1) (
         customData = {
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = 'Authored Bend control "angleRandom".'
+            string userDocBrief = "Per-curve multiplier range for the bend angle."
         }
-        doc = 'Authored Bend control "angleRandom". Declared for the frozen v1-v3 vocabulary; no kernel implements Bend yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root).'
+        doc = "Per-curve multiplier range for the bend angle. Expression evaluation: primitive (once per curve root)."
     )
     vector3f usdGen:axis = (1, 0, 0) (
         customData = {
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = "Axis for Bend."
+            string userDocBrief = "Explicit bend axis when selected by axisMode."
         }
-        doc = "Axis for Bend. Declared for the frozen v1-v3 vocabulary; no kernel implements Bend yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root)."
+        doc = "Explicit bend axis when selected by axisMode. Expression evaluation: primitive (once per curve root)."
     )
     uniform token usdGen:axisMode = "rootDirection" (
         allowedTokens = ["rootDirection", "uniform", "attribute"]
         customData = {
-            string userDocBrief = 'Authored Bend control "axisMode".'
+            string userDocBrief = "Choose the root direction or explicit vector as the bend axis."
         }
-        doc = 'Authored Bend control "axisMode". Declared for the frozen v1-v3 vocabulary; no kernel implements Bend yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Choose the root direction or explicit vector as the bend axis. Expression evaluation: groom (once per operator)."
     )
     bool usdGen:enabled = 1 (
         customData = {
@@ -2097,9 +2103,9 @@ class UsdGenStraighten "UsdGenStraighten"
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Straighten control "normalStraightness".'
+            string userDocBrief = "Straightening strength in the root normal direction."
         }
-        doc = 'Authored Straighten control "normalStraightness". Declared for the frozen v1-v3 vocabulary; no kernel implements Straighten yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Straightening strength in the root normal direction. Expression evaluation: groom (once per operator)."
     )
     uniform int usdGen:seed = 0 (
         customData = {
@@ -2115,9 +2121,9 @@ class UsdGenStraighten "UsdGenStraighten"
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Straighten control "tangentStraightness".'
+            string userDocBrief = "Straightening strength in the strand tangent direction."
         }
-        doc = 'Authored Straighten control "tangentStraightness". Declared for the frozen v1-v3 vocabulary; no kernel implements Straighten yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Straightening strength in the strand tangent direction. Expression evaluation: groom (once per operator)."
     )
 }
 
@@ -2128,42 +2134,42 @@ class UsdGenDisplace "UsdGenDisplace"
             dictionary usdGen = {
                 string evaluation = "point"
             }
-            string userDocBrief = "Strength for Displace."
+            string userDocBrief = "Overall displacement multiplier."
         }
-        doc = "Strength for Displace. Declared for the frozen v1-v3 vocabulary; no kernel implements Displace yet (02 §8.2), so this value is never read. Expression evaluation: point (once per CV)."
+        doc = "Overall displacement multiplier. Expression evaluation: point (once per CV)."
     )
     float usdGen:displace:base = 0.5 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "point"
             }
-            string userDocBrief = 'Authored Displace control "base".'
+            string userDocBrief = "Reference map value subtracted from the sample."
         }
-        doc = 'Authored Displace control "base". Declared for the frozen v1-v3 vocabulary; no kernel implements Displace yet (02 §8.2), so this value is never read. Expression evaluation: point (once per CV).'
+        doc = "Reference map value subtracted from the sample. Expression evaluation: point (once per CV)."
     )
     rel usdGen:displace:map (
         customData = {
-            string userDocBrief = "Relationship consumed by Displace."
+            string userDocBrief = "Height map: a UsdGenImageMap, UsdGenPtexMap or UsdGenPaintMap, read once at every strand root through its own channel, scale, offset and clamp."
         }
-        doc = "Relationship consumed by Displace. Declared for the frozen v1-v3 vocabulary; no kernel implements Displace yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Height map: a UsdGenImageMap, UsdGenPtexMap or UsdGenPaintMap, read once at every strand root through its own channel, scale, offset and clamp. One target at most; without one the sample is 0. Expression evaluation: groom (once per operator)."
     )
     float usdGen:displace:offset = 0 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "point"
             }
-            string userDocBrief = "Offset for Displace."
+            string userDocBrief = "Bias added after scale."
         }
-        doc = "Offset for Displace. Declared for the frozen v1-v3 vocabulary; no kernel implements Displace yet (02 §8.2), so this value is never read. Expression evaluation: point (once per CV)."
+        doc = "Bias added after scale. Expression evaluation: point (once per CV)."
     )
     float usdGen:displace:scale = 1 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "point"
             }
-            string userDocBrief = "Scale for Displace."
+            string userDocBrief = "Scale applied to the sample minus base."
         }
-        doc = "Scale for Displace. Declared for the frozen v1-v3 vocabulary; no kernel implements Displace yet (02 §8.2), so this value is never read. Expression evaluation: point (once per CV)."
+        doc = "Scale applied to the sample minus base. Expression evaluation: point (once per CV)."
     )
     bool usdGen:enabled = 1 (
         customData = {
@@ -2186,9 +2192,9 @@ class UsdGenDisplace "UsdGenDisplace"
     uniform token usdGen:mode = "height" (
         allowedTokens = ["height", "vector"]
         customData = {
-            string userDocBrief = "Mode token for Displace."
+            string userDocBrief = '"height" moves along the root normal.'
         }
-        doc = "Mode token for Displace. Declared for the frozen v1-v3 vocabulary; no kernel implements Displace yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = '"height" moves along the root normal. "vector" is declared but unsupported. Expression evaluation: groom (once per operator).'
     )
     uniform int usdGen:seed = 0 (
         customData = {
@@ -2208,18 +2214,18 @@ class UsdGenWave "UsdGenWave"
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Wave control "amplitudeN".'
+            string userDocBrief = "Displacement amplitude in the local normal."
         }
-        doc = 'Authored Wave control "amplitudeN". Declared for the frozen v1-v3 vocabulary; no kernel implements Wave yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Displacement amplitude in the local normal. Expression evaluation: groom (once per operator)."
     )
     float usdGen:amplitudeU = 0 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored Wave control "amplitudeU".'
+            string userDocBrief = "Displacement amplitude in local U."
         }
-        doc = 'Authored Wave control "amplitudeU". Declared for the frozen v1-v3 vocabulary; no kernel implements Wave yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Displacement amplitude in local U. Expression evaluation: groom (once per operator)."
     )
     bool usdGen:enabled = 1 (
         customData = {
@@ -2235,18 +2241,18 @@ class UsdGenWave "UsdGenWave"
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = 'Authored Wave control "frequencyN".'
+            string userDocBrief = "Wave frequency along the local normal direction."
         }
-        doc = 'Authored Wave control "frequencyN". Declared for the frozen v1-v3 vocabulary; no kernel implements Wave yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root).'
+        doc = "Wave frequency along the local normal direction. Expression evaluation: primitive (once per curve root)."
     )
     float usdGen:frequencyU = 1 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = 'Authored Wave control "frequencyU".'
+            string userDocBrief = "Wave frequency along the local U direction."
         }
-        doc = 'Authored Wave control "frequencyU". Declared for the frozen v1-v3 vocabulary; no kernel implements Wave yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root).'
+        doc = "Wave frequency along the local U direction. Expression evaluation: primitive (once per curve root)."
     )
     float usdGen:mask = 1 (
         customData = {
@@ -2290,27 +2296,27 @@ class UsdGenPart "UsdGenPart"
     )
     rel usdGen:part:curves (
         customData = {
-            string userDocBrief = "Relationship consumed by Part."
+            string userDocBrief = "Curve set that defines the parting line."
         }
-        doc = "Relationship consumed by Part. Declared for the frozen v1-v3 vocabulary; no kernel implements Part yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Curve set that defines the parting line. Expression evaluation: groom (once per operator)."
     )
     float usdGen:part:radius = 0.05 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = "Radius for Part."
+            string userDocBrief = "Rest-space search radius for assigning side IDs near the parting line."
         }
-        doc = "Radius for Part. Declared for the frozen v1-v3 vocabulary; no kernel implements Part yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root)."
+        doc = "Rest-space search radius for assigning side IDs near the parting line. The effective radius is multiplied by strength. Expression evaluation: primitive (once per curve root)."
     )
     float usdGen:part:strength = 1 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = 'Authored Part control "strength".'
+            string userDocBrief = "Gate from 0 to 1 for part assignment: radius × strength sets the effective reach."
         }
-        doc = 'Authored Part control "strength". Declared for the frozen v1-v3 vocabulary; no kernel implements Part yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root).'
+        doc = "Gate from 0 to 1 for part assignment: radius × strength sets the effective reach. It does not displace geometry. Expression evaluation: primitive (once per curve root)."
     )
     uniform int usdGen:seed = 0 (
         customData = {
@@ -2336,22 +2342,22 @@ class UsdGenExprOp "UsdGenExprOp"
     )
     rel usdGen:expr:maps (
         customData = {
-            string userDocBrief = "Relationship consumed by ExprOp."
+            string userDocBrief = "Declared map targets."
         }
-        doc = "Relationship consumed by ExprOp. Declared for the frozen v1-v3 vocabulary; no kernel implements ExprOp yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Declared map targets. The current bare expression kernel cannot resolve map sampler calls through this relationship. Expression evaluation: groom (once per operator)."
     )
     uniform token usdGen:expr:returnType = "displacement" (
         allowedTokens = ["displacement", "width", "color"]
         customData = {
-            string userDocBrief = 'Authored ExprOp control "returnType".'
+            string userDocBrief = '"displacement" expects a 3-component result and adds it to position; "width" expects a scalar and blends toward it.'
         }
-        doc = 'Authored ExprOp control "returnType". Declared for the frozen v1-v3 vocabulary; no kernel implements ExprOp yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = '"displacement" expects a 3-component result and adds it to position; "width" expects a scalar and blends toward it. "color" is declared but refused by the current kernel. Expression evaluation: groom (once per operator).'
     )
     string usdGen:expr:source = "" (
         customData = {
-            string userDocBrief = 'Authored ExprOp control "source".'
+            string userDocBrief = "Expression program evaluated over each curve or CV."
         }
-        doc = 'Authored ExprOp control "source". Declared for the frozen v1-v3 vocabulary; no kernel implements ExprOp yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Expression program evaluated over each curve or CV. Bare source supports geometry variables but cannot resolve ptex()/geoSampler() input bindings. Expression evaluation: groom (once per operator)."
     )
     float usdGen:mask = 1 (
         customData = {
@@ -2365,9 +2371,9 @@ class UsdGenExprOp "UsdGenExprOp"
     uniform token usdGen:mode = "cv" (
         allowedTokens = ["cv", "curve"]
         customData = {
-            string userDocBrief = "Mode token for ExprOp."
+            string userDocBrief = '"cv" evaluates once per CV; "curve" evaluates once per strand.'
         }
-        doc = "Mode token for ExprOp. Declared for the frozen v1-v3 vocabulary; no kernel implements ExprOp yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = '"cv" evaluates once per CV; "curve" evaluates once per strand. Expression evaluation: groom (once per operator).'
     )
     uniform int usdGen:seed = 0 (
         customData = {
@@ -2405,76 +2411,76 @@ class UsdGenSculptLayer "UsdGenSculptLayer"
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored SculptLayer control "curveIds".'
+            string userDocBrief = "Sorted stable curve IDs that receive sculpt deltas."
         }
-        doc = 'Authored SculptLayer control "curveIds". Declared for the frozen v1-v3 vocabulary; no kernel implements SculptLayer yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Sorted stable curve IDs that receive sculpt deltas. Expression evaluation: groom (once per operator)."
     )
     int[] usdGen:sculpt:cvOffsets = [] (
         customData = {
             dictionary usdGen = {
                 string evaluation = "primitive"
             }
-            string userDocBrief = 'Authored SculptLayer control "cvOffsets".'
+            string userDocBrief = "Prefix offsets into deltas, one span per curve ID; each matched span must equal its strand CV count."
         }
-        doc = 'Authored SculptLayer control "cvOffsets". Declared for the frozen v1-v3 vocabulary; no kernel implements SculptLayer yet (02 §8.2), so this value is never read. Expression evaluation: primitive (once per curve root).'
+        doc = "Prefix offsets into deltas, one span per curve ID; each matched span must equal its strand CV count. Expression evaluation: primitive (once per curve root)."
     )
     vector3f[] usdGen:sculpt:deltas = [] (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored SculptLayer control "deltas".'
+            string userDocBrief = "Per-CV vector displacements for the selected curves."
         }
-        doc = 'Authored SculptLayer control "deltas". Declared for the frozen v1-v3 vocabulary; no kernel implements SculptLayer yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Per-CV vector displacements for the selected curves. Expression evaluation: groom (once per operator)."
     )
     uniform string usdGen:sculpt:epoch = "" (
         customData = {
-            string userDocBrief = 'Authored SculptLayer control "epoch".'
+            string userDocBrief = "Epoch of the groom topology against which the layer was authored."
         }
-        doc = 'Authored SculptLayer control "epoch". Declared for the frozen v1-v3 vocabulary; no kernel implements SculptLayer yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Epoch of the groom topology against which the layer was authored. Expression evaluation: groom (once per operator)."
     )
     uint64[] usdGen:sculpt:lockedCurves = [] (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored SculptLayer control "lockedCurves".'
+            string userDocBrief = "Ids of the strands a freeze brush has locked."
         }
-        doc = 'Authored SculptLayer control "lockedCurves". Declared for the frozen v1-v3 vocabulary; no kernel implements SculptLayer yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Ids of the strands a freeze brush has locked. Checked for duplicates; no operator acts on them yet. Expression evaluation: groom (once per operator)."
     )
     int[] usdGen:sculpt:rootPrims = [] (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored SculptLayer control "rootPrims".'
+            string userDocBrief = "Root binding metadata validated for a tool rebase operation; not used to move curves here."
         }
-        doc = 'Authored SculptLayer control "rootPrims". Declared for the frozen v1-v3 vocabulary; no kernel implements SculptLayer yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Root binding metadata validated for a tool rebase operation; not used to move curves here. Expression evaluation: groom (once per operator)."
     )
     texCoord2f[] usdGen:sculpt:rootUVs = [] (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored SculptLayer control "rootUVs".'
+            string userDocBrief = "Root UV metadata validated for a tool rebase operation; not used to move curves here."
         }
-        doc = 'Authored SculptLayer control "rootUVs". Declared for the frozen v1-v3 vocabulary; no kernel implements SculptLayer yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Root UV metadata validated for a tool rebase operation; not used to move curves here. Expression evaluation: groom (once per operator)."
     )
     uniform token usdGen:sculpt:space = "rootFrame" (
         allowedTokens = ["rootFrame", "object"]
         customData = {
-            string userDocBrief = 'Authored SculptLayer control "space".'
+            string userDocBrief = "\"rootFrame\" reads the deltas in the strand's root tangent, binormal and normal; \"object\" directly in object space."
         }
-        doc = 'Authored SculptLayer control "space". Declared for the frozen v1-v3 vocabulary; no kernel implements SculptLayer yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "\"rootFrame\" reads the deltas in the strand's root tangent, binormal and normal; \"object\" directly in object space. Expression evaluation: groom (once per operator)."
     )
     float usdGen:sculpt:weight = 1 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored SculptLayer control "weight".'
+            string userDocBrief = "Strength of the authored deltas, multiplied by mask."
         }
-        doc = 'Authored SculptLayer control "weight". Declared for the frozen v1-v3 vocabulary; no kernel implements SculptLayer yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Strength of the authored deltas, multiplied by mask. Expression evaluation: groom (once per operator)."
     )
     uniform int usdGen:seed = 0 (
         customData = {
@@ -2672,9 +2678,9 @@ class UsdGenCollide "UsdGenCollide"
     uniform token usdGen:resolveType = "flexible" (
         allowedTokens = ["flexible", "stiff", "relax"]
         customData = {
-            string userDocBrief = 'How the push-out moves the strand: "flexible" corrects each CV independently, "stiff" hinges the strand about the last clean CV.'
+            string userDocBrief = 'How the push-out moves the strand: "flexible" corrects each CV independently, "stiff" hinges the strand about the last clean CV, "relax" pushes the whole strand out to a clearance over usdGen:relax:iterations sweeps.'
         }
-        doc = 'How the push-out moves the strand: "flexible" corrects each CV independently, "stiff" hinges the strand about the last clean CV. Expression evaluation: groom (once per operator).'
+        doc = 'How the push-out moves the strand: "flexible" corrects each CV independently, "stiff" hinges the strand about the last clean CV, "relax" pushes the whole strand out to a clearance over usdGen:relax:iterations sweeps. Expression evaluation: groom (once per operator).'
     )
     uniform int usdGen:seed = 0 (
         customData = {
@@ -3593,29 +3599,29 @@ class UsdGenFreeze "UsdGenFreeze"
     )
     rel usdGen:frozen:curves (
         customData = {
-            string userDocBrief = "Relationship consumed by Freeze."
+            string userDocBrief = "Optional single explicit BasisCurves snapshot; otherwise frozen mode captures the chain input."
         }
-        doc = "Relationship consumed by Freeze. Declared for the frozen v1-v3 vocabulary; no kernel implements Freeze yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = "Optional single explicit BasisCurves snapshot; otherwise frozen mode captures the chain input. Expression evaluation: groom (once per operator)."
     )
     uniform string usdGen:frozen:epoch = "" (
         customData = {
-            string userDocBrief = 'Authored Freeze control "epoch".'
+            string userDocBrief = "Identifier recorded with the snapshot."
         }
-        doc = 'Authored Freeze control "epoch". Declared for the frozen v1-v3 vocabulary; no kernel implements Freeze yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Identifier recorded with the snapshot. Expression evaluation: groom (once per operator)."
     )
     uniform token usdGen:frozen:mode = "frozen" (
         allowedTokens = ["frozen", "live"]
         customData = {
-            string userDocBrief = "Mode token for Freeze."
+            string userDocBrief = '"frozen" pins a deep copy; "live" passes the current chain input through.'
         }
-        doc = "Mode token for Freeze. Declared for the frozen v1-v3 vocabulary; no kernel implements Freeze yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = '"frozen" pins a deep copy; "live" passes the current chain input through. Expression evaluation: groom (once per operator).'
     )
     uniform token usdGen:frozen:tier = "session" (
         allowedTokens = ["session", "sublayer", "payload"]
         customData = {
-            string userDocBrief = 'Authored Freeze control "tier".'
+            string userDocBrief = 'Only "session" is implemented.'
         }
-        doc = 'Authored Freeze control "tier". Declared for the frozen v1-v3 vocabulary; no kernel implements Freeze yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = 'Only "session" is implemented. "sublayer" and "payload" warn and fall back to it. Expression evaluation: groom (once per operator).'
     )
     uniform int usdGen:seed = 0 (
         customData = {
@@ -3873,9 +3879,9 @@ class "UsdGenMap"
     uniform token usdGen:map:channel = "r" (
         allowedTokens = ["r", "g", "b", "a", "rgb", "luminance"]
         customData = {
-            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a".'
+            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec.'
         }
-        doc = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a". Expression evaluation: groom (once per operator).'
+        doc = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec. 709). "rgb" cannot supply one. usdGen:look:colorMap reads the first three channels of a texture that has them, whatever this says. Expression evaluation: groom (once per operator).'
     )
     float2 usdGen:map:clamp = (0, 1) (
         customData = {
@@ -3898,9 +3904,9 @@ class "UsdGenMap"
     uniform token usdGen:map:domain = "root" (
         allowedTokens = ["root", "cv"]
         customData = {
-            string userDocBrief = 'Where the map is sampled: "root" samples once per root, "cv" once per CV.'
+            string userDocBrief = "Where the map is sampled."
         }
-        doc = 'Where the map is sampled: "root" samples once per root, "cv" once per CV. Expression evaluation: groom (once per operator).'
+        doc = 'Where the map is sampled. Only "root", once per strand, is implemented; "cv" reads the same value. Expression evaluation: groom (once per operator).'
     )
     float usdGen:map:offset = 0 (
         customData = {
@@ -3927,9 +3933,9 @@ class UsdGenImageMap "UsdGenImageMap"
     uniform token usdGen:map:channel = "r" (
         allowedTokens = ["r", "g", "b", "a", "rgb", "luminance"]
         customData = {
-            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a".'
+            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec.'
         }
-        doc = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a". Expression evaluation: groom (once per operator).'
+        doc = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec. 709). "rgb" cannot supply one. usdGen:look:colorMap reads the first three channels of a texture that has them, whatever this says. Expression evaluation: groom (once per operator).'
     )
     float2 usdGen:map:clamp = (0, 1) (
         customData = {
@@ -3943,9 +3949,9 @@ class UsdGenImageMap "UsdGenImageMap"
     token usdGen:map:colorSpace = "raw" (
         allowedTokens = ["auto", "raw", "sRGB"]
         customData = {
-            string userDocBrief = 'Colour space of the texture: "raw" or "sRGB".'
+            string userDocBrief = "How the texture stores its values."
         }
-        doc = 'Colour space of the texture: "raw" or "sRGB". Expression evaluation: groom (once per operator).'
+        doc = 'How the texture stores its values. "raw" reads them as they are, "sRGB" decodes the colour channels to linear, and "auto" does so when the file says it is sRGB, which an 8-bit image with three channels or more is unless it says otherwise. Expression evaluation: groom (once per operator).'
     )
     float usdGen:map:default = 0 (
         customData = {
@@ -3959,9 +3965,9 @@ class UsdGenImageMap "UsdGenImageMap"
     uniform token usdGen:map:domain = "root" (
         allowedTokens = ["root", "cv"]
         customData = {
-            string userDocBrief = 'Where the map is sampled: "root" samples once per root, "cv" once per CV.'
+            string userDocBrief = "Where the map is sampled."
         }
-        doc = 'Where the map is sampled: "root" samples once per root, "cv" once per CV. Expression evaluation: groom (once per operator).'
+        doc = 'Where the map is sampled. Only "root", once per strand, is implemented; "cv" reads the same value. Expression evaluation: groom (once per operator).'
     )
     asset usdGen:map:file (
         customData = {
@@ -3998,7 +4004,7 @@ class UsdGenImageMap "UsdGenImageMap"
         customData = {
             string userDocBrief = "Name of the UV set used to sample the texture."
         }
-        doc = "Name of the UV set used to sample the texture. Expression evaluation: groom (once per operator)."
+        doc = "Name of the UV set used to sample the texture. Not read yet: the surface's \"st\" is used. Expression evaluation: groom (once per operator)."
     )
     token usdGen:map:wrap = "clamp" (
         allowedTokens = ["clamp", "repeat", "mirror", "black"]
@@ -4030,9 +4036,9 @@ class UsdGenPtexMap "UsdGenPtexMap"
     uniform token usdGen:map:channel = "r" (
         allowedTokens = ["r", "g", "b", "a", "rgb", "luminance"]
         customData = {
-            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a".'
+            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec.'
         }
-        doc = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a". Expression evaluation: groom (once per operator).'
+        doc = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec. 709). "rgb" cannot supply one. usdGen:look:colorMap reads the first three channels of a texture that has them, whatever this says. Expression evaluation: groom (once per operator).'
     )
     int usdGen:map:channelCount = 1 (
         customData = {
@@ -4064,9 +4070,9 @@ class UsdGenPtexMap "UsdGenPtexMap"
     uniform token usdGen:map:domain = "root" (
         allowedTokens = ["root", "cv"]
         customData = {
-            string userDocBrief = 'Where the map is sampled: "root" samples once per root, "cv" once per CV.'
+            string userDocBrief = "Where the map is sampled."
         }
-        doc = 'Where the map is sampled: "root" samples once per root, "cv" once per CV. Expression evaluation: groom (once per operator).'
+        doc = 'Where the map is sampled. Only "root", once per strand, is implemented; "cv" reads the same value. Expression evaluation: groom (once per operator).'
     )
     asset usdGen:map:file (
         customData = {
@@ -4110,9 +4116,12 @@ class UsdGenPtexMap "UsdGenPtexMap"
     )
     uniform uint64 usdGen:map:textureGeneration = 0 (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Immutable authored Ptex content generation."
         }
-        doc = "Immutable authored Ptex content generation. Runtime compares this value with a CurveSource expected map generation; ReloadMaps cache generations remain separate."
+        doc = "Immutable authored Ptex content generation. Runtime compares this value with a CurveSource expected map generation; ReloadMaps cache generations remain separate. Expression evaluation: groom (once per operator)."
     )
 }
 
@@ -4149,9 +4158,9 @@ class UsdGenExprMap "UsdGenExprMap"
     uniform token usdGen:map:channel = "r" (
         allowedTokens = ["r", "g", "b", "a", "rgb", "luminance"]
         customData = {
-            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a".'
+            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec.'
         }
-        doc = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a". Expression evaluation: groom (once per operator).'
+        doc = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec. 709). "rgb" cannot supply one. usdGen:look:colorMap reads the first three channels of a texture that has them, whatever this says. Expression evaluation: groom (once per operator).'
     )
     float2 usdGen:map:clamp = (0, 1) (
         customData = {
@@ -4174,9 +4183,9 @@ class UsdGenExprMap "UsdGenExprMap"
     uniform token usdGen:map:domain = "root" (
         allowedTokens = ["root", "cv"]
         customData = {
-            string userDocBrief = 'Where the map is sampled: "root" samples once per root, "cv" once per CV.'
+            string userDocBrief = "Where the map is sampled."
         }
-        doc = 'Where the map is sampled: "root" samples once per root, "cv" once per CV. Expression evaluation: groom (once per operator).'
+        doc = 'Where the map is sampled. Only "root", once per strand, is implemented; "cv" reads the same value. Expression evaluation: groom (once per operator).'
     )
     float usdGen:map:offset = 0 (
         customData = {
@@ -4203,9 +4212,9 @@ class UsdGenPaintMap "UsdGenPaintMap"
     uniform token usdGen:map:channel = "r" (
         allowedTokens = ["r", "g", "b", "a", "rgb", "luminance"]
         customData = {
-            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a".'
+            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec.'
         }
-        doc = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a". Expression evaluation: groom (once per operator).'
+        doc = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec. 709). "rgb" cannot supply one. usdGen:look:colorMap reads the first three channels of a texture that has them, whatever this says. Expression evaluation: groom (once per operator).'
     )
     float2 usdGen:map:clamp = (0, 1) (
         customData = {
@@ -4228,9 +4237,9 @@ class UsdGenPaintMap "UsdGenPaintMap"
     uniform token usdGen:map:domain = "root" (
         allowedTokens = ["root", "cv"]
         customData = {
-            string userDocBrief = 'Where the map is sampled: "root" samples once per root, "cv" once per CV.'
+            string userDocBrief = "Where the map is sampled."
         }
-        doc = 'Where the map is sampled: "root" samples once per root, "cv" once per CV. Expression evaluation: groom (once per operator).'
+        doc = 'Where the map is sampled. Only "root", once per strand, is implemented; "cv" reads the same value. Expression evaluation: groom (once per operator).'
     )
     float usdGen:map:offset = 0 (
         customData = {
@@ -4252,37 +4261,37 @@ class UsdGenPaintMap "UsdGenPaintMap"
     )
     asset usdGen:paint:bakedFile (
         customData = {
-            string userDocBrief = 'Authored PaintMap control "bakedFile".'
+            string userDocBrief = 'Texture of the "file" storage, which is not implemented: this value is never read.'
         }
-        doc = 'Authored PaintMap control "bakedFile". Declared for the frozen v1-v3 vocabulary; no kernel implements PaintMap yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = 'Texture of the "file" storage, which is not implemented: this value is never read. Expression evaluation: groom (once per operator).'
     )
     token usdGen:paint:interpolation = "faceVarying" (
         customData = {
-            string userDocBrief = "Interpolation token for PaintMap."
+            string userDocBrief = "Interpolation of usdGen:paint:primvar."
         }
-        doc = "Interpolation token for PaintMap. Declared for the frozen v1-v3 vocabulary; no kernel implements PaintMap yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator)."
+        doc = 'Interpolation of usdGen:paint:primvar. Only "faceVarying" is implemented; a primvar with another one is an error. Expression evaluation: groom (once per operator).'
     )
     token usdGen:paint:primvar = "usdGen:paint:density" (
         customData = {
-            string userDocBrief = 'Authored PaintMap control "primvar".'
+            string userDocBrief = "The primvar of usdGen:paint:surface that holds the painted values: float, or color3f, of which usdGen:map:channel picks one component."
         }
-        doc = 'Authored PaintMap control "primvar". Declared for the frozen v1-v3 vocabulary; no kernel implements PaintMap yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "The primvar of usdGen:paint:surface that holds the painted values: float, or color3f, of which usdGen:map:channel picks one component. Where the mesh has no such primvar yet, every strand reads usdGen:map:default. Expression evaluation: groom (once per operator)."
     )
     int usdGen:paint:resolution = 256 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = 'Authored PaintMap control "resolution".'
+            string userDocBrief = "Texels per face side a painting tool works at."
         }
-        doc = 'Authored PaintMap control "resolution". Declared for the frozen v1-v3 vocabulary; no kernel implements PaintMap yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = "Texels per face side a painting tool works at. The engine does not read it. Expression evaluation: groom (once per operator)."
     )
     token usdGen:paint:storage = "primvar" (
         allowedTokens = ["primvar", "file"]
         customData = {
-            string userDocBrief = 'Authored PaintMap control "storage".'
+            string userDocBrief = "Where the painted values live."
         }
-        doc = 'Authored PaintMap control "storage". Declared for the frozen v1-v3 vocabulary; no kernel implements PaintMap yet (02 §8.2), so this value is never read. Expression evaluation: groom (once per operator).'
+        doc = 'Where the painted values live. Only "primvar" is implemented, and the engine reads usdGen:paint:primvar whatever this says. Expression evaluation: groom (once per operator).'
     )
     rel usdGen:paint:surface (
         customData = {
@@ -4297,9 +4306,9 @@ class UsdGenNoiseMap "UsdGenNoiseMap"
     uniform token usdGen:map:channel = "r" (
         allowedTokens = ["r", "g", "b", "a", "rgb", "luminance"]
         customData = {
-            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a".'
+            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec.'
         }
-        doc = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a". Expression evaluation: groom (once per operator).'
+        doc = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec. 709). "rgb" cannot supply one. usdGen:look:colorMap reads the first three channels of a texture that has them, whatever this says. Expression evaluation: groom (once per operator).'
     )
     float2 usdGen:map:clamp = (0, 1) (
         customData = {
@@ -4322,9 +4331,9 @@ class UsdGenNoiseMap "UsdGenNoiseMap"
     uniform token usdGen:map:domain = "root" (
         allowedTokens = ["root", "cv"]
         customData = {
-            string userDocBrief = 'Where the map is sampled: "root" samples once per root, "cv" once per CV.'
+            string userDocBrief = "Where the map is sampled."
         }
-        doc = 'Where the map is sampled: "root" samples once per root, "cv" once per CV. Expression evaluation: groom (once per operator).'
+        doc = 'Where the map is sampled. Only "root", once per strand, is implemented; "cv" reads the same value. Expression evaluation: groom (once per operator).'
     )
     float usdGen:map:offset = 0 (
         customData = {
@@ -4423,9 +4432,9 @@ class UsdGenCombineMap "UsdGenCombineMap"
     uniform token usdGen:map:channel = "r" (
         allowedTokens = ["r", "g", "b", "a", "rgb", "luminance"]
         customData = {
-            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a".'
+            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec.'
         }
-        doc = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a". Expression evaluation: groom (once per operator).'
+        doc = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec. 709). "rgb" cannot supply one. usdGen:look:colorMap reads the first three channels of a texture that has them, whatever this says. Expression evaluation: groom (once per operator).'
     )
     float2 usdGen:map:clamp = (0, 1) (
         customData = {
@@ -4448,9 +4457,9 @@ class UsdGenCombineMap "UsdGenCombineMap"
     uniform token usdGen:map:domain = "root" (
         allowedTokens = ["root", "cv"]
         customData = {
-            string userDocBrief = 'Where the map is sampled: "root" samples once per root, "cv" once per CV.'
+            string userDocBrief = "Where the map is sampled."
         }
-        doc = 'Where the map is sampled: "root" samples once per root, "cv" once per CV. Expression evaluation: groom (once per operator).'
+        doc = 'Where the map is sampled. Only "root", once per strand, is implemented; "cv" reads the same value. Expression evaluation: groom (once per operator).'
     )
     float usdGen:map:offset = 0 (
         customData = {
@@ -4483,9 +4492,9 @@ class UsdGenGuideProximityMap "UsdGenGuideProximityMap"
     uniform token usdGen:map:channel = "r" (
         allowedTokens = ["r", "g", "b", "a", "rgb", "luminance"]
         customData = {
-            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a".'
+            string userDocBrief = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec.'
         }
-        doc = 'Which channel of the map supplies the scalar: "r", "g", "b" or "a". Expression evaluation: groom (once per operator).'
+        doc = 'Which channel of the map supplies the scalar: "r", "g", "b", "a" or "luminance" (Rec. 709). "rgb" cannot supply one. usdGen:look:colorMap reads the first three channels of a texture that has them, whatever this says. Expression evaluation: groom (once per operator).'
     )
     float2 usdGen:map:clamp = (0, 1) (
         customData = {
@@ -4508,9 +4517,9 @@ class UsdGenGuideProximityMap "UsdGenGuideProximityMap"
     uniform token usdGen:map:domain = "root" (
         allowedTokens = ["root", "cv"]
         customData = {
-            string userDocBrief = 'Where the map is sampled: "root" samples once per root, "cv" once per CV.'
+            string userDocBrief = "Where the map is sampled."
         }
-        doc = 'Where the map is sampled: "root" samples once per root, "cv" once per CV. Expression evaluation: groom (once per operator).'
+        doc = 'Where the map is sampled. Only "root", once per strand, is implemented; "cv" reads the same value. Expression evaluation: groom (once per operator).'
     )
     float usdGen:map:offset = 0 (
         customData = {
@@ -4555,60 +4564,60 @@ class "UsdGenLookAPI"
     uniform token usdGen:look:bakeMode = "perCurve" (
         allowedTokens = ["perCurve", "perCV"]
         customData = {
-            string userDocBrief = "Whether and how the resolved colour is baked into a primvar."
+            string userDocBrief = "Rate of the baked colour."
         }
-        doc = "Whether and how the resolved colour is baked into a primvar. Expression evaluation: groom (once per operator)."
+        doc = 'Rate of the baked colour. Only "perCurve", one colour per strand, is implemented; "perCV" publishes the same. Expression evaluation: groom (once per operator).'
     )
     token usdGen:look:bakePrimvar = "usdGen:albedo" (
         customData = {
-            string userDocBrief = "Name of the primvar the baked colour is written to."
+            string userDocBrief = 'Name of the primvar usdGen:look:bakeTarget = "primvar" would write.'
         }
-        doc = "Name of the primvar the baked colour is written to. Expression evaluation: groom (once per operator)."
+        doc = 'Name of the primvar usdGen:look:bakeTarget = "primvar" would write. Not read yet. Expression evaluation: groom (once per operator).'
     )
     uniform token usdGen:look:bakeTarget = "displayColor" (
         allowedTokens = ["displayColor", "primvar", "none"]
         customData = {
-            string userDocBrief = "Which published prim set receives the baked colour."
+            string userDocBrief = "\"displayColor\" publishes the root colour as primvars:displayColor; \"none\" publishes none, and the bound material's own root colour shows."
         }
-        doc = "Which published prim set receives the baked colour. Expression evaluation: groom (once per operator)."
+        doc = "\"displayColor\" publishes the root colour as primvars:displayColor; \"none\" publishes none, and the bound material's own root colour shows. \"primvar\" is not implemented and does what \"displayColor\" does. Expression evaluation: groom (once per operator)."
     )
     rel usdGen:look:colorMap (
         customData = {
-            string userDocBrief = "Map supplying a per-root colour."
+            string userDocBrief = "Map read once at every strand root and multiplied into the look: a UsdGenImageMap, at the surface's uv under the root (author usdGen:map:colorSpace for an ordinary colour texture), a UsdGenPtexMap or a UsdGenPaintMap."
         }
-        doc = "Map supplying a per-root colour. Expression evaluation: groom (once per operator)."
+        doc = "Map read once at every strand root and multiplied into the look: a UsdGenImageMap, at the surface's uv under the root (author usdGen:map:colorSpace for an ordinary colour texture), a UsdGenPtexMap or a UsdGenPaintMap. Three channels are a colour, fewer a grey. With no authored root colour, tip colour or ramp the map is the strand's colour as it is. A map that cannot be read gives usdGen:map:default. Expression evaluation: groom (once per operator)."
     )
     uniform token usdGen:look:colorMapMode = "bake" (
         allowedTokens = ["bake", "shader"]
         customData = {
-            string userDocBrief = "How usdGen:look:colorMap combines with the ramp colour."
+            string userDocBrief = '"bake" multiplies usdGen:look:colorMap into the published root and tip colours.'
         }
-        doc = "How usdGen:look:colorMap combines with the ramp colour. Expression evaluation: groom (once per operator)."
+        doc = "\"bake\" multiplies usdGen:look:colorMap into the published root and tip colours. \"shader\" bakes nothing and leaves the texture to the bound material, which can read it through the tiles' st where the strands are scattered on the mesh itself; on a limit surface, and for imported strands, st is the place on the face. Expression evaluation: groom (once per operator)."
     )
     color3f[] usdGen:look:colorRamp:colors = [] (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = "Colours at the usdGen:look:colorRamp:positions stops."
+            string userDocBrief = "Colour ramp from root to tip."
         }
-        doc = "Colours at the usdGen:look:colorRamp:positions stops. Expression evaluation: groom (once per operator)."
+        doc = "Colour ramp from root to tip. When it is authored it replaces usdGen:look:rootColor and tipColor. The hair shader has one root-to-tip blend, so only the first and the last stop are used. Expression evaluation: groom (once per operator)."
     )
     uniform token usdGen:look:colorRamp:interpolation = "catmullRom" (
         allowedTokens = ["linear", "catmullRom", "bspline", "constant"]
         customData = {
             string userDocBrief = "Interpolation between colour ramp stops."
         }
-        doc = "Interpolation between colour ramp stops. Expression evaluation: groom (once per operator)."
+        doc = "Interpolation between colour ramp stops. Not read yet: only the first and the last stop are used. Expression evaluation: groom (once per operator)."
     )
     float[] usdGen:look:colorRamp:positions = [] (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = "Root-to-tip positions, in [0, 1], of the colour ramp stops."
+            string userDocBrief = "Root-to-tip positions, in [0, 1] and ascending, of the usdGen:look:colorRamp:colors stops."
         }
-        doc = "Root-to-tip positions, in [0, 1], of the colour ramp stops. Expression evaluation: groom (once per operator)."
+        doc = "Root-to-tip positions, in [0, 1] and ascending, of the usdGen:look:colorRamp:colors stops. Expression evaluation: groom (once per operator)."
     )
     float usdGen:look:hueJitter = 0 (
         customData = {
@@ -4626,16 +4635,16 @@ class "UsdGenLookAPI"
             }
             string userDocBrief = "Seed for the per-curve hue/value jitter draws."
         }
-        doc = "Seed for the per-curve hue/value jitter draws. Expression evaluation: primitive (once per curve root)."
+        doc = "Seed for the per-curve hue/value jitter draws. Not read yet: the shader draws the jitter from the strand's hairId. Expression evaluation: primitive (once per curve root)."
     )
     float usdGen:look:rampExponent = 1 (
         customData = {
             dictionary usdGen = {
                 string evaluation = "groom"
             }
-            string userDocBrief = "Exponent applied to the ramp parameter before lookup."
+            string userDocBrief = "Exponent applied to the root-to-tip parameter before the blend; above 1 the root colour reaches further."
         }
-        doc = "Exponent applied to the ramp parameter before lookup. Expression evaluation: groom (once per operator)."
+        doc = "Exponent applied to the root-to-tip parameter before the blend; above 1 the root colour reaches further. Expression evaluation: groom (once per operator)."
     )
     color3f usdGen:look:rootColor = (0.035, 0.018, 0.008) (
         customData = {
@@ -4711,81 +4720,120 @@ class "UsdGenCurveAPI"
     )
     float[] usdGen:surfaceCage:normalizedT = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Flattened per-point normalized longitudinal stations for the sparse rails."
         }
-        doc = "Flattened per-point normalized longitudinal stations for the sparse rails. Values follow the BasisCurves point order and are strictly increasing within each rail; runtime interpolation never substitutes arc length or uniform CV indices."
+        doc = "Flattened per-point normalized longitudinal stations for the sparse rails. Values follow the BasisCurves point order and are strictly increasing within each rail; runtime interpolation never substitutes arc length or uniform CV indices. Expression evaluation: groom (once per operator)."
     )
     float2[] usdGen:surfaceCage:ownerChartCentroids = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Per-owner chart centroids used only to normalize the runtime length profile."
         }
-        doc = "Per-owner chart centroids used only to normalize the runtime length profile."
+        doc = "Per-owner chart centroids used only to normalize the runtime length profile. Expression evaluation: groom (once per operator)."
     )
     float[] usdGen:surfaceCage:ownerChartMeanRadii = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Positive per-owner chart mean radii used only to normalize the runtime length profile."
         }
-        doc = "Positive per-owner chart mean radii used only to normalize the runtime length profile."
+        doc = "Positive per-owner chart mean radii used only to normalize the runtime length profile. Expression evaluation: groom (once per operator)."
     )
     int[] usdGen:surfaceCage:ownerCvCounts = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Common normalized rail CV count per surface-cage owner."
         }
-        doc = "Common normalized rail CV count per surface-cage owner."
+        doc = "Common normalized rail CV count per surface-cage owner. Expression evaluation: groom (once per operator)."
     )
     float[] usdGen:surfaceCage:ownerDensities = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Base output density per surface-cage owner."
         }
-        doc = "Base output density per surface-cage owner. Runtime applies CurveSource densityMultiplier."
+        doc = "Base output density per surface-cage owner. Runtime applies CurveSource densityMultiplier. Expression evaluation: groom (once per operator)."
     )
     float[] usdGen:surfaceCage:ownerEdgeBias = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Per-owner runtime edge-bias control; raw cage rails do not include it."
         }
-        doc = "Per-owner runtime edge-bias control; raw cage rails do not include it."
+        doc = "Per-owner runtime edge-bias control; raw cage rails do not include it. Expression evaluation: groom (once per operator)."
     )
     int[] usdGen:surfaceCage:ownerIds = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Owner tube id per surface-cage owner."
         }
-        doc = "Owner tube id per surface-cage owner. Parallel to all owner payload arrays."
+        doc = "Owner tube id per surface-cage owner. Parallel to all owner payload arrays. Expression evaluation: groom (once per operator)."
     )
     float2[] usdGen:surfaceCage:ownerLengthProfile = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Packed owner length-profile pairs (normalized radius, length multiplier)."
         }
-        doc = "Packed owner length-profile pairs (normalized radius, length multiplier)."
+        doc = "Packed owner length-profile pairs (normalized radius, length multiplier). Expression evaluation: groom (once per operator)."
     )
     int[] usdGen:surfaceCage:ownerLengthProfileOffsets = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Owner-indexed offsets into usdGen:surfaceCage:ownerLengthProfile; size ownerCount + 1."
         }
-        doc = "Owner-indexed offsets into usdGen:surfaceCage:ownerLengthProfile; size ownerCount + 1."
+        doc = "Owner-indexed offsets into usdGen:surfaceCage:ownerLengthProfile; size ownerCount + 1. Expression evaluation: groom (once per operator)."
     )
     int[] usdGen:surfaceCage:ownerSeeds = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Deterministic output seed per surface-cage owner."
         }
-        doc = "Deterministic output seed per surface-cage owner."
+        doc = "Deterministic output seed per surface-cage owner. Expression evaluation: groom (once per operator)."
     )
     int[] usdGen:surfaceCage:triangleOwnerIndices = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Owner-array index per surface-cage triangle."
         }
-        doc = "Owner-array index per surface-cage triangle."
+        doc = "Owner-array index per surface-cage triangle. Expression evaluation: groom (once per operator)."
     )
     float2[] usdGen:surfaceCage:triangleRootCharts = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Three root chart coordinates per surface-cage triangle, in triangle index order."
         }
-        doc = "Three root chart coordinates per surface-cage triangle, in triangle index order."
+        doc = "Three root chart coordinates per surface-cage triangle, in triangle index order. Expression evaluation: groom (once per operator)."
     )
     int3[] usdGen:surfaceCage:triangles = [] (
         customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
             string userDocBrief = "Sparse rail-index triples defining each surface-cage triangle."
         }
-        doc = "Sparse rail-index triples defining each surface-cage triangle."
+        doc = "Sparse rail-index triples defining each surface-cage triangle. Expression evaluation: groom (once per operator)."
     )
 }
 

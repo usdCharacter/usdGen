@@ -177,6 +177,22 @@ add_test(NAME testUsdGenValuePreview COMMAND testUsdGenValuePreview)
 set_tests_properties(testUsdGenValuePreview PROPERTIES
     ENVIRONMENT_MODIFICATION "${_usdgen_m1_env}" LABELS "T1;expressions;examples;preview" TIMEOUT 300)
 
+# usdGen:look:colorMap — the map baked into the look, through the same chain.
+add_executable(testUsdGenLookColorMap tests/hosts/usdGenHydra/testUsdGenLookColorMap.cpp)
+target_link_libraries(testUsdGenLookColorMap PRIVATE usdGenTestUtilsHd)
+target_compile_definitions(testUsdGenLookColorMap PRIVATE
+    USDGEN_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME testUsdGenLookColorMap COMMAND testUsdGenLookColorMap)
+set_tests_properties(testUsdGenLookColorMap PROPERTIES
+    ENVIRONMENT_MODIFICATION "${_usdgen_m1_env}" LABELS "T1;look;maps" TIMEOUT 300)
+
+# usdGen:displace:map — the map a relationship gives Displace, through it too.
+add_executable(testUsdGenDisplaceMap tests/hosts/usdGenHydra/testUsdGenDisplaceMap.cpp)
+target_link_libraries(testUsdGenDisplaceMap PRIVATE usdGenTestUtilsHd)
+add_test(NAME testUsdGenDisplaceMap COMMAND testUsdGenDisplaceMap)
+set_tests_properties(testUsdGenDisplaceMap PROPERTIES
+    ENVIRONMENT_MODIFICATION "${_usdgen_m1_env}" LABELS "T1;operators;maps" TIMEOUT 300)
+
 add_executable(testUsdGenExpressionTransport tests/hosts/usdGenHydra/testUsdGenExpressionTransport.cpp)
 target_link_libraries(testUsdGenExpressionTransport PRIVATE usdGenTestUtilsHd)
 target_compile_definitions(testUsdGenExpressionTransport PRIVATE
@@ -352,7 +368,7 @@ if(WIN32)
     # through popen, so it is Unix-only.
     usdgen_add_unix_only_test(testUsdGenSchemaUpToDate testUsdGenSchemaUpToDate)
     set(_usdgen_schema_uptodate_props SKIP_RETURN_CODE "77" NOT_RUN_RETURN_VALUES "77")
-elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/testUsdGenSchemaUpToDate.cpp")
+elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/api/testUsdGenSchemaUpToDate.cpp")
     add_executable(testUsdGenSchemaUpToDate tests/api/testUsdGenSchemaUpToDate.cpp)
     target_link_libraries(testUsdGenSchemaUpToDate PRIVATE usdGenSchema usd tf arch)
     target_compile_definitions(testUsdGenSchemaUpToDate PRIVATE

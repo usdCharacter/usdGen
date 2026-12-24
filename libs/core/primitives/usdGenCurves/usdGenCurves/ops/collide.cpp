@@ -9,10 +9,10 @@
 // Local deformed collider points are mapped into description-local groom
 // space at Capture using the builders' time-sampled world matrices.
 //
-// Polygon fallback searches fan-triangulated faces; supported subdivision
-// schemes use BVH-accelerated proxy bounds and refined limit-surface queries.
-// Ties are deterministic in node / ascending-face order and calculations use
-// double precision. Capture resolves and validates every collider mesh; Evaluate
+// Polygon colliders search their fan triangles through a BVH; supported
+// subdivision schemes use BVH-accelerated proxy bounds and refined limit-surface
+// queries. Ties are deterministic in node / ascending-face order and calculations
+// use double precision. Capture resolves and validates every collider mesh; Evaluate
 // reads captured groom-space points, so an animated collider re-captures
 // (surfaceGeneration digest terms) and re-evaluates every cook
 // with no stale geometry. Value-class edits (offset/pushAmount/iterations)
@@ -44,6 +44,7 @@
 #include <numeric>
 #include <map>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 #include "usdGen/api/ext/registrar.h"
@@ -152,11 +153,17 @@ struct UsdGenCollideCollider
     UsdGenVec3d center{0.0};        // bounds center for deterministic stiff fan
     std::shared_ptr<UsdGenCollisionLimitSurface const> limit;
     UsdGenMatrix4d localToGroom{1.0};
+    // With `limit`, a chord proxy of the limit surface. Without it, the selected
+    // polygons' fan triangles themselves, in ascending face order.
     std::vector<Triangle> triangles;
     std::vector<uint32_t> order;
     std::vector<Node> bvh;
-    std::vector<FaceCandidate> faceCandidates;
+    std::vector<FaceCandidate> faceCandidates;   // `limit` only, ascending faces
+    std::vector<uint32_t> faceOrder;
+    std::vector<Node> faceBvh;                   // over faceCandidates' boxes
     UsdGenVec3d controlLo{0.0}, controlHi{0.0};
+    // How far a triangle may lie from the surface it stands for: the proxy's
+    // chord error, or rounding alone for polygons.
     double proxyError = 0.0;
     double contactTolerance = 0.0;
     double normalSign = 1.0;
@@ -383,22 +390,23 @@ uint32_t LocateLimitFacet(UsdGenCollideCollider const &c,
     if (hit.proxyTriangle < c.triangles.size() &&
         FacetContains(c.triangles[hit.proxyTriangle],hit.uv))
         return hit.proxyTriangle;
-    for (auto const &face : c.faceCandidates) {
-        if (face.face != hit.face) continue;
-        for (uint32_t id=face.begin;id<face.end;++id)
-            if (FacetContains(c.triangles[id],hit.uv)) return id;
-    }
+    auto const face=std::lower_bound(c.faceCandidates.begin(),
+        c.faceCandidates.end(),hit.face,
+        [](UsdGenCollideCollider::FaceCandidate const &candidate, int id) {
+            return candidate.face < id;
+        });
+    if (face == c.faceCandidates.end() || face->face != hit.face)
+        return hit.proxyTriangle;
+    for (uint32_t id=face->begin;id<face->end;++id)
+        if (FacetContains(c.triangles[id],hit.uv)) return id;
     // A seam may be numerically just outside both adjacent facets.  Choose
     // its nearest parametric facet rather than preserving a stale seed.
     double best=std::numeric_limits<double>::infinity();
     uint32_t winner=hit.proxyTriangle;
-    for (auto const &face : c.faceCandidates) {
-        if (face.face != hit.face) continue;
-        for (uint32_t id=face.begin;id<face.end;++id) {
-            UsdGenVec2d const clamped=ClampToFacet(hit.uv,c.triangles[id]);
-            double const d2=(clamped-hit.uv).GetLengthSq();
-            if (d2<best) { best=d2; winner=id; }
-        }
+    for (uint32_t id=face->begin;id<face->end;++id) {
+        UsdGenVec2d const clamped=ClampToFacet(hit.uv,c.triangles[id]);
+        double const d2=(clamped-hit.uv).GetLengthSq();
+        if (d2<best) { best=d2; winner=id; }
     }
     return winner;
 }
@@ -498,6 +506,181 @@ bool ClosestOnHitFacet(UsdGenCollideCapture const &cap,
                              &hit->q, &hit->dist2);
 }
 
+// Appends the hierarchy over (*order)[begin, end) to *nodes and returns its
+// root. `boxes` are what the order indexes. Leaves hold at most eight, and equal
+// keys split by index, so the tree depends on nothing but the boxes.
+template <class Box>
+int BuildBvh(std::vector<Box> const &boxes, std::vector<uint32_t> *order,
+             std::vector<UsdGenCollideCollider::Node> *nodes,
+             uint32_t begin, uint32_t end)
+{
+    int const index = int(nodes->size());
+    nodes->emplace_back();
+    UsdGenVec3d lo = boxes[(*order)[begin]].lo;
+    UsdGenVec3d hi = boxes[(*order)[begin]].hi;
+    for (uint32_t i = begin + 1; i < end; ++i) {
+        Box const &b = boxes[(*order)[i]];
+        for (int k = 0; k < 3; ++k) {
+            lo[k] = std::min(lo[k], b.lo[k]);
+            hi[k] = std::max(hi[k], b.hi[k]);
+        }
+    }
+    (*nodes)[index].lo = lo; (*nodes)[index].hi = hi;
+    (*nodes)[index].begin = begin; (*nodes)[index].end = end;
+    if (end - begin <= 8) return index;
+    UsdGenVec3d const extent = hi - lo;
+    int axis = extent[1] > extent[0] ? 1 : 0;
+    if (extent[2] > extent[axis]) axis = 2;
+    uint32_t const middle = begin + (end - begin) / 2;
+    std::nth_element(order->begin() + begin, order->begin() + middle,
+                     order->begin() + end,
+        [&](uint32_t a, uint32_t b) {
+            double const av = boxes[a].lo[axis] + boxes[a].hi[axis];
+            double const bv = boxes[b].lo[axis] + boxes[b].hi[axis];
+            return av < bv || (av == bv && a < b);
+        });
+    int const left = BuildBvh(boxes, order, nodes, begin, middle);
+    int const right = BuildBvh(boxes, order, nodes, middle, end);
+    (*nodes)[index].left = left; (*nodes)[index].right = right;
+    return index;
+}
+
+// One face of a chord proxy cut `rate` segments to a side (`edges` along its
+// boundary, see TessellateFace), appended to the triangles and candidates.
+// *deviation grows to the largest distance found between a chord and the limit.
+bool AppendLimitFace(UsdGenCollideCollider const &c, int face, int rate, int const *edges,
+                     std::vector<UsdGenCollideCollider::Triangle> *triangles,
+                     std::vector<UsdGenCollideCollider::FaceCandidate> *faceCandidates,
+                     double *deviation, std::string *error)
+{
+    std::vector<UsdGenVec2d> uv;
+    std::vector<std::array<int, 3>> facets;
+    if (!c.limit->TessellateFace(face, rate, &uv, &facets, edges)) {
+        *error = "OpenSubdiv could not tessellate limit face " + std::to_string(face);
+        return false;
+    }
+    UsdGenVec3d controlLo, controlHi;
+    if (!c.limit->FaceControlBounds(face,&controlLo,&controlHi)) {
+        *error = "OpenSubdiv did not provide limit control bounds";
+        return false;
+    }
+    UsdGenVec3d faceLo(0.0), faceHi(0.0);
+    bool boundsSeeded = false;
+    for (int mask = 0; mask < 8; ++mask) {
+        UsdGenVec3d const local(mask & 1 ? controlHi[0] : controlLo[0],
+            mask & 2 ? controlHi[1] : controlLo[1],
+            mask & 4 ? controlHi[2] : controlLo[2]);
+        UsdGenVec3d const v = c.localToGroom.Transform(local);
+        if (!boundsSeeded) { faceLo = faceHi = v; boundsSeeded = true; }
+        for (int k = 0; k < 3; ++k) {
+            faceLo[k] = std::min(faceLo[k], v[k]);
+            faceHi[k] = std::max(faceHi[k], v[k]);
+        }
+    }
+    std::vector<UsdGenVec3d> positions(uv.size());
+    for (size_t i = 0; i < uv.size(); ++i) {
+        UsdGenVec3d du, dv;
+        if (!LimitPoint(c, face, uv[i], &positions[i], &du, &dv)) {
+            *error = "OpenSubdiv returned a non-finite limit point";
+            return false;
+        }
+    }
+    uint32_t const faceBegin = uint32_t(triangles->size());
+    for (auto const &facet : facets) {
+        UsdGenCollideCollider::Triangle t;
+        t.face = face;
+        t.ua = uv[size_t(facet[0])];
+        t.ub = uv[size_t(facet[1])];
+        t.uc = uv[size_t(facet[2])];
+        t.a = positions[size_t(facet[0])];
+        t.b = positions[size_t(facet[1])];
+        t.c = positions[size_t(facet[2])];
+        if (!(UsdGenCross(t.b - t.a, t.c - t.a).GetLength() > 0.0))
+            continue;
+        t.lo = t.hi = t.a;
+        for (UsdGenVec3d const &v : {t.b,t.c})
+            for (int k = 0; k < 3; ++k) {
+                t.lo[k] = std::min(t.lo[k],v[k]);
+                t.hi[k] = std::max(t.hi[k],v[k]);
+            }
+        // Mid-edge and centroid chord error is measured in groom
+        // space.  The safety factor keeps neighboring curved patches
+        // in the search even when their proxy chord is farther away.
+        for (auto const &sample : {
+                 std::pair<UsdGenVec2d, UsdGenVec3d>{(t.ua+t.ub)*0.5,(t.a+t.b)*0.5},
+                 {(t.ub+t.uc)*0.5,(t.b+t.c)*0.5},
+                 {(t.uc+t.ua)*0.5,(t.c+t.a)*0.5},
+                 {(t.ua+t.ub+t.uc)/3.0,(t.a+t.b+t.c)/3.0}}) {
+            UsdGenVec3d actual, du, dv;
+            if (!LimitPoint(c, face, sample.first, &actual, &du, &dv)) {
+                *error = "OpenSubdiv could not evaluate proxy convergence";
+                return false;
+            }
+            *deviation = std::max(*deviation, (actual - sample.second).GetLength());
+        }
+        triangles->push_back(std::move(t));
+    }
+    if (triangles->size() > faceBegin)
+        faceCandidates->push_back({faceLo,faceHi,faceBegin,
+                                   uint32_t(triangles->size()),face});
+    return true;
+}
+
+// Gives every edge of `faces` one rate, the finest any of them asks for, so that
+// faces cut at different rates still meet vertex to vertex. A face with sub-faces
+// has only one pattern, twice its rate along every edge: its neighbours follow
+// it, and it follows them. (*edges)[k] is the rate of the edge that leaves
+// corner k of the mesh.
+void ShareEdgeRates(UsdGenCollideCollider const &c, UsdGenSurfaceInputView const &mesh,
+                    std::vector<int> const &faces, std::vector<size_t> const &faceStart,
+                    std::vector<int> *rates, std::vector<int> *edges)
+{
+    struct Side { int a, b; size_t corner; };
+    std::vector<Side> sides;
+    for (int f : faces) {
+        size_t const start = faceStart[size_t(f)];
+        int const n = mesh.faceVertexCounts[size_t(f)];
+        for (int k = 0; k < n; ++k) {
+            int const a = mesh.faceVertexIndices[start + size_t(k)];
+            int const b = mesh.faceVertexIndices[start + size_t((k + 1) % n)];
+            sides.push_back({std::min(a, b), std::max(a, b), start + size_t(k)});
+        }
+    }
+    std::sort(sides.begin(), sides.end(), [](Side const &x, Side const &y) {
+        return std::tie(x.a, x.b, x.corner) < std::tie(y.a, y.b, y.corner);
+    });
+    std::vector<uint32_t> edgeOf(mesh.faceVertexIndices.size(), 0);
+    uint32_t count = 0;
+    for (size_t i = 0; i < sides.size(); ++i) {
+        if (i == 0 || sides[i].a != sides[i - 1].a || sides[i].b != sides[i - 1].b) ++count;
+        edgeOf[sides[i].corner] = count - 1;
+    }
+    std::vector<int> shared(count, 0);
+    for (bool changed = true; changed;) {
+        changed = false;
+        for (size_t i = 0; i < faces.size(); ++i) {
+            size_t const start = faceStart[size_t(faces[i])];
+            size_t const end = faceStart[size_t(faces[i]) + 1];
+            bool const fan = c.limit->FaceHasSubFaces(faces[i]);
+            int &rate = (*rates)[i];
+            if (fan)
+                for (size_t k = start; k < end; ++k)
+                    rate = std::max(rate, shared[edgeOf[k]] / 2);
+            for (size_t k = start; k < end; ++k) {
+                int &edge = shared[edgeOf[k]];
+                int const wanted = fan ? 2 * rate : rate;
+                if (edge < wanted) { edge = wanted; changed = true; }
+            }
+        }
+    }
+    edges->assign(mesh.faceVertexIndices.size(), 0);
+    for (Side const &side : sides) (*edges)[side.corner] = shared[edgeOf[side.corner]];
+}
+
+// A chord proxy past this many triangles gives each face its own rate.
+constexpr size_t kUniformProxyTriangles = 250000;
+constexpr size_t kMaxProxyTriangles = 1000000;
+
 bool BuildLimitProxy(UsdGenCollideCollider *c,
                      UsdGenSurfaceInputView const &mesh, std::string *error)
 {
@@ -517,180 +700,152 @@ bool BuildLimitProxy(UsdGenCollideCollider *c,
     // The BVH is only a candidate accelerator.  Its chord may be coarser
     // than the requested contact precision because each candidate is solved
     // on the actual Bfr limit patch below.  A measured, inflated chord error
-    // widens the BVH search; excessive curvature still hits an explicit cap.
+    // widens the BVH search, so a proxy that stops short of the tolerance
+    // costs time, never precision.
     double const contactTolerance = std::max(1e-12, diagonal * 1e-5);
     double const proxyTolerance = std::max(contactTolerance,
                                            diagonal * 1e-3);
-    size_t const triangleCap = 1000000;
-    for (int rate = 2; rate <= 64; rate *= 2) {
-        std::vector<UsdGenCollideCollider::Triangle> triangles;
-        std::vector<UsdGenCollideCollider::FaceCandidate> faceCandidates;
-        double maximumDeviation = 0.0;
-        auto addFace = [&](int face) {
-            if (!c->limit->HasFace(face)) return true;
-            std::vector<UsdGenVec2d> uv;
-            std::vector<std::array<int, 3>> facets;
-            if (!c->limit->TessellateFace(face, rate, &uv, &facets)) {
-                *error = "OpenSubdiv could not tessellate limit face " +
-                         std::to_string(face);
+    std::vector<int> faces;
+    if (c->faces.empty()) {
+        for (size_t f = 0; f < mesh.faceVertexCounts.size(); ++f)
+            if (c->limit->HasFace(int(f))) faces.push_back(int(f));
+    } else {
+        for (int f : c->faces) if (c->limit->HasFace(f)) faces.push_back(f);
+    }
+    auto facetCount = [&](int face, int rate) {
+        size_t const square = size_t(rate) * size_t(rate);
+        if (c->limit->FaceHasSubFaces(face))
+            return 2 * square * size_t(mesh.faceVertexCounts[size_t(face)]);
+        return c->limit->FaceIsTriangle(face) ? square : 2 * square;
+    };
+    auto facetTotal = [&](std::vector<int> const &rates) {
+        size_t total = 0;
+        for (size_t i = 0; i < faces.size(); ++i) total += facetCount(faces[i], rates[i]);
+        return total;
+    };
+
+    std::vector<UsdGenCollideCollider::Triangle> triangles;
+    std::vector<UsdGenCollideCollider::FaceCandidate> faceCandidates;
+    double maximumDeviation = 0.0;
+    // First one rate for every face. `rates` holds each face's own: the coarsest
+    // that met the tolerance there, or the last one tried.
+    std::vector<int> rates(faces.size(), 0);
+    std::vector<uint8_t> met(faces.size(), 0);
+    bool built = false;
+    for (int rate = 2; rate <= 64 && !built; rate *= 2) {
+        if (facetTotal(std::vector<int>(faces.size(), rate)) > kUniformProxyTriangles) break;
+        triangles.clear(); faceCandidates.clear();
+        maximumDeviation = 0.0;
+        for (size_t i = 0; i < faces.size(); ++i) {
+            double deviation = 0.0;
+            if (!AppendLimitFace(*c, faces[i], rate, nullptr, &triangles, &faceCandidates,
+                                 &deviation, error))
                 return false;
-            }
-            if (triangles.size() + facets.size() > triangleCap) {
-                *error = "limit-surface proxy exceeds one million triangles";
-                return false;
-            }
-            UsdGenVec3d controlLo, controlHi;
-            if (!c->limit->FaceControlBounds(face,&controlLo,&controlHi)) {
-                *error = "OpenSubdiv did not provide limit control bounds";
-                return false;
-            }
-            UsdGenVec3d faceLo(0.0), faceHi(0.0);
-            bool boundsSeeded = false;
-            for (int mask = 0; mask < 8; ++mask) {
-                UsdGenVec3d const local(mask & 1 ? controlHi[0] : controlLo[0],
-                    mask & 2 ? controlHi[1] : controlLo[1],
-                    mask & 4 ? controlHi[2] : controlLo[2]);
-                UsdGenVec3d const v = c->localToGroom.Transform(local);
-                if (!boundsSeeded) { faceLo = faceHi = v; boundsSeeded = true; }
-                for (int k = 0; k < 3; ++k) {
-                    faceLo[k] = std::min(faceLo[k], v[k]);
-                    faceHi[k] = std::max(faceHi[k], v[k]);
-                }
-            }
-            std::vector<UsdGenVec3d> positions(uv.size());
-            for (size_t i = 0; i < uv.size(); ++i) {
-                UsdGenVec3d du, dv;
-                if (!LimitPoint(*c, face, uv[i], &positions[i], &du, &dv)) {
-                    *error = "OpenSubdiv returned a non-finite limit point";
+            maximumDeviation = std::max(maximumDeviation, deviation);
+            if (met[i]) continue;
+            rates[i] = rate;
+            met[i] = deviation * 4.0 <= proxyTolerance;
+        }
+        built = rate == 64 || maximumDeviation * 4.0 <= proxyTolerance;
+    }
+    // Past that, a few tight curves - eyelids, the pole of a sphere - must not
+    // refine a whole body: each face goes on alone from where it got to.
+    if (!built) {
+        int const coarsest = facetTotal(std::vector<int>(faces.size(), 2)) <= kMaxProxyTriangles
+            ? 2 : 1;
+        bool const fresh = rates.front() == 0;   // even one rate for all was too many
+        if (fresh) rates.assign(faces.size(), coarsest);
+        size_t const base = facetTotal(rates);
+        if (base > kMaxProxyTriangles) {
+            *error = "limit-surface proxy exceeds one million triangles";
+            return false;
+        }
+        size_t const budget = std::min(kMaxProxyTriangles,
+            std::max(kUniformProxyTriangles, base + base / 2));
+        auto measure = [&] {
+            for (size_t i = 0; i < faces.size(); ++i) {
+                if (met[i]) continue;
+                triangles.clear(); faceCandidates.clear();
+                double deviation = 0.0;
+                if (!AppendLimitFace(*c, faces[i], rates[i], nullptr, &triangles,
+                                     &faceCandidates, &deviation, error))
                     return false;
-                }
+                met[i] = deviation * 4.0 <= proxyTolerance;
             }
-            uint32_t const faceBegin = uint32_t(triangles.size());
-            for (auto const &facet : facets) {
-                UsdGenCollideCollider::Triangle t;
-                t.face = face;
-                t.ua = uv[size_t(facet[0])];
-                t.ub = uv[size_t(facet[1])];
-                t.uc = uv[size_t(facet[2])];
-                t.a = positions[size_t(facet[0])];
-                t.b = positions[size_t(facet[1])];
-                t.c = positions[size_t(facet[2])];
-                if (!(UsdGenCross(t.b - t.a, t.c - t.a).GetLength() > 0.0))
-                    continue;
-                t.lo = t.hi = t.a;
-                for (UsdGenVec3d const &v : {t.b,t.c})
-                    for (int k = 0; k < 3; ++k) {
-                        t.lo[k] = std::min(t.lo[k],v[k]);
-                        t.hi[k] = std::max(t.hi[k],v[k]);
-                    }
-                // Mid-edge and centroid chord error is measured in groom
-                // space.  The safety factor keeps neighboring curved patches
-                // in the search even when their proxy chord is farther away.
-                for (auto const &sample : {
-                         std::pair<UsdGenVec2d, UsdGenVec3d>{(t.ua+t.ub)*0.5,(t.a+t.b)*0.5},
-                         {(t.ub+t.uc)*0.5,(t.b+t.c)*0.5},
-                         {(t.uc+t.ua)*0.5,(t.c+t.a)*0.5},
-                         {(t.ua+t.ub+t.uc)/3.0,(t.a+t.b+t.c)/3.0}}) {
-                    UsdGenVec3d actual, du, dv;
-                    if (!LimitPoint(*c, face, sample.first, &actual, &du, &dv)) {
-                        *error = "OpenSubdiv could not evaluate proxy convergence";
-                        return false;
-                    }
-                    maximumDeviation = std::max(maximumDeviation,
-                        (actual - sample.second).GetLength());
-                }
-                triangles.push_back(std::move(t));
-            }
-            if (triangles.size() > faceBegin)
-                faceCandidates.push_back({faceLo,faceHi,faceBegin,
-                                          uint32_t(triangles.size()),face});
             return true;
         };
-        if (c->faces.empty()) {
-            for (size_t f = 0; f < mesh.faceVertexCounts.size(); ++f)
-                if (!addFace(int(f))) return false;
-        } else {
-            for (int f : c->faces) if (!addFace(f)) return false;
-        }
-        if (triangles.empty()) {
-            c->triangles.clear(); c->order.clear(); c->bvh.clear();
-            c->faceCandidates.clear();
-            c->closed = false;
-            return true; // all selected faces are holes
-        }
-        if (maximumDeviation * 4.0 > proxyTolerance) {
-            if (rate == 64) {
-                *error = "limit-surface proxy did not reach groom-scale "
-                         "precision before tessellation cap";
-                return false;
-            }
-            continue;
-        }
-        c->proxyError = std::max(contactTolerance, maximumDeviation * 4.0);
-        c->contactTolerance = contactTolerance;
-        c->triangles = std::move(triangles);
-        c->faceCandidates = std::move(faceCandidates);
-        c->controlLo = c->faceCandidates.front().lo;
-        c->controlHi = c->faceCandidates.front().hi;
-        for (auto const &face : c->faceCandidates)
-            for (int k=0;k<3;++k) {
-                c->controlLo[k]=std::min(c->controlLo[k],face.lo[k]);
-                c->controlHi[k]=std::max(c->controlHi[k],face.hi[k]);
-            }
-        double signedVolume6 = 0.0;
-        for (auto const &t : c->triangles)
-            signedVolume6 += UsdGenDot(t.a, UsdGenCross(t.b,t.c));
-        c->outwardSign = signedVolume6 < 0.0 ? -1.0 : 1.0;
-        c->order.resize(c->triangles.size());
-        std::iota(c->order.begin(), c->order.end(), uint32_t(0));
-        c->bvh.clear();
-        c->bvh.reserve(c->triangles.size() / 4 + 2);
-        auto build = [&](auto &&self, uint32_t begin, uint32_t end) -> int {
-            int const index = int(c->bvh.size());
-            c->bvh.emplace_back();
-            UsdGenVec3d nlo = c->triangles[c->order[begin]].lo;
-            UsdGenVec3d nhi = c->triangles[c->order[begin]].hi;
-            for (uint32_t i = begin + 1; i < end; ++i) {
-                auto const &t = c->triangles[c->order[i]];
-                for (int k = 0; k < 3; ++k) {
-                    nlo[k] = std::min(nlo[k], t.lo[k]);
-                    nhi[k] = std::max(nhi[k], t.hi[k]);
-                }
-            }
-            c->bvh[index].lo = nlo; c->bvh[index].hi = nhi;
-            c->bvh[index].begin = begin; c->bvh[index].end = end;
-            if (end - begin <= 8) return index;
-            UsdGenVec3d const extent = nhi - nlo;
-            int axis = extent[1] > extent[0] ? 1 : 0;
-            if (extent[2] > extent[axis]) axis = 2;
-            uint32_t const middle = begin + (end - begin) / 2;
-            std::nth_element(c->order.begin() + begin,
-                             c->order.begin() + middle,
-                             c->order.begin() + end,
-                [&](uint32_t a, uint32_t b) {
-                    double const av = c->triangles[a].lo[axis] +
-                                      c->triangles[a].hi[axis];
-                    double const bv = c->triangles[b].lo[axis] +
-                                      c->triangles[b].hi[axis];
-                    return av < bv || (av == bv && a < b);
-                });
-            int const left = self(self, begin, middle);
-            int const right = self(self, middle, end);
-            c->bvh[index].left = left; c->bvh[index].right = right;
-            return index;
+        auto refine = [&] {
+            std::vector<int> finer = rates;
+            for (size_t i = 0; i < faces.size(); ++i)
+                if (!met[i] && rates[i] < 64) finer[i] *= 2;
+            if (finer == rates || facetTotal(finer) > budget) return false;
+            rates = std::move(finer);
+            return true;
         };
-        build(build, 0, uint32_t(c->order.size()));
-        // A separate hierarchy preserves each face's exact chord-box seed
-        // ranking without scanning every tessellation cell at each query.
-        for (auto &face : c->faceCandidates) {
-            uint32_t const begin = uint32_t(c->order.size());
-            for (uint32_t id = face.begin; id < face.end; ++id)
-                c->order.push_back(id);
-            face.root = build(build, begin, uint32_t(c->order.size()));
+        if (fresh && !measure()) return false;
+        while (refine()) if (!measure()) return false;
+
+        std::vector<size_t> faceStart(mesh.faceVertexCounts.size() + 1, 0);
+        for (size_t f = 0; f < mesh.faceVertexCounts.size(); ++f)
+            faceStart[f + 1] = faceStart[f] + size_t(mesh.faceVertexCounts[f]);
+        // Sharing edges can carry a fine rate through a run of sub-face faces,
+        // so lower the finest rates until the total fits again.
+        std::vector<int> shared, edges;
+        for (int top = 64;; top /= 2) {
+            shared = rates;
+            for (int &rate : shared) rate = std::min(rate, top);
+            ShareEdgeRates(*c, mesh, faces, faceStart, &shared, &edges);
+            if (facetTotal(shared) <= budget || top <= coarsest) break;
         }
-        return true;
+        triangles.clear(); faceCandidates.clear();
+        maximumDeviation = 0.0;
+        for (size_t i = 0; i < faces.size(); ++i)
+            if (!AppendLimitFace(*c, faces[i], shared[i],
+                                 edges.data() + faceStart[size_t(faces[i])], &triangles,
+                                 &faceCandidates, &maximumDeviation, error))
+                return false;
     }
-    return false;
+    if (triangles.empty()) {
+        c->triangles.clear(); c->order.clear(); c->bvh.clear();
+        c->faceCandidates.clear();
+        c->closed = false;
+        return true; // all selected faces are holes
+    }
+    c->proxyError = std::max(contactTolerance, maximumDeviation * 4.0);
+    c->contactTolerance = contactTolerance;
+    c->triangles = std::move(triangles);
+    c->faceCandidates = std::move(faceCandidates);
+    c->controlLo = c->faceCandidates.front().lo;
+    c->controlHi = c->faceCandidates.front().hi;
+    for (auto const &face : c->faceCandidates)
+        for (int k=0;k<3;++k) {
+            c->controlLo[k]=std::min(c->controlLo[k],face.lo[k]);
+            c->controlHi[k]=std::max(c->controlHi[k],face.hi[k]);
+        }
+    double signedVolume6 = 0.0;
+    for (auto const &t : c->triangles)
+        signedVolume6 += UsdGenDot(t.a, UsdGenCross(t.b,t.c));
+    c->outwardSign = signedVolume6 < 0.0 ? -1.0 : 1.0;
+    c->order.resize(c->triangles.size());
+    std::iota(c->order.begin(), c->order.end(), uint32_t(0));
+    c->bvh.clear();
+    c->bvh.reserve(c->triangles.size() / 4 + 2);
+    BuildBvh(c->triangles, &c->order, &c->bvh, 0, uint32_t(c->order.size()));
+    // A separate hierarchy preserves each face's exact chord-box seed
+    // ranking without scanning every tessellation cell at each query.
+    for (auto &face : c->faceCandidates) {
+        uint32_t const begin = uint32_t(c->order.size());
+        for (uint32_t id = face.begin; id < face.end; ++id)
+            c->order.push_back(id);
+        face.root = BuildBvh(c->triangles, &c->order, &c->bvh, begin,
+                             uint32_t(c->order.size()));
+    }
+    c->faceOrder.resize(c->faceCandidates.size());
+    std::iota(c->faceOrder.begin(), c->faceOrder.end(), uint32_t(0));
+    c->faceBvh.clear();
+    BuildBvh(c->faceCandidates, &c->faceOrder, &c->faceBvh, 0,
+             uint32_t(c->faceOrder.size()));
+    return true;
 }
 
 // Signed solid angle of a triangle as seen from p. On a consistently
@@ -706,6 +861,191 @@ double SolidAngle(UsdGenVec3d const &p, UsdGenVec3d const &a,
     double const denominator = lu * lv * lw + UsdGenDot(u, v) * lw +
                                UsdGenDot(v, w) * lu + UsdGenDot(w, u) * lv;
     return 2.0 * std::atan2(numerator, denominator);
+}
+
+// The selected polygons' fan triangles in ascending face order, and their BVH.
+// Degenerate triangles have no closest point and are left out.
+void BuildPolygonBvh(UsdGenCollideCollider *c, UsdGenSurfaceInputView const &mesh)
+{
+    c->triangles.clear(); c->order.clear(); c->bvh.clear();
+    c->faceCandidates.clear();
+    size_t offset = 0, selected = 0;
+    double magnitude = 0.0;
+    for (size_t f = 0; f < mesh.faceVertexCounts.size(); ++f) {
+        int const corners = mesh.faceVertexCounts[f];
+        bool const use = c->faces.empty() ||
+            (selected < c->faces.size() && size_t(c->faces[selected]) == f);
+        if (use) {
+            ++selected;
+            for (int k = 1; k + 1 < corners; ++k) {
+                UsdGenCollideCollider::Triangle t;
+                t.face = int(f);
+                t.a = c->points[size_t(mesh.faceVertexIndices[offset])];
+                t.b = c->points[size_t(mesh.faceVertexIndices[offset + size_t(k)])];
+                t.c = c->points[size_t(mesh.faceVertexIndices[offset + size_t(k) + 1])];
+                double const area2 = UsdGenCross(t.b - t.a, t.c - t.a).GetLength();
+                if (!(area2 > 0.0) || !Finite(area2)) continue;
+                t.lo = t.hi = t.a;
+                for (UsdGenVec3d const &v : {t.b, t.c})
+                    for (int axis = 0; axis < 3; ++axis) {
+                        t.lo[axis] = std::min(t.lo[axis], v[axis]);
+                        t.hi[axis] = std::max(t.hi[axis], v[axis]);
+                    }
+                for (int axis = 0; axis < 3; ++axis)
+                    magnitude = std::max({magnitude, std::abs(t.lo[axis]),
+                                          std::abs(t.hi[axis])});
+                c->triangles.push_back(t);
+            }
+        }
+        offset += size_t(corners);
+    }
+    c->proxyError = magnitude * 1e-13;
+    if (c->triangles.empty()) return;
+    c->order.resize(c->triangles.size());
+    std::iota(c->order.begin(), c->order.end(), uint32_t(0));
+    c->bvh.reserve(c->triangles.size() / 2 + 2);
+    BuildBvh(c->triangles, &c->order, &c->bvh, 0, uint32_t(c->order.size()));
+}
+
+// The nearest triangle of a polygon collider within `reach` of p, the first in
+// face order among equals: the answer a scan over every face gives. Box and
+// triangle distances are both rounded, so a box is skipped only when it is
+// farther than the best triangle by more than rounding can explain.
+ClosestHit ClosestOnPolygons(UsdGenCollideCollider const &c, UsdGenVec3d const &p,
+                             double reach)
+{
+    ClosestHit best;
+    if (c.bvh.empty()) return best;
+    double const slack = c.proxyError +
+        1e-13 * std::max({std::abs(p[0]), std::abs(p[1]), std::abs(p[2])});
+    double limit = reach + slack;
+    double limit2 = limit * limit;
+    uint32_t winning = ~uint32_t(0);
+    auto visit = [&](auto &&self, int index) -> void {
+        auto const &node = c.bvh[size_t(index)];
+        if (node.left < 0) {
+            for (uint32_t i = node.begin; i < node.end; ++i) {
+                uint32_t const id = c.order[i];
+                auto const &t = c.triangles[id];
+                if (BoxDistance2(p, t.lo, t.hi) > limit2) continue;
+                UsdGenVec3d q;
+                double d2 = 0.0;
+                // Past the limit a nearer triangle may have been skipped.
+                if (!ClosestOnTriangle(p, t.a, t.b, t.c, &q, &d2) || !(d2 <= limit2)) continue;
+                if (best.found && !(d2 < best.dist2 || (d2 == best.dist2 && id < winning)))
+                    continue;
+                best.found = true;
+                best.q = q;
+                best.dist2 = d2;
+                winning = id;
+                limit = std::min(limit, std::sqrt(d2) + slack);
+                limit2 = limit * limit;
+            }
+            return;
+        }
+        auto const &left = c.bvh[size_t(node.left)];
+        auto const &right = c.bvh[size_t(node.right)];
+        double const dl = BoxDistance2(p, left.lo, left.hi);
+        double const dr = BoxDistance2(p, right.lo, right.hi);
+        bool const leftFirst = dl <= dr;
+        if ((leftFirst ? dl : dr) > limit2) return;
+        self(self, leftFirst ? node.left : node.right);
+        if ((leftFirst ? dr : dl) > limit2) return;
+        self(self, leftFirst ? node.right : node.left);
+    };
+    if (BoxDistance2(p, c.bvh[0].lo, c.bvh[0].hi) <= limit2) visit(visit, 0);
+    if (!best.found) return best;
+    auto const &t = c.triangles[winning];
+    best.a = t.a; best.b = t.b; best.c = t.c;
+    best.normal = UnitNormal(t.a, t.b, t.c);
+    return best;
+}
+
+// The side of the edge (ay, az) -> (by, bz) the origin is on, seen along +X.
+// An edge through the origin is decided as if the origin sat an infinitesimal
+// step off it, the same step for every edge. The two triangles that share an
+// edge pass it in opposite directions and always get opposite answers.
+int EdgeSide(double ay, double az, double by, double bz)
+{
+    double const l = ay * bz, r = az * by;
+    if (l != r) return l > r ? 1 : -1;
+    if (az != bz) return az > bz ? 1 : -1;
+    if (ay != by) return by > ay ? 1 : -1;
+    return 0;
+}
+
+// Whether p is inside a closed polygon collider: a nonzero winding number.
+// A ray from p to +X crosses the surface once per layer around p, so the
+// crossings, signed by the way each faces, add up to that number.
+// `distance2` is p's squared distance to the surface. Within rounding of it no
+// ray can tell the sides apart; the solid angles decide there.
+bool InsidePolygons(UsdGenCollideCollider const &c, UsdGenVec3d const &p,
+                    double distance2)
+{
+    if (!c.closed || c.bvh.empty()) return false;
+    auto const &root = c.bvh[0];
+    for (int k = 0; k < 3; ++k)
+        if (p[k] < root.lo[k] || p[k] > root.hi[k]) return false;
+    if (distance2 <= c.proxyError * c.proxyError) {
+        double winding = 0.0;
+        for (auto const &t : c.triangles) winding += SolidAngle(p, t.a, t.b, t.c);
+        return std::abs(winding) > 6.283185307179586;
+    }
+    int crossings = 0;
+    auto reaches = [&](UsdGenVec3d const &lo, UsdGenVec3d const &hi) {
+        return hi[0] >= p[0] && lo[1] <= p[1] && p[1] <= hi[1] &&
+               lo[2] <= p[2] && p[2] <= hi[2];
+    };
+    auto visit = [&](auto &&self, int index) -> void {
+        auto const &node = c.bvh[size_t(index)];
+        if (!reaches(node.lo, node.hi)) return;
+        if (node.left >= 0) {
+            self(self, node.left); self(self, node.right);
+            return;
+        }
+        for (uint32_t i = node.begin; i < node.end; ++i) {
+            auto const &t = c.triangles[c.order[i]];
+            if (!reaches(t.lo, t.hi)) continue;
+            UsdGenVec3d const a = t.a - p, b = t.b - p, d = t.c - p;
+            int const side = EdgeSide(a[1], a[2], b[1], b[2]);
+            if (side == 0 || side != EdgeSide(b[1], b[2], d[1], d[2]) ||
+                side != EdgeSide(d[1], d[2], a[1], a[2]))
+                continue;
+            // The crossing's X is the corners' mean, weighted by the areas
+            // opposite them: all of one sign here.
+            double const wa = b[1] * d[2] - b[2] * d[1];
+            double const wb = d[1] * a[2] - d[2] * a[1];
+            double const wd = a[1] * b[2] - a[2] * b[1];
+            double const x = wa * a[0] + wb * b[0] + wd * d[0];
+            if (side > 0 ? x > 0.0 : x < 0.0) crossings += side;
+        }
+    };
+    visit(visit, 0);
+    return crossings != 0;
+}
+
+// The limit faces whose control hull `touches` accepts, ascending. A hull lies
+// inside its node's box, so a rejected box rejects every face below it.
+template <class Touches>
+void GatherFaces(UsdGenCollideCollider const &c, Touches const &touches,
+                 std::vector<uint32_t> *out)
+{
+    out->clear();
+    if (c.faceBvh.empty()) return;
+    auto visit = [&](auto &&self, int index) -> void {
+        auto const &node = c.faceBvh[size_t(index)];
+        if (!touches(node.lo, node.hi)) return;
+        if (node.left >= 0) {
+            self(self, node.left); self(self, node.right);
+            return;
+        }
+        for (uint32_t i = node.begin; i < node.end; ++i) {
+            auto const &face = c.faceCandidates[c.faceOrder[i]];
+            if (touches(face.lo, face.hi)) out->push_back(c.faceOrder[i]);
+        }
+    };
+    visit(visit, 0);
+    std::sort(out->begin(), out->end());
 }
 
 ClosestHit ClosestOnLimit(UsdGenCollideCollider const &c,
@@ -771,7 +1111,12 @@ ClosestHit ClosestOnLimit(UsdGenCollideCollider const &c,
     }
     // The proxy-cell BVH provides cheap seeds.  Every Bfr control hull that
     // could beat the current limit hit contributes nearby exact patch seeds.
-    for (auto const &face : c.faceCandidates) {
+    std::vector<uint32_t> faces;
+    GatherFaces(c, [&](UsdGenVec3d const &lo, UsdGenVec3d const &hi) {
+        return !best.found || !(BoxDistance2(p, lo, hi) > best.dist2);
+    }, &faces);
+    for (uint32_t const faceIndex : faces) {
+        auto const &face = c.faceCandidates[faceIndex];
         if (best.found && BoxDistance2(p,face.lo,face.hi) > best.dist2)
             continue;
         std::array<std::pair<double,uint32_t>,8> seeds;
@@ -858,21 +1203,10 @@ bool SegmentTriangleHit(UsdGenVec3d const &, UsdGenVec3d const &,
                         UsdGenVec3d const &, UsdGenVec3d const &,
                         UsdGenVec3d const &, double *);
 
-// Ray parity uses the accelerated proxy only for classification.  Contact
-// positions and normals are always refined against Bfr's posed limit.
-bool InsideLimit(UsdGenCollideCollider const &c, UsdGenVec3d const &p,
-                 ClosestHit const *nearest = nullptr)
+// Whether p is inside the closed chord proxy, by ray parity.
+bool InsideProxy(UsdGenCollideCollider const &c, UsdGenVec3d const &p)
 {
     if (!c.closed || c.bvh.empty()) return false;
-    ClosestHit local;
-    if (!nearest) { local = ClosestOnLimit(c,p); nearest = &local; }
-    if (nearest->found && nearest->dist2 <=
-        c.proxyError*c.proxyError*4.0) {
-        double const side = UsdGenDot(p-nearest->q,
-            nearest->normal*c.outwardSign*c.normalSign);
-        if (std::abs(side) > std::max(1e-12,c.proxyError*1e-5))
-            return side < 0.0;
-    }
     auto const &root = c.bvh[0];
     double const reach = (root.hi - root.lo).GetLength() * 4.0;
     if (!(reach > 0.0)) return false;
@@ -906,11 +1240,58 @@ bool InsideLimit(UsdGenCollideCollider const &c, UsdGenVec3d const &p,
     return (uniqueCrossings & 1) != 0;
 }
 
+// Ray parity uses the accelerated proxy only for classification.  Contact
+// positions and normals are always refined against Bfr's posed limit.
+bool InsideLimit(UsdGenCollideCollider const &c, UsdGenVec3d const &p,
+                 ClosestHit const *nearest = nullptr)
+{
+    if (!c.closed || c.bvh.empty()) return false;
+    ClosestHit local;
+    if (!nearest) { local = ClosestOnLimit(c,p); nearest = &local; }
+    if (nearest->found && nearest->dist2 <=
+        c.proxyError*c.proxyError*4.0) {
+        double const side = UsdGenDot(p-nearest->q,
+            nearest->normal*c.outwardSign*c.normalSign);
+        if (std::abs(side) > std::max(1e-12,c.proxyError*1e-5))
+            return side < 0.0;
+    }
+    return InsideProxy(c, p);
+}
+
+// Whether any of the collider's triangles comes within `reach` of p.
+bool TriangleWithin(UsdGenCollideCollider const &c, UsdGenVec3d const &p, double reach)
+{
+    double const reach2 = reach * reach;
+    auto visit = [&](auto &&self, int index) -> bool {
+        auto const &node = c.bvh[size_t(index)];
+        if (BoxDistance2(p, node.lo, node.hi) > reach2) return false;
+        if (node.left >= 0) return self(self, node.left) || self(self, node.right);
+        for (uint32_t i = node.begin; i < node.end; ++i) {
+            auto const &t = c.triangles[c.order[i]];
+            UsdGenVec3d q;
+            double d2 = 0.0;
+            if (BoxDistance2(p, t.lo, t.hi) <= reach2 &&
+                ClosestOnTriangle(p, t.a, t.b, t.c, &q, &d2) && !(d2 > reach2))
+                return true;
+        }
+        return false;
+    };
+    return !c.bvh.empty() && visit(visit, 0);
+}
+
+// True when the proxy alone shows p outside the limit surface and more than
+// `offset` from it, so no patch has to be solved. The limit is within
+// proxyError of the proxy; past twice that, InsideLimit is ray parity too.
+bool ClearOfLimit(UsdGenCollideCollider const &c, UsdGenVec3d const &p, double offset)
+{
+    return !TriangleWithin(c, p, std::max(offset, 2.0 * c.proxyError) + 2.0 * c.proxyError) &&
+           !InsideProxy(c, p);
+}
+
 // Closest point over every captured collider: node order, ascending faces,
 // first win on ties. Reads capture-time groom-space points; never
-// allocates. A hit with non-finite distance is impossible after Capture
-// validated the meshes (the desc is immutable within a run); the guard
-// below keeps it from ever producing NaN output regardless.
+// allocates. A finite maxOffset is the largest gap the caller acts on: a
+// collider that neither contains p nor comes that close may go unreported.
 ClosestHit ClosestOnColliders(UsdGenGraphSpec const *desc,
                               UsdGenCollideCapture const &cap, UsdGenVec3d const &p,
                               double maxOffset = std::numeric_limits<double>::infinity())
@@ -923,8 +1304,9 @@ ClosestHit ClosestOnColliders(UsdGenGraphSpec const *desc,
             continue;
         if (collider.limit && !collider.bvh.empty() &&
             Finite(maxOffset) && maxOffset >= 0.0 &&
-            BoxDistance2(p,collider.controlLo,collider.controlHi) >
-                maxOffset*maxOffset)
+            (BoxDistance2(p,collider.controlLo,collider.controlHi) >
+                 maxOffset*maxOffset ||
+             ClearOfLimit(collider, p, maxOffset)))
             continue;
         ClosestHit local;
         local.collider = ci;
@@ -938,57 +1320,18 @@ ClosestHit ClosestOnColliders(UsdGenGraphSpec const *desc,
                 best = local;
             continue;
         }
-        double winding = 0.0;
-        UsdGenSurfaceInputView const &surf = UsdGenSurfaceAt(*desc, collider.geometry);
-        size_t const F = surf.faceVertexCounts.size();
-        if (collider.points.empty() || surf.faceVertexIndices.empty()) continue;
-        size_t fi = 0;  // merge cursor over the sorted restricted faces
-        size_t off = 0;
-        size_t const Nfvi = surf.faceVertexIndices.size();
-        for (size_t f = 0; f < F; ++f) {
-            int const corners = surf.faceVertexCounts[f];
-            if (corners < 0 || off + size_t(corners) > Nfvi) break;
-            bool const use = collider.faces.empty()
-                ? true
-                : (fi < collider.faces.size() && size_t(collider.faces[fi]) == f);
-            if (use) {
-                ++fi;
-                if (corners >= 3) {
-                    int const v0 = surf.faceVertexIndices[off];
-                    for (int k = 1; k + 1 < corners; ++k) {
-                        int const v1 = surf.faceVertexIndices[off + size_t(k)];
-                        int const v2 = surf.faceVertexIndices[off + size_t(k) + 1];
-                        if (v0 < 0 || v1 < 0 || v2 < 0 ||
-                            size_t(v0) >= collider.points.size() ||
-                            size_t(v1) >= collider.points.size() ||
-                            size_t(v2) >= collider.points.size())
-                            continue;
-                        UsdGenVec3d const &a = collider.points[size_t(v0)];
-                        UsdGenVec3d const &b = collider.points[size_t(v1)];
-                        UsdGenVec3d const &c = collider.points[size_t(v2)];
-                        UsdGenVec3d q;
-                        double d2 = 0.0;
-                        if (!ClosestOnTriangle(p, a, b, c, &q, &d2)) continue;
-                        if (!(d2 >= 0.0)) continue;
-                        if (collider.closed)
-                            winding += SolidAngle(p, a, b, c);
-                        if (!local.found || d2 < local.dist2) {
-                            local.found = true;
-                            local.q = q;
-                            local.a = a;
-                            local.b = b;
-                            local.c = c;
-                            local.dist2 = d2;
-                            local.normal = UnitNormal(a, b, c);
-                        }
-                    }
-                }
-            }
-            off += size_t(corners);
+        // Outside, a hit past maxOffset is no contact, so the search stops
+        // there. A closed collider containing p takes precedence over any
+        // nearer open skin or exterior surface: its own boundary must eject p,
+        // however far away it is.
+        local = ClosestOnPolygons(collider, p, maxOffset);
+        if (local.found) {
+            local.inside = InsidePolygons(collider, p, local.dist2);
+        } else if (InsidePolygons(collider, p, std::numeric_limits<double>::infinity())) {
+            local = ClosestOnPolygons(collider, p, std::numeric_limits<double>::infinity());
+            local.inside = true;
         }
-        // A closed collider containing p takes precedence over any nearer
-        // open skin or exterior surface: its own boundary must eject p.
-        local.inside = collider.closed && std::abs(winding) > 6.283185307179586;
+        local.collider = ci;
         if (local.found && (!best.found ||
             (local.inside && !best.inside) ||
             (local.inside == best.inside && local.dist2 < best.dist2)))
@@ -1021,42 +1364,10 @@ bool SignedDepthOnClosed(UsdGenGraphSpec const *desc,
         *boundary=local.q;
         return true;
     }
-    double winding = 0.0;
-    UsdGenSurfaceInputView const &surf = UsdGenSurfaceAt(*desc, collider.geometry);
-    size_t fi=0,off=0;
-    for (size_t f=0;f<surf.faceVertexCounts.size();++f) {
-        int const corners=surf.faceVertexCounts[f];
-        if (corners<0 || off+size_t(corners)>surf.faceVertexIndices.size()) break;
-        bool const use=collider.faces.empty() ||
-            (fi<collider.faces.size() && size_t(collider.faces[fi])==f);
-        if (use) {
-            ++fi;
-            if (corners>=3) {
-                int const v0=surf.faceVertexIndices[off];
-                for (int k=1;k+1<corners;++k) {
-                    int const v1=surf.faceVertexIndices[off+size_t(k)];
-                    int const v2=surf.faceVertexIndices[off+size_t(k)+1];
-                    if (v0<0 || v1<0 || v2<0 ||
-                        size_t(v0)>=collider.points.size() ||
-                        size_t(v1)>=collider.points.size() ||
-                        size_t(v2)>=collider.points.size()) continue;
-                    UsdGenVec3d const &a=collider.points[size_t(v0)];
-                    UsdGenVec3d const &b=collider.points[size_t(v1)];
-                    UsdGenVec3d const &c=collider.points[size_t(v2)];
-                    UsdGenVec3d q; double d2=0.0;
-                    if (!ClosestOnTriangle(p,a,b,c,&q,&d2)) continue;
-                    winding += SolidAngle(p,a,b,c);
-                    if (!local.found || d2<local.dist2) {
-                        local.found=true; local.dist2=d2; local.q=q;
-                    }
-                }
-            }
-        }
-        off+=size_t(corners);
-    }
+    local = ClosestOnPolygons(collider, p, std::numeric_limits<double>::infinity());
     if (!local.found) return false;
     double const distance=std::sqrt(std::max(0.0,local.dist2));
-    *depth = std::abs(winding)>6.283185307179586 ? distance : -distance;
+    *depth = InsidePolygons(collider, p, local.dist2) ? distance : -distance;
     *boundary=local.q;
     return true;
 }
@@ -1215,7 +1526,12 @@ ClosestHit FirstClosedSegmentHit(UsdGenGraphSpec const *desc,
             collider.geometry >= UsdGenSurfaceInputs(*desc).size())
             continue;
         if (collider.limit) {
-            for (auto const &face : collider.faceCandidates) {
+            std::vector<uint32_t> faces;
+            GatherFaces(collider, [&](UsdGenVec3d const &lo, UsdGenVec3d const &hi) {
+                return RayBox(start, end - start, lo, hi, first, 0.0);
+            }, &faces);
+            for (uint32_t const faceIndex : faces) {
+                auto const &face = collider.faceCandidates[faceIndex];
                 if (!RayBox(start,end-start,face.lo,face.hi,first,0.0))
                     continue;
                 UsdGenVec3d const ray = end-start;
@@ -1345,50 +1661,53 @@ ClosestHit FirstClosedSegmentHit(UsdGenGraphSpec const *desc,
             }
             continue;
         }
-        UsdGenSurfaceInputView const &surf = UsdGenSurfaceAt(*desc, collider.geometry);
-        size_t fi = 0, off = 0;
-        for (size_t f = 0; f < surf.faceVertexCounts.size(); ++f) {
-            int const n = surf.faceVertexCounts[f];
-            bool const use = collider.faces.empty() ||
-                (fi < collider.faces.size() && size_t(collider.faces[fi]) == f);
-            if (use) {
-                ++fi;
-                if (n >= 3) {
-                    UsdGenVec3d const &a = collider.points[size_t(surf.faceVertexIndices[off])];
-                    for (int k = 1; k + 1 < n; ++k) {
-                        UsdGenVec3d const &b = collider.points[size_t(
-                            surf.faceVertexIndices[off + size_t(k)])];
-                        UsdGenVec3d const &c = collider.points[size_t(
-                            surf.faceVertexIndices[off + size_t(k) + 1])];
-                        double t = 0.0;
-                        if (!SegmentTriangleHit(start, end, a, b, c, &t) ||
-                            t >= first)
-                            continue;
-                        UsdGenVec3d const geometricNormal =
-                            UnitNormal(a,b,c) * collider.outwardSign;
-                        if (completePolygonHit) {
-                            if (!(UsdGenDot(geometricNormal,end-start) < 0.0))
-                                continue;
-                        } else if (t == 0.0) {
-                            ClosestHit const probe = ClosestOnColliders(
-                                desc, cap, start + (end - start) * 1e-6);
-                            if (!probe.inside || probe.collider != ci)
-                                continue;
-                        }
-                        first = t;
-                        best.found = true;
-                        best.collider = ci;
-                        best.a = a; best.b = b; best.c = c;
-                        if (completePolygonHit) {
-                            best.face = int(f);
-                            best.q = start + (end - start) * t;
-                            best.dist2 = 0.0;
-                            best.normal = geometricNormal;
-                        }
-                    }
-                }
+        if (collider.bvh.empty()) continue;
+        // The padding covers SegmentTriangleHit's own tolerances. Candidates run
+        // in face order, so equal fractions keep the first face.
+        UsdGenVec3d const ray = end - start;
+        double const padding = collider.proxyError + ray.GetLength() * 1e-7 +
+                               collider.contactTolerance;
+        std::vector<uint32_t> candidates;
+        auto gather = [&](auto &&self, int index) -> void {
+            auto const &node = collider.bvh[size_t(index)];
+            if (!RayBox(start, ray, node.lo, node.hi, 1.0, padding)) return;
+            if (node.left >= 0) {
+                self(self, node.left); self(self, node.right);
+                return;
             }
-            off += size_t(n);
+            for (uint32_t i = node.begin; i < node.end; ++i) {
+                auto const &t = collider.triangles[collider.order[i]];
+                if (RayBox(start, ray, t.lo, t.hi, 1.0, padding))
+                    candidates.push_back(collider.order[i]);
+            }
+        };
+        gather(gather, 0);
+        std::sort(candidates.begin(), candidates.end());
+        for (uint32_t const id : candidates) {
+            auto const &triangle = collider.triangles[id];
+            double t = 0.0;
+            if (!SegmentTriangleHit(start, end, triangle.a, triangle.b, triangle.c, &t) ||
+                t >= first)
+                continue;
+            UsdGenVec3d const geometricNormal =
+                UnitNormal(triangle.a, triangle.b, triangle.c) * collider.outwardSign;
+            if (completePolygonHit) {
+                if (!(UsdGenDot(geometricNormal, ray) < 0.0)) continue;
+            } else if (t == 0.0) {
+                ClosestHit const probe =
+                    ClosestOnColliders(desc, cap, start + ray * 1e-6);
+                if (!probe.inside || probe.collider != ci) continue;
+            }
+            first = t;
+            best.found = true;
+            best.collider = ci;
+            best.a = triangle.a; best.b = triangle.b; best.c = triangle.c;
+            if (completePolygonHit) {
+                best.face = triangle.face;
+                best.q = start + ray * t;
+                best.dist2 = 0.0;
+                best.normal = geometricNormal;
+            }
         }
     }
     return best;
@@ -1490,12 +1809,13 @@ bool ValidateColliderMesh(std::string const &label, UsdGenSurfaceInputView const
         *closed = false;
         return true;
     }
+    std::vector<size_t> faceStart(geometry.faceVertexCounts.size() + 1, 0);
+    for (size_t f = 0; f < geometry.faceVertexCounts.size(); ++f)
+        faceStart[f + 1] = faceStart[f] + size_t(geometry.faceVertexCounts[f]);
     // At least one non-degenerate triangle must exist; count the skipped.
     size_t valid = 0, skipped = 0;
     auto scanFace = [&](size_t f) {
-        size_t off = 0;
-        for (size_t k = 0; k < f; ++k)
-            off += size_t(geometry.faceVertexCounts[k]);
+        size_t const off = faceStart[f];
         int const n = geometry.faceVertexCounts[f];
         if (n < 3) return;
         for (int k = 1; k + 1 < n; ++k) {
@@ -1528,9 +1848,7 @@ bool ValidateColliderMesh(std::string const &label, UsdGenSurfaceInputView const
     *closed = skipped == 0;
     std::map<std::pair<int, int>, std::pair<int, int>> edges;
     auto scanEdges = [&](size_t f) {
-        size_t off = 0;
-        for (size_t k = 0; k < f; ++k)
-            off += size_t(geometry.faceVertexCounts[k]);
+        size_t const off = faceStart[f];
         int const n = geometry.faceVertexCounts[f];
         if (n < 3) { *closed = false; return; }
         for (int k = 0; k < n; ++k) {
@@ -1906,6 +2224,7 @@ bool UsdGenCollideOp::Capture(
     }
     auto &cap = *static_cast<UsdGenCollideCapture *>(out);
     cap.colliders.clear();
+    cap.relax = ResolveType(*p) == p->op->Token(kTokRelax);
     cap.upstreamCurves = upstream.totalCurves;
     cap.upstreamCvs = upstream.totalCvs;
     // USD/Hydra builders sample worldMatrix at desc.time. The groom buffer
@@ -2063,6 +2382,8 @@ bool UsdGenCollideOp::Capture(
                 scheme.GetString() + ": unsupported subdivision scheme; "
                 "using polygon collision");
         }
+        if (!collider.limit && collider.hasFaces && !cap.relax)
+            BuildPolygonBvh(&collider, mesh);
         if (collider.hasFaces && collider.closed) {
             UsdGenVec3d lo(0.0), hi(0.0);
             bool seeded = false;
@@ -2095,7 +2416,6 @@ bool UsdGenCollideOp::Capture(
         }
         cap.colliders.push_back(std::move(collider));
     }
-    cap.relax = ResolveType(*p) == p->op->Token(kTokRelax);
     cap.relaxBvhs.clear();
     if (cap.relax) {
         cap.relaxBvhs.resize(cap.colliders.size());
