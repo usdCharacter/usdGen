@@ -78,7 +78,7 @@ class UsdGenDescription "UsdGenDescription" (
         customData = { dictionary usdGen = { string evaluation = "groom" } }
     )
     uniform token usdGen:curve:basis = "bspline" (
-        doc = """Basis token copied onto every published BasisCurves prim: "bspline" or "catmullRom". Publication only; no kernel evaluates the basis. Expression evaluation: groom (once per operator)."""
+        doc = """Basis token copied onto every published BasisCurves prim: "bspline", "catmullRom" or "linear". Publication only; no kernel evaluates the basis. Expression evaluation: groom (once per operator)."""
         allowedTokens = ["bspline", "catmullRom", "linear"]
     )
     float usdGen:width:default = 0.01 (
@@ -665,7 +665,7 @@ class UsdGenLength "UsdGenLength" (
 )
 {
     uniform token usdGen:length:mode = "scale" (
-        doc = """How usdGen:length:value is interpreted: "set" is an absolute target length, "scale" a multiplier, "cull" removes strands below the threshold. Expression evaluation: groom (once per operator)."""
+        doc = """How usdGen:length:value is interpreted: "set" is an absolute target length, "scale" a multiplier, "cull" removes strands below the threshold, "randomRange" scales each strand by a draw between usdGen:length:min and usdGen:length:max. Expression evaluation: groom (once per operator)."""
         allowedTokens = ["set", "scale", "cull", "randomRange"]
     )
     float usdGen:length:value = 1.0 (
@@ -837,7 +837,7 @@ class UsdGenSmooth "UsdGenSmooth" (
         customData = { dictionary usdGen = { string evaluation = "groom" } }
     )
     uniform token usdGen:mode = "alongCurve" (
-        doc = """"alongCurve" smooths each strand internally; "neighbours" blends same-index CVs of nearby strands. Expression evaluation: groom (once per operator)."""
+        doc = """"alongCurve" smooths each strand internally; "neighbours" blends same-index CVs of nearby strands; "box" averages usdGen:window CVs to each side along the strand and keeps both ends. Expression evaluation: groom (once per operator)."""
         allowedTokens = ["alongCurve", "neighbours", "box"]
     )
     bool usdGen:lockRoot = true (
@@ -1130,7 +1130,7 @@ class UsdGenSculptLayer "UsdGenSculptLayer" (
         customData = { dictionary usdGen = { string evaluation = "groom" } }
     )
     uniform token usdGen:sculpt:space = "rootFrame" (
-        doc = """Interpret deltas in the root tangent/binormal/normal frame or directly in object space. Expression evaluation: groom (once per operator)."""
+        doc = """"rootFrame" reads the deltas in the strand's root tangent, binormal and normal; "object" directly in object space. Expression evaluation: groom (once per operator)."""
         allowedTokens = ["rootFrame", "object"]
     )
     uint64[] usdGen:sculpt:curveIds = [] (
@@ -1223,7 +1223,7 @@ class UsdGenCollide "UsdGenCollide" (
         customData = { dictionary usdGen = { string evaluation = "groom" } }
     )
     uniform token usdGen:resolveType = "flexible" (
-        doc = """How the push-out moves the strand: "flexible" corrects each CV independently, "stiff" hinges the strand about the last clean CV. Expression evaluation: groom (once per operator)."""
+        doc = """How the push-out moves the strand: "flexible" corrects each CV independently, "stiff" hinges the strand about the last clean CV, "relax" pushes the whole strand out to a clearance over usdGen:relax:iterations sweeps. Expression evaluation: groom (once per operator)."""
         allowedTokens = ["flexible", "stiff", "relax"]
     )
     float usdGen:clearance:root = 0.0 (

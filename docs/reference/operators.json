@@ -1237,10 +1237,11 @@
           "name": "usdGen:mode",
           "type": "uniform token",
           "default": "\"alongCurve\"",
-          "description": "alongCurve smooths each strand internally; neighbours blends same-index CVs of nearby strands.",
+          "description": "alongCurve smooths each strand internally; neighbours blends same-index CVs of nearby strands; box averages window CVs to each side along the strand and keeps both ends.",
           "allowed": [
             "alongCurve",
-            "neighbours"
+            "neighbours",
+            "box"
           ]
         },
         {
