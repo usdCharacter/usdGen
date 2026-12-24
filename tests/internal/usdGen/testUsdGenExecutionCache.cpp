@@ -15,8 +15,10 @@
 #include <cstdio>
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <functional>
 #include <memory>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -941,6 +943,117 @@ int main()
         Check(bigFourth && bigCooker.TakeCacheCandidate() &&
                   bigCooker.Stats().executionCacheHits == 1,
               "single-index flip misses big-key identity (no stale groom)");
+    }
+
+    // A deforming skin bakes a new scalp-shadow cap every frame, and each
+    // cached generation keeps its own. Under a short coat the cap outweighs
+    // the tiles many times over, so a charge that misses it lets the cache
+    // hold far more than its budget. What it holds is counted here from the
+    // arrays themselves, not from the publisher's charge.
+    {
+        UsdGenGraphDesc coat;
+        coat.description = SdfPath("/cache/coat");
+        coat.terminal = SdfPath("/cache/coat/grow");
+        UsdGenSurfaceDesc skin;
+        skin.path = SdfPath("/cache/coat/skin");
+        int const quads = 8;
+        for (int j = 0; j <= quads; ++j)
+            for (int i = 0; i <= quads; ++i)
+                skin.restPoints.push_back(
+                    usdGen::UsdGenVec3f(float(i), 0.0f, float(j)));
+        for (int j = 0; j < quads; ++j)
+            for (int i = 0; i < quads; ++i) {
+                int const a = j * (quads + 1) + i;
+                skin.faceVertexCounts.push_back(4);
+                for (int v : {a, a + quads + 1, a + quads + 2, a + 1})
+                    skin.faceVertexIndices.push_back(v);
+            }
+        coat.surfaces.push_back(skin);
+        UsdGenNodeDesc scatter;
+        scatter.path = SdfPath("/cache/coat/scatter");
+        scatter.type = TfToken("UsdGenScatter");
+        scatter.seed = 7;
+        scatter.surfaces = {skin.path};
+        scatter.params = {{TfToken("density"), VtValue(8.0f), false}};
+        UsdGenNodeDesc grow;
+        grow.path = coat.terminal;
+        grow.type = TfToken("UsdGenGrow");
+        grow.seed = 8;
+        grow.inputs = {scatter.path};
+        grow.params = {{TfToken("segments"), VtValue(4), false},
+                       {TfToken("length"), VtValue(1.0f), false}};
+        coat.nodes = {scatter, grow};
+
+        int const frames = 12;
+        auto poseAt = [&coat](int f) {
+            UsdGenGraphDesc pose = coat;
+            UsdGenSurfaceDesc &surface = pose.surfaces.front();
+            surface.points = surface.restPoints;
+            for (usdGen::UsdGenVec3f &p : surface.points)
+                p[1] = 0.2f * std::sin(p[0] + 0.5f * float(f));
+            surface.surfaceGeneration = uint64_t(f) + 1;
+            return pose;
+        };
+
+        size_t const budget = 4u * 1024u * 1024u;
+        UsdGenSessionCooker coatCooker(0, budget);
+        std::vector<std::weak_ptr<const UsdGenGeneration>> cooked;
+        UsdGenGenerationConstPtr previous;
+        for (int f = 0; f < frames; ++f) {
+            previous = coatCooker.Cook(
+                usdGenUsd::LowerShared(poseAt(f)), UsdGenContext::Interactive, false, {},
+                double(f), UsdGenCommitReason::NoticeBatchEnd, previous,
+                coatCooker.Stats(), false, uint64_t(f), uint64_t(f) + 1, -1);
+            auto candidate = coatCooker.TakeCacheCandidate();
+            if (candidate) coatCooker.CommitCacheCandidate(*candidate);
+            Check(previous && candidate &&
+                      !UsdGenCurvePublicationOf(*previous).scalpShadow.IsEmpty(),
+                  "each pose of the coat cooks a cap of its own");
+            cooked.push_back(previous);
+        }
+        previous.reset();
+
+        size_t resident = 0, capBytes = 0, tileBytes = 0;
+        std::set<void const *> seen;  // copy-on-write buffers count once
+        auto count = [&seen](auto const &array, size_t *bytes) {
+            if (!array.empty() && seen.insert(array.cdata()).second)
+                *bytes += array.size() * sizeof(*array.cdata());
+        };
+        for (auto const &weak : cooked) {
+            UsdGenGenerationConstPtr const generation = weak.lock();
+            if (!generation) continue;
+            ++resident;
+            UsdGenCurvePublication const &p = UsdGenCurvePublicationOf(*generation);
+            UsdGenScalpShadowPublication const &cap = p.scalpShadow;
+            count(cap.points, &capBytes);
+            count(cap.normals, &capBytes);
+            count(cap.faceVertexCounts, &capBytes);
+            count(cap.faceVertexIndices, &capBytes);
+            count(cap.latticeIds, &capBytes);
+            for (UsdGenPlane const &plane : cap.extraUniform)
+                count(plane.f, &capBytes);
+            for (UsdGenTilePublication const &tile : p.tiles) {
+                count(tile.curveVertexCounts, &tileBytes);
+                count(tile.points, &tileBytes);
+                count(tile.widths, &tileBytes);
+                count(tile.hairT, &tileBytes);
+                count(tile.hairId, &tileBytes);
+                count(tile.displayColor, &tileBytes);
+                for (UsdGenPlane const &plane : tile.extraUniform)
+                    count(plane.f, &tileBytes);
+            }
+        }
+        Check(resident > 0 && capBytes > tileBytes,
+              "the cached poses are mostly cap (the case this guards)");
+        Check(capBytes + tileBytes <= budget,
+              "cached generations and their caps stay inside the byte budget");
+        Check(coatCooker.ExecutionCacheBytes() >= capBytes + tileBytes,
+              "the cache is charged for every array it keeps alive");
+        std::printf("coat: %zu of %d poses cached, caps %.2f MB, tiles %.2f MB, "
+                    "charged %.2f of %.2f MB\n", resident, frames,
+                    double(capBytes) / 1048576.0, double(tileBytes) / 1048576.0,
+                    double(coatCooker.ExecutionCacheBytes()) / 1048576.0,
+                    double(budget) / 1048576.0);
     }
 
     if (failures) return 1;
