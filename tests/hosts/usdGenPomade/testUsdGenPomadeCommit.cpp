@@ -2108,8 +2108,9 @@ main()
 
         // A shelf layer built but never swapped counts as dropped at Detach.
         PomadeCommitter dcommitter(&rmodel, paths);
-        dcommitter.Enqueue(stageNew);
+        // Read before the enqueue: the worker may finish the build first.
         size_t const b0 = dcommitter.BuildCount();
+        dcommitter.Enqueue(stageNew);
         auto dl = std::chrono::steady_clock::now() +
             std::chrono::milliseconds(5000);
         while (dcommitter.BuildCount() == b0 &&
