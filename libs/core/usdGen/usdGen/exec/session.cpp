@@ -6,6 +6,7 @@
 
 #include <limits>
 #include <algorithm>
+#include <cstdlib>
 #include <stdexcept>
 #include <utility>
 
@@ -26,6 +27,16 @@ UsdGenExecutionRuntime& DefaultRuntime() {
                                                 std::memory_order_acquire))
         return *candidate.release();
     return *runtime;
+}
+
+// A session's execution cache budget in bytes. USDGEN_EXECUTION_CACHE_MB
+// overrides the default; zero, or text that is no number, keeps it. Read once
+// per session.
+size_t ExecutionCacheBudget() {
+    char const* const env = std::getenv("USDGEN_EXECUTION_CACHE_MB");
+    int const megabytes = env ? std::atoi(env) : 0;
+    return megabytes > 0 ? size_t(megabytes) * 1024u * 1024u
+                         : UsdGenSessionCooker::kDefaultExecutionCacheBytes;
 }
 
 void Merge(UsdGenPendingDirty& into, UsdGenPendingDirty const& pending) {
@@ -188,7 +199,7 @@ struct UsdGenSession::State {
                    UsdGenSessionDeviceObservers const& observers)
         : executor(CreateUsdGenSessionBackendExecutor(
               limit,
-              UsdGenSessionCooker::kDefaultExecutionCacheBytes,
+              ExecutionCacheBudget(),
               std::move(executionCacheDomain), std::move(deviceProvider))),
           privateRuntime(limit > 0 ? new UsdGenExecutionRuntime(limit) : nullptr),
           deviceObservers(observers),

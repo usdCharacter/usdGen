@@ -30,6 +30,12 @@ to authoring edits; progressive publication is used for initial population.
 Unchanged operators retain their cached results; animated inputs and clock
 consumers reevaluate their affected downstream operators.
 
+Each description also keeps the frames it has cooked, so a loop or a scrub back
+replays them instead of cooking again. The budget is 64 MB per description,
+strands and scalp-shadow cap together. On a deforming surface the cap is often
+most of a frame (about 8 MB at 184,000 triangles), so a dense groom may keep
+only a few. `USDGEN_EXECUTION_CACHE_MB` sets a larger budget for longer loops.
+
 Tile preparation and generation run on workers. Hydra input capture, source
 notices, and `asyncPoll` remain serialized on the frontend thread, which is
 the safe boundary for the stage scene index. A host other than usdview must set

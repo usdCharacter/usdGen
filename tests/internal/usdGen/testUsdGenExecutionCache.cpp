@@ -9,7 +9,9 @@
 #include "usdGen/api/ext/op.h"
 #include "usdGen/api/ext/opRegistry.h"
 #include "usdGen/exec/sessionCooker.h"
+#include "usdGen/api/session.h"
 
+#include "pxr/base/arch/env.h"
 #include "pxr/base/gf/vec3f.h"
 
 #include <cstdio>
@@ -1054,6 +1056,28 @@ int main()
                     double(capBytes) / 1048576.0, double(tileBytes) / 1048576.0,
                     double(coatCooker.ExecutionCacheBytes()) / 1048576.0,
                     double(budget) / 1048576.0);
+
+        // USDGEN_EXECUTION_CACHE_MB sizes a session's budget: a second pass
+        // over the poses replays them all by default, and none under a
+        // budget smaller than one pose.
+        auto replayed = [&](char const *megabytes) {
+            ArchRemoveEnv("USDGEN_EXECUTION_CACHE_MB");
+            if (megabytes) ArchSetEnv("USDGEN_EXECUTION_CACHE_MB", megabytes, true);
+            UsdGenSession session(2);
+            ArchRemoveEnv("USDGEN_EXECUTION_CACHE_MB");
+            for (int pass = 0; pass < 2; ++pass)
+                for (int f = 0; f < frames; ++f) {
+                    usdGenUsd::SetGraphDesc(session, poseAt(f));
+                    session.CommitSnapshot(double(f), UsdGenCommitReason::SetTime);
+                }
+            session.Drain();
+            return session.Stats().executionCacheHits;
+        };
+        uint64_t const all = uint64_t(frames);
+        Check(replayed(nullptr) == all, "the default budget replays every pose");
+        Check(replayed("0") == all && replayed("many") == all,
+              "a budget that is not a positive number keeps the default");
+        Check(replayed("1") == 0, "a budget smaller than one pose replays none");
     }
 
     if (failures) return 1;
