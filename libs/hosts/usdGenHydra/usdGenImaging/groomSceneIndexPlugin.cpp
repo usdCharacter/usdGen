@@ -883,7 +883,6 @@ struct UsdGenGroomSceneIndex::_State : std::enable_shared_from_this<_State> {
         std::shared_ptr<const SdfPathVector> dependencies;
         std::shared_ptr<const CaptureCache> cache;
         double frame = 0;
-        std::optional<double> stageFrame;
         // The description's expressions read $frame or $time, so a change of
         // the scene globals' current frame alone changes its result.
         bool readsTime = true;
@@ -1135,7 +1134,7 @@ struct UsdGenGroomSceneIndex::_State : std::enable_shared_from_this<_State> {
             auto const& g = *item.second;
             next->members.push_back({g.id, g.root, g.description, g.tiles, g.generation,
                                      g.publishedFrame,
-                                     g.dependencies, g.cache, g.frame, g.stageFrame,
+                                     g.dependencies, g.cache, g.frame,
                                      !g.desc || DescReadsTime(*g.desc),
                                      g.desc ? g.desc->look : usdGen::UsdGenLookDesc(),
                                      g.scalpShadow, g.dormant, g.hidden, g.scalpDigest,
@@ -2682,6 +2681,17 @@ void UsdGenGroomSceneIndex::Synchronize() {
 }
 void UsdGenGroomSceneIndex::DrainRetired() { SceneService().DrainRetired(); }
 
+double UsdGenGroomSceneIndex::_FrameClock::Sample(
+    std::optional<double> const& stageNow, std::optional<double> const& globalsNow) {
+    // The scene globals are sampled at their own notice, so a move of theirs
+    // found here is the later one.
+    if (globalsNow && (globalsNow != globals || !stageNow)) frame = globalsNow;
+    else if (stageNow && stageNow != stage) frame = stageNow;
+    stage = stageNow;
+    if (globalsNow) globals = globalsNow;
+    return frame.value_or(0.0);
+}
+
 void UsdGenGroomSceneIndex::_CaptureAndSubmit(_Ingress packet) {
     TRACE_FUNCTION();
     // A synchronous default-mode drain below can re-enter arbitrary client
@@ -2827,27 +2837,20 @@ void UsdGenGroomSceneIndex::_CaptureAndSubmit(_Ingress packet) {
                     OnlySceneGlobals(dirty.dirtyLocators);
             });
         bool const sampleRootFrame = !stack.empty() || sceneGlobalsNotice;
+        std::optional<double> globalsFrame;
         if (input && sampleRootFrame) {
             auto frame = HdSceneGlobalsSchema::GetFromParent(
                 input->GetPrim(SdfPath::AbsoluteRootPath()).dataSource).GetCurrentFrame();
             if (frame) {
                 double value = frame->GetTypedValue(0);
                 if (std::isfinite(value)) {
-                    packet.frame = value;
+                    globalsFrame = value;
                     packet.frameObserved = true;
                 }
             }
         }
-        // UsdImaging emits animated-prim dirties from SetTime before
-        // HdsiSceneGlobals advances currentFrame. Pair the captured
-        // geometry and native time consumers to the same stage sample;
-        // a later scene-global-only edit can still drive Wind alone.
-        if (packet.stageFrame && std::any_of(catalog->members.begin(),
-                catalog->members.end(), [&](auto const& member) {
-                    return member.stageFrame &&
-                        *member.stageFrame != *packet.stageFrame;
-                }))
-            packet.frame = *packet.stageFrame;
+        // Pairs the captured geometry and native time consumers to one frame.
+        packet.frame = _clock.Sample(packet.stageFrame, globalsFrame);
         if (input && !stack.empty()) {
             while (!stack.empty()) {
                 const auto path = stack.back(); stack.pop_back();
