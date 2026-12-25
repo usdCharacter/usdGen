@@ -40,6 +40,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -184,6 +185,18 @@ private:
     bool _deferredPublicationFlush = false;
     // Frontend-only live namespace: AOV allocation cannot wait for asyncPoll.
     std::map<SdfPath, TfToken> _renderBuffers;
+    // Frontend-only. One stage time change arrives as several notices:
+    // UsdImaging dirties the animated prims, a rig scene index answers with
+    // its own, and only then does HdsiSceneGlobals advance currentFrame. The
+    // clock that moved last gives the frame, so all of them are captured at
+    // the stage's new time, while a scene-globals edit on its own can still
+    // drive Wind.
+    struct _FrameClock {
+        double Sample(std::optional<double> const& stageNow,
+                      std::optional<double> const& globalsNow);
+        std::optional<double> stage, globals, frame;
+    };
+    _FrameClock _clock;
 
 };
 
