@@ -6,12 +6,14 @@
 // be cooked once, at the stage's frame.
 #include "utils/pxrInterop.h"
 #include "usdGenImaging/groomSceneIndexPlugin.h"
+#include "usdGenImaging/testHook.h"
 #include "usdGen/api/trace.h"
 
 #include "pxr/base/gf/vec3f.h"
 #include "pxr/base/vt/array.h"
 #include "pxr/imaging/hd/filteringSceneIndex.h"
 #include "pxr/imaging/hd/primvarsSchema.h"
+#include "pxr/imaging/hd/systemMessages.h"
 #include "pxr/imaging/hdsi/sceneGlobalsSceneIndex.h"
 #include "pxr/usd/sdf/layer.h"
 #include "pxr/usd/usd/attribute.h"
@@ -22,11 +24,13 @@
 #include "pxr/usdImaging/usdImaging/stageSceneIndex.h"
 
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <thread>
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -39,8 +43,9 @@ void Check(bool value, char const *message)
     std::printf("%s %s\n", value ? "ok:  " : "FAIL:", message);
 }
 
-// Every graph evaluation the engine starts (UsdGenScheduler::_Run). A request
-// the execution cache answers evaluates nothing.
+// Every graph evaluation the engine starts (UsdGenScheduler::_Run), also one a
+// later request throws away: a session's stats keep only published cooks. A
+// request the execution cache answers evaluates nothing.
 std::atomic<uint64_t> evaluations{0};
 void TraceBegin(void *, char const *name) noexcept
 {
@@ -164,8 +169,11 @@ struct Scene {
             .Set(std::string(source));
     }
     void SetStageTime(double frame) { indicesOf.stageSceneIndex->SetTime(UsdTimeCode(frame)); }
-    void Play(double frame) {
+    // `rigDelay` lets the cook of the stage's own notice start before the rig
+    // answers, as evaluating a real rig does.
+    void Play(double frame, std::chrono::milliseconds rigDelay = {}) {
         SetStageTime(frame);
+        std::this_thread::sleep_for(rigDelay);
         rig->Answer();
         globals->SetCurrentFrame(frame);
         owner->Synchronize();
@@ -235,20 +243,45 @@ void CheckFrame()
     Check(untimed.PointsHash() == three, "a stage that had no time cooks at its first frame");
 }
 
-void CheckOneCookPerFrame(int renderInstance)
+void CheckOneCookPerFrame(int renderInstance, bool async)
 {
     Scene scene(renderInstance);
+    if (async) scene.groom->SystemMessage(HdSystemMessageTokens->asyncAllow, nullptr);
     scene.Play(0.0);
     uint64_t const before = evaluations;
     int const frames = 6;
     for (int frame = 1; frame <= frames; ++frame)
-        scene.Play(frame);
+        scene.Play(frame, std::chrono::milliseconds(async ? 10 : 0));
     uint64_t const cooks = evaluations - before;
-    std::printf("%llu cooks for %d frames\n", static_cast<unsigned long long>(cooks), frames);
-    Check(before > 0 && cooks == uint64_t(frames), "a rig frame cooks once");
+    std::printf("%s: %llu cooks for %d frames\n", async ? "async" : "sync",
+                static_cast<unsigned long long>(cooks), frames);
+    Check(before > 0 && cooks == uint64_t(frames),
+          async ? "a rig frame cooks once in an asynchronous viewer"
+                : "a rig frame cooks once in a synchronous viewer");
     uint64_t const last = scene.PointsHash();
     Check(last && last == FreshHash(renderInstance + 1, frames),
           "the last played frame matches a fresh cook of it");
+}
+
+// Sharing the running cook is for poses. An edit still replaces it at once.
+void CheckExpressionEdit()
+{
+    Scene scene(7431);
+    scene.groom->SystemMessage(HdSystemMessageTokens->asyncAllow, nullptr);
+    scene.Play(0.0);
+    uint64_t const before = UsdGenImagingTestHook::groomCookCount(*scene.groom);
+    scene.SetStageTime(5.0);
+    char const *const edited = "norm([0.0, 1.0, 0.05 * $frame])";
+    scene.SetLean(edited);
+    scene.indicesOf.stageSceneIndex->ApplyPendingUpdates();
+    UsdGenImagingTestHook::groomOwnerCommandBarrier(*scene.groom);
+    Check(UsdGenImagingTestHook::groomCookCount(*scene.groom) == before + 2,
+          "an expression edit does not wait for the running pose");
+    scene.globals->SetCurrentFrame(5.0);
+    scene.owner->Synchronize();
+    uint64_t const shown = scene.PointsHash();
+    Check(shown && shown == FreshHash(7432, 5.0, edited),
+          "the edited expression is what ends up on screen");
 }
 } // namespace
 
@@ -256,7 +289,9 @@ int main()
 {
     usdGen::UsdGenSetTraceSink(&kTrace);
     CheckFrame();
-    CheckOneCookPerFrame(7411);
+    CheckOneCookPerFrame(7411, false);
+    CheckOneCookPerFrame(7421, true);
+    CheckExpressionEdit();
     usdGen::UsdGenSetTraceSink(nullptr);
     std::printf("testUsdGenRigPlayback: %s\n", failures ? "FAILED" : "PASS");
     return failures ? 1 : 0;

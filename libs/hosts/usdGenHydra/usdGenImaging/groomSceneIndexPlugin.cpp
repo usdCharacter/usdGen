@@ -459,9 +459,19 @@ bool PlaybackCompatible(Desc const& a, Desc const& b) {
         !a.validationErrors.empty() || !b.validationErrors.empty()) return false;
     // Unchanged density/length maps do not make a surface pose structural.
     // Compare their complete captured identity, including paint and reloads.
-    // Expressions still require immediate commits until their sampled inputs
-    // can be compared independently of authored controls.
-    if (!a.expressions.empty() || !a.geometries.empty()) return false;
+    // A gprim an expression samples still requires immediate commits until its
+    // pose can be told from an edit.
+    if (!a.geometries.empty()) return false;
+    for (size_t i = 0; i != a.expressions.size(); ++i) {
+        auto const& x = a.expressions[i]; auto const& y = b.expressions[i];
+        if (x.path != y.path || x.source != y.source || x.outputs != y.outputs ||
+            x.inputs.size() != y.inputs.size()) return false;
+        for (size_t j = 0; j != x.inputs.size(); ++j)
+            if (x.inputs[j].name != y.inputs[j].name ||
+                x.inputs[j].targets != y.inputs[j].targets ||
+                x.inputs[j].geometries != y.inputs[j].geometries ||
+                x.inputs[j].maps != y.inputs[j].maps) return false;
+    }
     for (size_t i = 0; i != a.maps.size(); ++i) {
         auto const& x = a.maps[i]; auto const& y = b.maps[i];
         if (x.path != y.path || x.type != y.type ||
@@ -486,7 +496,13 @@ bool PlaybackCompatible(Desc const& a, Desc const& b) {
             x.mapBindings.size() != y.mapBindings.size() ||
             x.expressionBindings.size() != y.expressionBindings.size() ||
             x.params.size() != y.params.size() || x.ramps.size() != y.ramps.size()) return false;
-        if (!x.expressionBindings.empty()) return false;
+        for (size_t j = 0; j != x.expressionBindings.size(); ++j) {
+            // destinationShape follows from the native type and the literal.
+            auto const& p = x.expressionBindings[j]; auto const& q = y.expressionBindings[j];
+            if (p.expression != q.expression || p.output != q.output ||
+                p.nativeType != q.nativeType || p.destination != q.destination ||
+                p.domain != q.domain || p.literal != q.literal) return false;
+        }
         for (size_t j = 0; j != x.params.size(); ++j) {
             auto const& p = x.params[j]; auto const& q = y.params[j];
             if (p.name != q.name || p.animated != q.animated ||
@@ -2018,16 +2034,31 @@ struct UsdGenGroomSceneIndex::_State : std::enable_shared_from_this<_State> {
                     bool const duplicateGlobals = !movedTime && rootGlobalsOnly &&
                         packet.added.empty() && packet.removed.empty() &&
                         !packet.forceFullDiscovery && compatible;
+                    // A prim that comes or goes elsewhere is no edit of this
+                    // groom: a rig's joint guides do so as the pose changes.
+                    // One that adds to an input it lies under, such as a
+                    // sampled scope, makes the captures incompatible.
+                    auto const concerns = [&](auto const& entry) {
+                        SdfPath const& path = entry.primPath;
+                        return path.HasPrefix(groom->root) || groom->root.HasPrefix(path) ||
+                            !input.dependencies || std::any_of(
+                                input.dependencies->begin(), input.dependencies->end(),
+                                [&](SdfPath const& dependency) { return dependency.HasPrefix(path); });
+                    };
                     // Rig previews change surface points without advancing
                     // time. Let an admitted pose finish and retain only the
                     // newest pending pose, just as during playback; cancelling
                     // on every mouse sample can starve publication indefinitely.
                     bool const temporal = asyncAllowed.load(std::memory_order_acquire) &&
-                        packet.added.empty() && packet.removed.empty() &&
                         !packet.forceFullDiscovery && !packet.recoverSourceNamespace &&
-                        !dirtiedGroom && compatible;
+                        !dirtiedGroom && compatible &&
+                        std::none_of(packet.added.begin(), packet.added.end(), concerns) &&
+                        std::none_of(packet.removed.begin(), packet.removed.end(), concerns);
+                    // An expression may read the posed surface, which only a
+                    // cook evaluates.
                     bool gpuPose = false;
                     if (!duplicateGlobals && !movedTime && temporal && groom->animation &&
+                        groom->desc->expressions.empty() &&
                         !groom->structuralPending && (!groom->activeCooks || groom->animationSettling) &&
                         !groom->deferredCook && AnimationCompatible(*groom->desc, *input.desc)) {
                         auto animation = ::usdGenImaging::PoseRbfAnimation(*groom->animation, *input.desc);
