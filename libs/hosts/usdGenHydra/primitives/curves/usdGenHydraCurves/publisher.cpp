@@ -1261,12 +1261,12 @@ size_t Bytes(UsdGenPublication const &publication)
 {
     UsdGenCurvePublication const &p = UsdGenCurvePublicationOf(&publication);
     size_t total = sizeof(UsdGenCurvePublication);
-    auto addTile = [&total](UsdGenTilePublication const &tile) {
-        auto addPlane = [&total](UsdGenPlane const &plane) {
-            return _AddBytes(&total, 1, sizeof(UsdGenPlane)) &&
-                _AddBytes(&total, plane.f.size(), sizeof(float)) &&
-                _AddBytes(&total, plane.i.size(), sizeof(int));
-        };
+    auto addPlane = [&total](UsdGenPlane const &plane) {
+        return _AddBytes(&total, 1, sizeof(UsdGenPlane)) &&
+            _AddBytes(&total, plane.f.size(), sizeof(float)) &&
+            _AddBytes(&total, plane.i.size(), sizeof(int));
+    };
+    auto addTile = [&total, &addPlane](UsdGenTilePublication const &tile) {
         if (!_AddBytes(&total, 1, sizeof(UsdGenTilePublication)) ||
             !_AddBytes(&total, tile.basis.size(), sizeof(char)) ||
             !_AddBytes(&total, tile.curveVertexCounts.size(), sizeof(int)) ||
@@ -1287,6 +1287,17 @@ size_t Bytes(UsdGenPublication const &publication)
         if (!addTile(tile)) return 0;
     for (auto const &tile : p.guides)
         if (!addTile(tile)) return 0;
+    // A deforming skin bakes a new cap every frame, and it can outweigh the
+    // tiles ten to one. Left out of the charge, it lets the execution cache
+    // hold many times its budget.
+    UsdGenScalpShadowPublication const &cap = p.scalpShadow;
+    if (!_AddBytes(&total, cap.points.size(), sizeof(GfVec3f)) ||
+        !_AddBytes(&total, cap.normals.size(), sizeof(GfVec3f)) ||
+        !_AddBytes(&total, cap.faceVertexCounts.size(), sizeof(int)) ||
+        !_AddBytes(&total, cap.faceVertexIndices.size(), sizeof(int)) ||
+        !_AddBytes(&total, cap.latticeIds.size(), sizeof(int))) return 0;
+    for (UsdGenPlane const &plane : cap.extraUniform)
+        if (!addPlane(plane)) return 0;
     if (p.animationBinding) {
         auto const& binding = *p.animationBinding;
         size_t const n = binding.sampleIndices.size(), order = n + 4;
