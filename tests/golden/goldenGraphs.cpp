@@ -417,6 +417,51 @@ UsdGenGraphDesc MakeOp(std::string const &type, bool tuned)
         desc.terminal = OpPath();
         return desc;
     }
+    if (type == "UsdGenFeatherRachis" || type == "UsdGenFeatherBarbs" ||
+        type == "UsdGenFeatherLay" || type == "UsdGenFeatherStyle" ||
+        type == "UsdGenFeatherStamp") {
+        UsdGenGraphDesc desc = Base();
+        desc.surfaces.push_back(Skin("skin", kSkinFaces, 1.0f, false));
+        UsdGenNodeDesc scatter = Node("scatter", "UsdGenScatter", 42);
+        scatter.surfaces = {P("skin")};
+        scatter.params = {Param("density", V(25.0f))};
+        desc.nodes.push_back(scatter);
+
+        bool const isRachis = type == "UsdGenFeatherRachis";
+        UsdGenNodeDesc rachis = isRachis ? op : Node("rachis", "UsdGenFeatherRachis", 43);
+        rachis.inputs = {P("scatter")};
+        Tune(&rachis, tuned || !isRachis,
+             {Param("segments", V(8)), Param("length", V(0.18f)), Param("arch", V(14.0f))});
+        desc.nodes.push_back(rachis);
+        if (isRachis) {
+            desc.terminal = OpPath();
+            return desc;
+        }
+
+        bool const isBarbs = type == "UsdGenFeatherBarbs";
+        UsdGenNodeDesc barbs = isBarbs ? op : Node("barbs", "UsdGenFeatherBarbs", 44);
+        barbs.inputs = {P("rachis")};
+        Tune(&barbs, tuned || !isBarbs,
+             {Param("barbsPerSide", V(10)), Param("barbSegments", V(4)), Param("vaneWidth", V(0.04f))});
+        desc.nodes.push_back(barbs);
+        if (isBarbs) {
+            desc.terminal = OpPath();
+            return desc;
+        }
+
+        op.inputs = {P("barbs")};
+        if (type == "UsdGenFeatherLay") {
+            op.surfaces = {P("skin")};
+            Tune(&op, tuned, {Param("layAngle", V(8.0f)), Param("layerThickness", V(0.004f))});
+        } else if (type == "UsdGenFeatherStyle") {
+            Tune(&op, tuned, {Param("barbClump", V(0.3f)), Param("ruffle", V(0.2f))});
+        } else {
+            Tune(&op, tuned, {Param("pattern", V(TfToken("barred"))), Param("iridescence", V(0.5f))});
+        }
+        desc.nodes.push_back(op);
+        desc.terminal = OpPath();
+        return desc;
+    }
     if (type == "UsdGenGrow") {
         UsdGenGraphDesc desc = OnGrown(nullptr, false);
         desc.nodes[1].path = OpPath();
@@ -749,6 +794,12 @@ std::vector<GoldenGraph> MakeGoldenGraphs()
     // Scales (step 14): Scatter -> ScaleGrow, then -> ScaleJitter.
     graphs.push_back({"chain/scales/grow", MakeOp("UsdGenScaleGrow", true)});
     graphs.push_back({"chain/scales/jitter", MakeOp("UsdGenScaleJitter", true)});
+    // Feathers: Scatter -> FeatherRachis -> FeatherBarbs -> FeatherLay/Style/Stamp.
+    graphs.push_back({"chain/feathers/rachis", MakeOp("UsdGenFeatherRachis", true)});
+    graphs.push_back({"chain/feathers/barbs", MakeOp("UsdGenFeatherBarbs", true)});
+    graphs.push_back({"chain/feathers/lay", MakeOp("UsdGenFeatherLay", true)});
+    graphs.push_back({"chain/feathers/style", MakeOp("UsdGenFeatherStyle", true)});
+    graphs.push_back({"chain/feathers/stamp", MakeOp("UsdGenFeatherStamp", true)});
     return graphs;
 }
 

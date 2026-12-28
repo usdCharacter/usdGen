@@ -1346,7 +1346,12 @@ _HReadNode(HdSceneIndexBase &input, SdfPath const &p, _HdTime t)
         }
     };
     if (node.type == TfToken("UsdGenScatter")) maskMaps("densityMap", "usdGen:densityMap");
-    if (node.type == TfToken("UsdGenLength")) maskMaps("lengthMap", "usdGen:lengthMap");
+    if (node.type == TfToken("UsdGenLength") || node.type == TfToken("UsdGenFeatherRachis"))
+        maskMaps("lengthMap", "usdGen:lengthMap");
+    if (node.type == TfToken("UsdGenFeatherStamp")) {
+        maskMaps("colorMap", "usdGen:colorMap");
+        maskMaps("surfaceColorMap", "usdGen:surfaceColorMap");
+    }
     if (node.type == TfToken("UsdGenCurveSource") || node.type == TfToken("UsdGenDeform") ||
         node.type == TfToken("UsdGenGuideInterpolate")) {
         SdfPathVector regionMap;

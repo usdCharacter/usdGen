@@ -364,6 +364,185 @@ UsdGenExprOp expr expr:maps bool=--- int=--- float=--- float2=--- vector3f=---
 UsdGenExprOp expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
 UsdGenExprOp expr mask bool=--- int=--- float=GPT float2=--- vector3f=---
 UsdGenExprOp expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherBarbs static topoFx=Both role=Curves arity=1 ordered=0 generator=1 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
+UsdGenFeatherBarbs referenceInputs -
+UsdGenFeatherBarbs inputPlanes -
+UsdGenFeatherBarbs routedType UsdGenFeatherBarbs
+UsdGenFeatherBarbs topologyParameters input,surface,seed,enabled,keepRachis,barbsPerSide,barbDensity,barbDistribution,barbSegments,calamusFraction,downyFraction,vaneWidth,asymmetry,vaneProfile:knots,barbAngle,barbAngle:knots,barbCurve,barbCupping,barbWidth,barbTipTaper,rachisWidthScale,barbRandomLength,barbRandomAngle,splitCount,splitWidth,splitDepth,downyCurl,twistAlongRachis
+UsdGenFeatherBarbs valueParameters -
+UsdGenFeatherBarbs routing input=0x80,surface=0x80,seed=0x2,enabled=0x6,keepRachis=0x4,barbsPerSide=0x4,barbDensity=0x4,barbDistribution=0x2,barbSegments=0x4,calamusFraction=0x2,downyFraction=0x2,vaneWidth=0x2,asymmetry=0x2,vaneProfile:knots=0x2,barbAngle=0x2,barbAngle:knots=0x2,barbCurve=0x2,barbCupping=0x2,barbWidth=0x2,barbTipTaper=0x2,rachisWidthScale=0x2,barbRandomLength=0x2,barbRandomAngle=0x2,splitCount=0x2,splitWidth=0x2,splitDepth=0x2,downyCurl=0x2,twistAlongRachis=0x2
+UsdGenFeatherBarbs digest -
+UsdGenFeatherBarbs configure[fallbacks] - planes=0x0
+UsdGenFeatherBarbs configure[barbDistribution=uniform] - planes=0x0
+UsdGenFeatherBarbs configure[barbDistribution=scattered] - planes=0x0
+UsdGenFeatherBarbs configure[barbDistribution=paired] - planes=0x0
+UsdGenFeatherBarbs expr input bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherBarbs expr surface bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherBarbs expr seed bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherBarbs expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherBarbs expr keepRachis bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherBarbs expr barbsPerSide bool=--- int=G-- float=--- float2=--- vector3f=---
+UsdGenFeatherBarbs expr barbDensity bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherBarbs expr barbDistribution bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherBarbs expr barbSegments bool=--- int=G-- float=--- float2=--- vector3f=---
+UsdGenFeatherBarbs expr calamusFraction bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherBarbs expr downyFraction bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherBarbs expr vaneWidth bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherBarbs expr asymmetry bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherBarbs expr vaneProfile:knots bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherBarbs expr barbAngle bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherBarbs expr barbAngle:knots bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherBarbs expr barbCurve bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherBarbs expr barbCupping bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherBarbs expr barbWidth bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherBarbs expr barbTipTaper bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherBarbs expr rachisWidthScale bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherBarbs expr barbRandomLength bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherBarbs expr barbRandomAngle bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherBarbs expr splitCount bool=--- int=G-- float=--- float2=--- vector3f=---
+UsdGenFeatherBarbs expr splitWidth bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherBarbs expr splitDepth bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherBarbs expr downyCurl bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherBarbs expr twistAlongRachis bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherBarbs expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherLay static topoFx=None role=Curves arity=1 ordered=0 generator=0 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
+UsdGenFeatherLay referenceInputs -
+UsdGenFeatherLay inputPlanes -
+UsdGenFeatherLay routedType UsdGenFeatherLay
+UsdGenFeatherLay topologyParameters input,surface,seed,layAngle,surfaceOffset,conformStrength,flowDirection,alignToFlow,overlapOrder,vaneFootprintWidth,layerThickness,iterations,preserveLength
+UsdGenFeatherLay valueParameters enabled,mask
+UsdGenFeatherLay routing input=0x80,surface=0x80,seed=0x2,enabled=0x1,mask=0x1,layAngle=0x2,surfaceOffset=0x2,conformStrength=0x2,flowDirection=0x2,alignToFlow=0x2,overlapOrder=0x2,vaneFootprintWidth=0x2,layerThickness=0x2,iterations=0x2,preserveLength=0x2
+UsdGenFeatherLay digest -
+UsdGenFeatherLay configure[fallbacks] featherLayer planes=0x1
+UsdGenFeatherLay configure[overlapOrder=upstreamOver] featherLayer planes=0x1
+UsdGenFeatherLay configure[overlapOrder=downstreamOver] featherLayer planes=0x1
+UsdGenFeatherLay configure[overlapOrder=byId] featherLayer planes=0x1
+UsdGenFeatherLay expr input bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherLay expr surface bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherLay expr seed bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherLay expr layAngle bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherLay expr surfaceOffset bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherLay expr conformStrength bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherLay expr flowDirection bool=--- int=--- float=--- float2=--- vector3f=G--
+UsdGenFeatherLay expr alignToFlow bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherLay expr overlapOrder bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherLay expr vaneFootprintWidth bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherLay expr layerThickness bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherLay expr iterations bool=--- int=G-- float=--- float2=--- vector3f=---
+UsdGenFeatherLay expr preserveLength bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherLay expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherLay expr mask bool=--- int=--- float=GPT float2=--- vector3f=---
+UsdGenFeatherLay expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherRachis static topoFx=CvCount role=Curves arity=1 ordered=0 generator=1 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
+UsdGenFeatherRachis referenceInputs -
+UsdGenFeatherRachis inputPlanes -
+UsdGenFeatherRachis routedType UsdGenFeatherRachis
+UsdGenFeatherRachis topologyParameters input,surface,seed,enabled,segments,length,lengthRandom,direction,directionVector,lift,azimuth,azimuthRandom,pitchRandom,arch,arch:knots,tipCurve,twist,rootWidth,tipWidth,width:knots,lengthMap
+UsdGenFeatherRachis valueParameters -
+UsdGenFeatherRachis routing input=0x80,surface=0x80,seed=0x2,enabled=0x6,segments=0x4,length=0x2,lengthRandom=0x2,direction=0x2,directionVector=0x2,lift=0x2,azimuth=0x2,azimuthRandom=0x2,pitchRandom=0x2,arch=0x2,arch:knots=0x2,tipCurve=0x2,twist=0x2,rootWidth=0x2,tipWidth=0x2,width:knots=0x2,lengthMap=0x80
+UsdGenFeatherRachis digest lengthMap
+UsdGenFeatherRachis configure[fallbacks] - planes=0x0
+UsdGenFeatherRachis configure[direction=surfaceTangent] - planes=0x0
+UsdGenFeatherRachis configure[direction=surfaceNormal] - planes=0x0
+UsdGenFeatherRachis configure[direction=vector] - planes=0x0
+UsdGenFeatherRachis expr input bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherRachis expr surface bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherRachis expr seed bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherRachis expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherRachis expr segments bool=--- int=G-- float=--- float2=--- vector3f=---
+UsdGenFeatherRachis expr length bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherRachis expr lengthRandom bool=--- int=--- float=--- float2=GP- vector3f=---
+UsdGenFeatherRachis expr direction bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherRachis expr directionVector bool=--- int=--- float=--- float2=--- vector3f=GP-
+UsdGenFeatherRachis expr lift bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherRachis expr azimuth bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherRachis expr azimuthRandom bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherRachis expr pitchRandom bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherRachis expr arch bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherRachis expr arch:knots bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherRachis expr tipCurve bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherRachis expr twist bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherRachis expr rootWidth bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherRachis expr tipWidth bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenFeatherRachis expr width:knots bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherRachis expr lengthMap bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherRachis expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp static topoFx=None role=Curves arity=1 ordered=0 generator=0 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
+UsdGenFeatherStamp referenceInputs -
+UsdGenFeatherStamp inputPlanes -
+UsdGenFeatherStamp routedType UsdGenFeatherStamp
+UsdGenFeatherStamp topologyParameters input,surface,seed,stampMode,pattern,baseColor,secondaryColor,accentColor,rachisColor,calamusColor,downyColor,patternFrequency,patternContrast,barChevron,eyeCenterV,eyeRadius,surfaceBlend,iridescence,rachisRoughness,barbRoughness,downyRoughness,hueJitter,saturationJitter,valueJitter,colorMap,surfaceColorMap
+UsdGenFeatherStamp valueParameters enabled,mask
+UsdGenFeatherStamp routing input=0x80,surface=0x80,seed=0x2,enabled=0x1,mask=0x1,stampMode=0x2,pattern=0x2,baseColor=0x2,secondaryColor=0x2,accentColor=0x2,rachisColor=0x2,calamusColor=0x2,downyColor=0x2,patternFrequency=0x2,patternContrast=0x2,barChevron=0x2,eyeCenterV=0x2,eyeRadius=0x2,surfaceBlend=0x2,iridescence=0x2,rachisRoughness=0x2,barbRoughness=0x2,downyRoughness=0x2,hueJitter=0x2,saturationJitter=0x2,valueJitter=0x2,colorMap=0x80,surfaceColorMap=0x80
+UsdGenFeatherStamp digest colorMap,surfaceColorMap
+UsdGenFeatherStamp configure[fallbacks] displayColor,featherIridescence,featherRoughness planes=0x0
+UsdGenFeatherStamp configure[pattern=gradient] displayColor,featherIridescence,featherRoughness planes=0x0
+UsdGenFeatherStamp configure[pattern=barred] displayColor,featherIridescence,featherRoughness planes=0x0
+UsdGenFeatherStamp configure[pattern=ocellated] displayColor,featherIridescence,featherRoughness planes=0x0
+UsdGenFeatherStamp configure[pattern=scalloped] displayColor,featherIridescence,featherRoughness planes=0x0
+UsdGenFeatherStamp configure[pattern=mottled] displayColor,featherIridescence,featherRoughness planes=0x0
+UsdGenFeatherStamp configure[pattern=striped] displayColor,featherIridescence,featherRoughness planes=0x0
+UsdGenFeatherStamp configure[stampMode=procedural] displayColor,featherIridescence,featherRoughness planes=0x0
+UsdGenFeatherStamp configure[stampMode=imageMap] displayColor,featherIridescence,featherRoughness planes=0x0
+UsdGenFeatherStamp configure[stampMode=surfaceMap] displayColor,featherIridescence,featherRoughness planes=0x0
+UsdGenFeatherStamp configure[stampMode=blend] displayColor,featherIridescence,featherRoughness planes=0x0
+UsdGenFeatherStamp expr input bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr surface bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr seed bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr stampMode bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr pattern bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr baseColor bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr secondaryColor bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr accentColor bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr rachisColor bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr calamusColor bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr downyColor bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr patternFrequency bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr patternContrast bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr barChevron bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr eyeCenterV bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr eyeRadius bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr surfaceBlend bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr iridescence bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr rachisRoughness bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr barbRoughness bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr downyRoughness bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr hueJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr saturationJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr valueJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStamp expr colorMap bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr surfaceColorMap bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStamp expr mask bool=--- int=--- float=GPT float2=--- vector3f=---
+UsdGenFeatherStamp expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStyle static topoFx=None role=Curves arity=1 ordered=0 generator=0 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
+UsdGenFeatherStyle referenceInputs -
+UsdGenFeatherStyle inputPlanes -
+UsdGenFeatherStyle routedType UsdGenFeatherStyle
+UsdGenFeatherStyle topologyParameters input,surface,seed,barbClump,barbClumpSize,ruffle,fray,downyFluff,arch,twist,cupping,profile:knots,pitchJitter,yawJitter,rollJitter,scaleJitter
+UsdGenFeatherStyle valueParameters enabled,mask
+UsdGenFeatherStyle routing input=0x80,surface=0x80,seed=0x2,enabled=0x1,mask=0x1,barbClump=0x2,barbClumpSize=0x2,ruffle=0x2,fray=0x2,downyFluff=0x2,arch=0x2,twist=0x2,cupping=0x2,profile:knots=0x2,pitchJitter=0x2,yawJitter=0x2,rollJitter=0x2,scaleJitter=0x2
+UsdGenFeatherStyle digest -
+UsdGenFeatherStyle configure[fallbacks] - planes=0x1
+UsdGenFeatherStyle expr input bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStyle expr surface bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStyle expr seed bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStyle expr barbClump bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStyle expr barbClumpSize bool=--- int=G-- float=--- float2=--- vector3f=---
+UsdGenFeatherStyle expr ruffle bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStyle expr fray bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStyle expr downyFluff bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStyle expr arch bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStyle expr twist bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStyle expr cupping bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStyle expr profile:knots bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStyle expr pitchJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStyle expr yawJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStyle expr rollJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStyle expr scaleJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenFeatherStyle expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenFeatherStyle expr mask bool=--- int=--- float=GPT float2=--- vector3f=---
+UsdGenFeatherStyle expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
 UsdGenFreeze static topoFx=CurveCount role=Curves arity=1 ordered=0 generator=0 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
 UsdGenFreeze referenceInputs frozen:curves
 UsdGenFreeze inputPlanes -

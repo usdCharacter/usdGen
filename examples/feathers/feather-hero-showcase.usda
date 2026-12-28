@@ -1,0 +1,486 @@
+#usda 1.0
+# Copyright (c) 2026 Nick Burkard
+# SPDX-License-Identifier: MIT
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    doc = "usdGenFeathers hero feather gallery: barred hawk remige, peacock ocellated plume, scalloped blue jay covert, 2D image-stamped kingfisher feather, and ruffled mottled owl feather."
+)
+def Xform "World" {
+    def Camera "Cam" {
+        matrix4d xformOp:transform = ( (1.0000000, 0.0000000, 0.0000000, 0.0000000), (0.0000000, 0.9999087, -0.0135123, 0.0000000), (0.0000000, 0.0135123, 0.9999087, 0.0000000), (0.0000000, 0.2400000, 1.4600000, 1.0000000) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+        float2 clippingRange = (0.01, 50)
+        float focalLength = 42
+        float horizontalAperture = 36
+        float verticalAperture = 21
+    }
+    def DistantLight "Key" {
+        color3f inputs:color = (1.0, 0.94, 0.86)
+        float inputs:intensity = 1.25
+        bool inputs:normalize = true
+        float3 xformOp:rotateXYZ = (-38, -32, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+    def DistantLight "Rim" {
+        color3f inputs:color = (0.76, 0.88, 1.0)
+        float inputs:intensity = 0.70
+        bool inputs:normalize = true
+        float3 xformOp:rotateXYZ = (-25, 145, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+    def DistantLight "Fill" {
+        color3f inputs:color = (0.85, 0.90, 1.0)
+        float inputs:intensity = 0.45
+        bool inputs:normalize = true
+        float3 xformOp:rotateXYZ = (-55, 40, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+    def DomeLight "Sky" {
+        asset inputs:texture:file = @../maps/StinsonBeach.hdr@
+        color3f inputs:color = (0.86, 0.90, 0.98)
+        float inputs:intensity = 0.35
+    }
+    def Scope "Looks" {
+        def Material "Plinth" {
+            token outputs:surface.connect = </World/Looks/Plinth/Surface.outputs:surface>
+            def Shader "Surface" {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.045, 0.055, 0.068)
+                float inputs:roughness = 0.88
+                token outputs:surface
+            }
+        }
+        def Material "Skin" {
+            token outputs:surface.connect = </World/Looks/Skin/Surface.outputs:surface>
+            def Shader "Surface" {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.08, 0.065, 0.058)
+                float inputs:roughness = 0.82
+                token outputs:surface
+            }
+        }
+        def Material "FeatherDefault" {
+            token outputs:surface.connect = </World/Looks/FeatherDefault/Surface.outputs:surface>
+            def Shader "Surface" {
+                uniform token info:id = "UsdGenFeatherStrands"
+                float inputs:specular = 0.45
+                float inputs:iridescenceGain = 0.45
+                float inputs:iridescenceShift = 0.28
+                color3f inputs:iridescenceColor = (0.16, 0.78, 0.65)
+                float inputs:translucency = 0.32
+                float inputs:diffuseWrap = 0.46
+                float inputs:ambientFill = 0.30
+                float inputs:selfShadow = 0.35
+                token outputs:surface
+            }
+        }
+        def Material "FeatherIridescent" {
+            token outputs:surface.connect = </World/Looks/FeatherIridescent/Surface.outputs:surface>
+            def Shader "Surface" {
+                uniform token info:id = "UsdGenFeatherStrands"
+                float inputs:specular = 0.55
+                float inputs:iridescenceGain = 0.52
+                float inputs:iridescenceShift = 0.42
+                color3f inputs:iridescenceColor = (0.10, 0.82, 0.68)
+                float inputs:translucency = 0.32
+                float inputs:diffuseWrap = 0.40
+                float inputs:ambientFill = 0.26
+                float inputs:selfShadow = 0.30
+                token outputs:surface
+            }
+        }
+    }
+    def Scope "Maps" {
+        def UsdGenImageMap "KingfisherTex" {
+            asset usdGen:map:file = @./textures/feather_kingfisher.png@
+            token usdGen:map:filter = "bilinear"
+        }
+    }
+    def Mesh "Plinth" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+        rel material:binding = </World/Looks/Plinth>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 3, 2, 1, 0, 1, 5, 4]
+        point3f[] points = [(-1.8, -0.002, -0.42), (1.8, -0.002, -0.42), (1.8, -0.002, 0.8), (-1.8, -0.002, 0.8), (-1.8, 1.4, -0.42), (1.8, 1.4, -0.42)]
+    }
+    def Mesh "Base_HawkRemige" (prepend apiSchemas = ["UsdGenRestAPI", "MaterialBindingAPI"]) {
+        rel material:binding = </World/Looks/Plinth>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        point3f[] points = [(-0.4550, 0, -0.0150), (-0.4250, 0, -0.0150), (-0.4250, 0, 0.0150), (-0.4550, 0, 0.0150)]
+        point3f[] primvars:rest = [(-0.4550, 0, -0.0150), (-0.4250, 0, -0.0150), (-0.4250, 0, 0.0150), (-0.4550, 0, 0.0150)] (interpolation = "vertex")
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+    }
+    def Mesh "Base_PeacockOcellus" (prepend apiSchemas = ["UsdGenRestAPI", "MaterialBindingAPI"]) {
+        rel material:binding = </World/Looks/Plinth>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        point3f[] points = [(-0.2350, 0, -0.0150), (-0.2050, 0, -0.0150), (-0.2050, 0, 0.0150), (-0.2350, 0, 0.0150)]
+        point3f[] primvars:rest = [(-0.2350, 0, -0.0150), (-0.2050, 0, -0.0150), (-0.2050, 0, 0.0150), (-0.2350, 0, 0.0150)] (interpolation = "vertex")
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+    }
+    def Mesh "Base_JayScalloped" (prepend apiSchemas = ["UsdGenRestAPI", "MaterialBindingAPI"]) {
+        rel material:binding = </World/Looks/Plinth>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        point3f[] points = [(-0.0150, 0, -0.0150), (0.0150, 0, -0.0150), (0.0150, 0, 0.0150), (-0.0150, 0, 0.0150)]
+        point3f[] primvars:rest = [(-0.0150, 0, -0.0150), (0.0150, 0, -0.0150), (0.0150, 0, 0.0150), (-0.0150, 0, 0.0150)] (interpolation = "vertex")
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+    }
+    def Mesh "Base_KingfisherImageStamped" (prepend apiSchemas = ["UsdGenRestAPI", "MaterialBindingAPI"]) {
+        rel material:binding = </World/Looks/Plinth>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        point3f[] points = [(0.2050, 0, -0.0150), (0.2350, 0, -0.0150), (0.2350, 0, 0.0150), (0.2050, 0, 0.0150)]
+        point3f[] primvars:rest = [(0.2050, 0, -0.0150), (0.2350, 0, -0.0150), (0.2350, 0, 0.0150), (0.2050, 0, 0.0150)] (interpolation = "vertex")
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+    }
+    def Mesh "Base_OwlRuffledMottled" (prepend apiSchemas = ["UsdGenRestAPI", "MaterialBindingAPI"]) {
+        rel material:binding = </World/Looks/Plinth>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        point3f[] points = [(0.4250, 0, -0.0150), (0.4550, 0, -0.0150), (0.4550, 0, 0.0150), (0.4250, 0, 0.0150)]
+        point3f[] primvars:rest = [(0.4250, 0, -0.0150), (0.4550, 0, -0.0150), (0.4550, 0, 0.0150), (0.4250, 0, 0.0150)] (interpolation = "vertex")
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+    }
+    def Xform "Groom" {
+        def UsdGenDescription "HawkRemige" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            rel material:binding = </World/Looks/FeatherDefault>
+            rel usdGen:surface = </World/Base_HawkRemige>
+            token usdGen:curve:basis = "bspline"
+            float usdGen:width:default = 0.0028
+            def Scope "Ops" {
+                def UsdGenFeatherStamp "stamp" {
+                    int usdGen:seed = 101
+                    token usdGen:stampMode = "procedural"
+                    token usdGen:pattern = "barred"
+                    color3f usdGen:baseColor = (0.76, 0.58, 0.36)
+                    color3f usdGen:secondaryColor = (0.09, 0.06, 0.04)
+                    color3f usdGen:accentColor = (0.88, 0.68, 0.42)
+                    color3f usdGen:rachisColor = (0.82, 0.76, 0.62)
+                    color3f usdGen:calamusColor = (0.90, 0.87, 0.78)
+                    color3f usdGen:downyColor = (0.80, 0.76, 0.70)
+                    float usdGen:patternFrequency = 5.5
+                    float usdGen:patternContrast = 0.94
+                    float usdGen:barChevron = 0.34
+                    float usdGen:iridescence = 0.14
+                }
+                def UsdGenFeatherStyle "style" {
+                    int usdGen:seed = 102
+                    float usdGen:barbClump = 0.16
+                    int usdGen:barbClumpSize = 4
+                    float usdGen:downyFluff = 0.40
+                }
+                def UsdGenFeatherBarbs "barbs" {
+                    int usdGen:seed = 103
+                    int usdGen:barbsPerSide = 128
+                    int usdGen:barbSegments = 7
+                    float usdGen:calamusFraction = 0.15
+                    float usdGen:downyFraction = 0.14
+                    float usdGen:vaneWidth = 0.072
+                    float usdGen:asymmetry = -0.34
+                    float2[] usdGen:vaneProfile:knots = [(0, 0), (0.10, 0.50), (0.32, 0.94), (0.78, 0.98), (0.94, 0.56), (1, 0.05)]
+                    float usdGen:barbAngle = 32
+                    float2[] usdGen:barbAngle:knots = [(0, 1.25), (0.55, 1.0), (0.86, 0.58), (1, 0.18)]
+                    float usdGen:barbCurve = 0.28
+                    float usdGen:barbCupping = 0.06
+                    float usdGen:barbWidth = 0.0029
+                    float usdGen:barbTipTaper = 0.45
+                    int usdGen:splitCount = 3
+                    float usdGen:splitWidth = 0.022
+                    float usdGen:splitDepth = 0.55
+                }
+                def UsdGenFeatherRachis "rachis" {
+                    int usdGen:seed = 104
+                    int usdGen:segments = 16
+                    float usdGen:length = 0.45
+                    float2 usdGen:lengthRandom = (1, 1)
+                    token usdGen:direction = "vector"
+                    vector3f usdGen:directionVector = (0, 0, -1)
+                    float usdGen:lift = 82
+                    float usdGen:arch = 12
+                    float usdGen:tipCurve = 14
+                    float usdGen:rootWidth = 0.0070
+                    float usdGen:tipWidth = 0.0010
+                }
+                def UsdGenScatter "scatter" {
+                    int usdGen:seed = 1
+                    float usdGen:density = 1111.2
+                    token usdGen:distribution = "uvGrid"
+                    token usdGen:countMode = "surface"
+                }
+            }
+        }
+        def UsdGenDescription "PeacockOcellus" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            rel material:binding = </World/Looks/FeatherIridescent>
+            rel usdGen:surface = </World/Base_PeacockOcellus>
+            token usdGen:curve:basis = "bspline"
+            float usdGen:width:default = 0.0028
+            def Scope "Ops" {
+                def UsdGenFeatherStamp "stamp" {
+                    int usdGen:seed = 201
+                    token usdGen:stampMode = "procedural"
+                    token usdGen:pattern = "ocellated"
+                    color3f usdGen:baseColor = (0.04, 0.32, 0.18)
+                    color3f usdGen:secondaryColor = (0.03, 0.04, 0.24)
+                    color3f usdGen:accentColor = (0.04, 0.74, 0.68)
+                    color3f usdGen:rachisColor = (0.36, 0.44, 0.22)
+                    color3f usdGen:calamusColor = (0.72, 0.68, 0.56)
+                    color3f usdGen:downyColor = (0.22, 0.36, 0.22)
+                    float usdGen:patternContrast = 1.0
+                    float usdGen:eyeCenterV = 0.68
+                    float usdGen:eyeRadius = 0.28
+                    float usdGen:iridescence = 0.88
+                }
+                def UsdGenFeatherStyle "style" {
+                    int usdGen:seed = 202
+                    float usdGen:barbClump = 0.12
+                    int usdGen:barbClumpSize = 3
+                    float usdGen:downyFluff = 0.45
+                }
+                def UsdGenFeatherBarbs "barbs" {
+                    int usdGen:seed = 203
+                    int usdGen:barbsPerSide = 132
+                    int usdGen:barbSegments = 7
+                    float usdGen:calamusFraction = 0.16
+                    float usdGen:downyFraction = 0.20
+                    float usdGen:vaneWidth = 0.092
+                    float usdGen:asymmetry = 0.0
+                    float2[] usdGen:vaneProfile:knots = [(0, 0), (0.18, 0.38), (0.45, 0.68), (0.70, 1.0), (0.88, 0.62), (0.96, 0.22), (1, 0.02)]
+                    float usdGen:barbAngle = 36
+                    float2[] usdGen:barbAngle:knots = [(0, 1.2), (0.60, 1.0), (0.88, 0.55), (1, 0.18)]
+                    float usdGen:barbCurve = 0.24
+                    float usdGen:barbCupping = 0.05
+                    float usdGen:barbWidth = 0.0029
+                    float usdGen:barbTipTaper = 0.50
+                    int usdGen:splitCount = 1
+                    float usdGen:splitWidth = 0.018
+                    float usdGen:splitDepth = 0.28
+                }
+                def UsdGenFeatherRachis "rachis" {
+                    int usdGen:seed = 204
+                    int usdGen:segments = 16
+                    float usdGen:length = 0.45
+                    float2 usdGen:lengthRandom = (1, 1)
+                    token usdGen:direction = "vector"
+                    vector3f usdGen:directionVector = (0, 0, -1)
+                    float usdGen:lift = 84
+                    float usdGen:arch = 10
+                    float usdGen:rootWidth = 0.0058
+                    float usdGen:tipWidth = 0.0009
+                }
+                def UsdGenScatter "scatter" {
+                    int usdGen:seed = 1
+                    float usdGen:density = 1111.2
+                    token usdGen:distribution = "uvGrid"
+                    token usdGen:countMode = "surface"
+                }
+            }
+        }
+        def UsdGenDescription "JayScalloped" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            rel material:binding = </World/Looks/FeatherDefault>
+            rel usdGen:surface = </World/Base_JayScalloped>
+            token usdGen:curve:basis = "bspline"
+            float usdGen:width:default = 0.0028
+            def Scope "Ops" {
+                def UsdGenFeatherStamp "stamp" {
+                    int usdGen:seed = 301
+                    token usdGen:stampMode = "procedural"
+                    token usdGen:pattern = "scalloped"
+                    color3f usdGen:baseColor = (0.14, 0.46, 0.88)
+                    color3f usdGen:secondaryColor = (0.04, 0.06, 0.14)
+                    color3f usdGen:accentColor = (0.94, 0.95, 0.98)
+                    color3f usdGen:rachisColor = (0.16, 0.20, 0.28)
+                    color3f usdGen:calamusColor = (0.80, 0.80, 0.84)
+                    color3f usdGen:downyColor = (0.44, 0.52, 0.64)
+                    float usdGen:patternContrast = 0.96
+                    float usdGen:iridescence = 0.48
+                }
+                def UsdGenFeatherStyle "style" {
+                    int usdGen:seed = 302
+                    float usdGen:barbClump = 0.22
+                    int usdGen:barbClumpSize = 4
+                    float usdGen:cupping = 0.10
+                    float usdGen:downyFluff = 0.50
+                }
+                def UsdGenFeatherBarbs "barbs" {
+                    int usdGen:seed = 303
+                    int usdGen:barbsPerSide = 124
+                    int usdGen:barbSegments = 7
+                    float usdGen:calamusFraction = 0.14
+                    float usdGen:downyFraction = 0.20
+                    float usdGen:vaneWidth = 0.082
+                    float usdGen:asymmetry = 0.0
+                    float2[] usdGen:vaneProfile:knots = [(0, 0), (0.15, 0.64), (0.45, 0.98), (0.78, 0.94), (0.94, 0.60), (1, 0.08)]
+                    float usdGen:barbAngle = 38
+                    float2[] usdGen:barbAngle:knots = [(0, 1.2), (0.60, 1.0), (0.88, 0.55), (1, 0.18)]
+                    float usdGen:barbCurve = 0.20
+                    float usdGen:barbCupping = 0.09
+                    float usdGen:barbWidth = 0.0030
+                    float usdGen:barbTipTaper = 0.45
+                    int usdGen:splitCount = 2
+                    float usdGen:splitWidth = 0.022
+                    float usdGen:splitDepth = 0.38
+                }
+                def UsdGenFeatherRachis "rachis" {
+                    int usdGen:seed = 304
+                    int usdGen:segments = 14
+                    float usdGen:length = 0.42
+                    float2 usdGen:lengthRandom = (1, 1)
+                    token usdGen:direction = "vector"
+                    vector3f usdGen:directionVector = (0, 0, -1)
+                    float usdGen:lift = 82
+                    float usdGen:arch = 14
+                    float usdGen:rootWidth = 0.0060
+                    float usdGen:tipWidth = 0.0009
+                }
+                def UsdGenScatter "scatter" {
+                    int usdGen:seed = 1
+                    float usdGen:density = 1111.2
+                    token usdGen:distribution = "uvGrid"
+                    token usdGen:countMode = "surface"
+                }
+            }
+        }
+        def UsdGenDescription "KingfisherImageStamped" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            rel material:binding = </World/Looks/FeatherIridescent>
+            rel usdGen:surface = </World/Base_KingfisherImageStamped>
+            token usdGen:curve:basis = "bspline"
+            float usdGen:width:default = 0.0028
+            def Scope "Ops" {
+                def UsdGenFeatherStamp "stamp" {
+                    int usdGen:seed = 401
+                    token usdGen:stampMode = "imageMap"
+                    rel usdGen:colorMap = </World/Maps/KingfisherTex>
+                    color3f usdGen:rachisColor = (0.78, 0.68, 0.48)
+                    color3f usdGen:calamusColor = (0.88, 0.84, 0.74)
+                    color3f usdGen:downyColor = (0.82, 0.50, 0.22)
+                    float usdGen:iridescence = 0.55
+                    float usdGen:hueJitter = 0
+                    float usdGen:saturationJitter = 0
+                    float usdGen:valueJitter = 0
+                }
+                def UsdGenFeatherStyle "style" {
+                    int usdGen:seed = 402
+                    float usdGen:barbClump = 0.14
+                    int usdGen:barbClumpSize = 4
+                    float usdGen:downyFluff = 0.35
+                }
+                def UsdGenFeatherBarbs "barbs" {
+                    int usdGen:seed = 403
+                    int usdGen:barbsPerSide = 132
+                    int usdGen:barbSegments = 7
+                    float usdGen:calamusFraction = 0.14
+                    float usdGen:downyFraction = 0.15
+                    float usdGen:vaneWidth = 0.080
+                    float usdGen:asymmetry = 0.10
+                    float2[] usdGen:vaneProfile:knots = [(0, 0), (0.14, 0.58), (0.42, 0.96), (0.76, 1.0), (0.93, 0.65), (1, 0.06)]
+                    float usdGen:barbAngle = 34
+                    float2[] usdGen:barbAngle:knots = [(0, 1.2), (0.60, 1.0), (0.88, 0.55), (1, 0.18)]
+                    float usdGen:barbCurve = 0.22
+                    float usdGen:barbCupping = 0.07
+                    float usdGen:barbWidth = 0.0029
+                    float usdGen:barbTipTaper = 0.45
+                    int usdGen:splitCount = 2
+                    float usdGen:splitWidth = 0.020
+                    float usdGen:splitDepth = 0.32
+                }
+                def UsdGenFeatherRachis "rachis" {
+                    int usdGen:seed = 404
+                    int usdGen:segments = 16
+                    float usdGen:length = 0.44
+                    float2 usdGen:lengthRandom = (1, 1)
+                    token usdGen:direction = "vector"
+                    vector3f usdGen:directionVector = (0, 0, -1)
+                    float usdGen:lift = 83
+                    float usdGen:arch = 11
+                    float usdGen:tipCurve = -8
+                    float usdGen:rootWidth = 0.0062
+                    float usdGen:tipWidth = 0.0009
+                }
+                def UsdGenScatter "scatter" {
+                    int usdGen:seed = 1
+                    float usdGen:density = 1111.2
+                    token usdGen:distribution = "uvGrid"
+                    token usdGen:countMode = "surface"
+                }
+            }
+        }
+        def UsdGenDescription "OwlRuffledMottled" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            rel material:binding = </World/Looks/FeatherDefault>
+            rel usdGen:surface = </World/Base_OwlRuffledMottled>
+            token usdGen:curve:basis = "bspline"
+            float usdGen:width:default = 0.0028
+            def Scope "Ops" {
+                def UsdGenFeatherStamp "stamp" {
+                    int usdGen:seed = 501
+                    token usdGen:stampMode = "procedural"
+                    token usdGen:pattern = "mottled"
+                    color3f usdGen:baseColor = (0.68, 0.48, 0.30)
+                    color3f usdGen:secondaryColor = (0.13, 0.08, 0.05)
+                    color3f usdGen:accentColor = (0.90, 0.80, 0.64)
+                    color3f usdGen:rachisColor = (0.62, 0.52, 0.40)
+                    color3f usdGen:calamusColor = (0.84, 0.80, 0.72)
+                    color3f usdGen:downyColor = (0.76, 0.70, 0.62)
+                    float usdGen:patternFrequency = 5.0
+                    float usdGen:patternContrast = 0.94
+                    float usdGen:iridescence = 0.08
+                }
+                def UsdGenFeatherStyle "style" {
+                    int usdGen:seed = 502
+                    float usdGen:barbClump = 0.52
+                    int usdGen:barbClumpSize = 5
+                    float usdGen:ruffle = 0.38
+                    float usdGen:fray = 0.55
+                    float usdGen:downyFluff = 0.80
+                    float usdGen:twist = 14
+                }
+                def UsdGenFeatherBarbs "barbs" {
+                    int usdGen:seed = 503
+                    int usdGen:barbsPerSide = 124
+                    int usdGen:barbSegments = 7
+                    float usdGen:calamusFraction = 0.14
+                    float usdGen:downyFraction = 0.26
+                    float usdGen:vaneWidth = 0.078
+                    float usdGen:asymmetry = 0.15
+                    float2[] usdGen:vaneProfile:knots = [(0, 0), (0.15, 0.68), (0.45, 0.98), (0.78, 0.92), (0.94, 0.58), (1, 0.06)]
+                    float usdGen:barbAngle = 36
+                    float2[] usdGen:barbAngle:knots = [(0, 1.2), (0.60, 1.0), (0.88, 0.55), (1, 0.18)]
+                    float usdGen:barbCurve = 0.20
+                    float usdGen:barbCupping = 0.08
+                    float usdGen:barbWidth = 0.0029
+                    float usdGen:barbTipTaper = 0.40
+                    int usdGen:splitCount = 5
+                    float usdGen:splitWidth = 0.028
+                    float usdGen:splitDepth = 0.70
+                    float usdGen:downyCurl = 0.55
+                }
+                def UsdGenFeatherRachis "rachis" {
+                    int usdGen:seed = 504
+                    int usdGen:segments = 16
+                    float usdGen:length = 0.44
+                    float2 usdGen:lengthRandom = (1, 1)
+                    token usdGen:direction = "vector"
+                    vector3f usdGen:directionVector = (0, 0, -1)
+                    float usdGen:lift = 81
+                    float usdGen:arch = 16
+                    float usdGen:rootWidth = 0.0064
+                    float usdGen:tipWidth = 0.0010
+                }
+                def UsdGenScatter "scatter" {
+                    int usdGen:seed = 1
+                    float usdGen:density = 1111.2
+                    token usdGen:distribution = "uvGrid"
+                    token usdGen:countMode = "surface"
+                }
+            }
+        }
+    }
+}

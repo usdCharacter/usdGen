@@ -1786,6 +1786,407 @@ class UsdGenScaleJitter "UsdGenScaleJitter" (
 }
 
 # ---------------------------------------------------------------------------
+# Feathers: rachis generation, barb generation/scattering along rachii,
+# non-interpenetrating surface lamination/imbrication, feather styling, and
+# texture stamping / procedural feather pattern generation.
+# ---------------------------------------------------------------------------
+
+# UsdGenFeatherRachis — generates one rachis shaft curve per scattered root.
+class UsdGenFeatherRachis "UsdGenFeatherRachis" (
+    inherits = </UsdGenGenerator>
+    customData = {
+        string className = "FeatherRachis"
+    }
+)
+{
+    int usdGen:segments = 10 (
+        doc = """Number of segments along each generated rachis (CVs = segments + 1). Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:length = 0.18 (
+        doc = """Base rachis length in scene units. Expression evaluation: primitive (once per root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float2 usdGen:lengthRandom = (0.85, 1.15) (
+        doc = """Per-feather random length multiplier range (lo, hi). Expression evaluation: primitive (once per root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    uniform token usdGen:direction = "surfaceTangent" (
+        doc = """Initial rachis heading mode: surfaceTangent, surfaceNormal, or vector. Expression evaluation: groom (once per operator)."""
+        allowedTokens = ["surfaceTangent", "surfaceNormal", "vector"]
+    )
+    vector3f usdGen:directionVector = (0, 0, 1) (
+        doc = """World/object direction vector used when usdGen:direction is vector (projected onto surface tangent plane before lift). Expression evaluation: primitive (once per root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:lift = 18.0 (
+        doc = """Elevation angle in degrees lifting the rachis off the surface tangent plane toward the surface normal. Expression evaluation: primitive (once per root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:azimuth = 0.0 (
+        doc = """Rotation in degrees around the root surface normal. Expression evaluation: primitive (once per root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:azimuthRandom = 0.0 (
+        doc = """Maximum per-feather random azimuth jitter in degrees. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:pitchRandom = 0.0 (
+        doc = """Maximum per-feather random lift jitter in degrees. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:arch = 18.0 (
+        doc = """Longitudinal arch/droop angle in degrees along the rachis. Expression evaluation: primitive (once per root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float2[] usdGen:arch:knots = [(0, 0), (0.35, 0.4), (1, 1)] (
+        doc = """(position, value) ramp knots shaping arch accumulation along the rachis. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:tipCurve = 0.0 (
+        doc = """Lateral sweep/hook angle in degrees along the rachis toward the tip. Expression evaluation: primitive (once per root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:twist = 0.0 (
+        doc = """Total twist in degrees of the vane frame along the rachis. Expression evaluation: primitive (once per root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:rootWidth = 0.0045 (
+        doc = """Calamus/quill shaft width at the root in scene units. Expression evaluation: primitive (once per root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:tipWidth = 0.0008 (
+        doc = """Rachis shaft width at the tip in scene units. Expression evaluation: primitive (once per root)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float2[] usdGen:width:knots = [(0, 1), (0.15, 0.85), (0.7, 0.42), (1, 0)] (
+        doc = """(position, value) width taper ramp along the rachis. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    rel usdGen:lengthMap (
+        doc = """Optional UsdGenImageMap modulating rachis length by root UV luminance."""
+    )
+}
+
+# UsdGenFeatherBarbs — generates and scatters pennaceous and downy barbs along rachii.
+class UsdGenFeatherBarbs "UsdGenFeatherBarbs" (
+    inherits = </UsdGenGenerator>
+    customData = {
+        string className = "FeatherBarbs"
+    }
+)
+{
+    bool usdGen:keepRachis = true (
+        doc = """Retain the central rachis curve alongside generated barbs. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    int usdGen:barbsPerSide = 36 (
+        doc = """Number of barbs generated on each vane side when barbDensity is 0. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:barbDensity = 0.0 (
+        doc = """Barbs per scene unit of rachis length (> 0 overrides barbsPerSide per feather). Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    uniform token usdGen:barbDistribution = "uniform" (
+        doc = """Barb placement along the rachis: uniform (lightly staggered), scattered (jittered), or paired (symmetric). Expression evaluation: groom (once per operator)."""
+        allowedTokens = ["uniform", "scattered", "paired"]
+    )
+    int usdGen:barbSegments = 6 (
+        doc = """Number of segments per barb curve (CVs = barbSegments + 1). Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:calamusFraction = 0.14 (
+        doc = """Bare quill fraction at the base of the rachis before barbs emerge. Expression evaluation: primitive (once per rachis)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:downyFraction = 0.18 (
+        doc = """Plumulaceous (fluffy/downy) barb zone fraction immediately above the calamus. Expression evaluation: primitive (once per rachis)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:vaneWidth = 0.045 (
+        doc = """Maximum single-side vane half-width in scene units. Expression evaluation: primitive (once per rachis)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:asymmetry = 0.0 (
+        doc = """Vane width asymmetry in [-0.9, 0.9]: negative narrows the left vane and widens the right (as in flight remiges). Expression evaluation: primitive (once per rachis)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float2[] usdGen:vaneProfile:knots = [(0, 0), (0.12, 0.55), (0.35, 0.96), (0.72, 1), (0.92, 0.62), (1, 0.05)] (
+        doc = """(position, value) silhouette profile of the feather vane along the active barb zone. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:barbAngle = 36.0 (
+        doc = """Base angle in degrees between each barb and the rachis tangent toward the tip. Expression evaluation: primitive (once per rachis)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float2[] usdGen:barbAngle:knots = [(0, 1.35), (0.3, 1.05), (0.8, 0.85), (1, 0.45)] (
+        doc = """(position, value) multiplier ramp for barb angle along the rachis. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:barbCurve = 0.25 (
+        doc = """Forward sweep curvature of barbs toward the feather tip along their length. Expression evaluation: primitive (once per rachis)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:barbCupping = 0.08 (
+        doc = """Transverse vane cupping curvature out of the local tangent plane. Expression evaluation: primitive (once per rachis)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:barbWidth = 0.0018 (
+        doc = """Barb curve root width in scene units. Expression evaluation: primitive (once per rachis)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+    float usdGen:barbTipTaper = 0.35 (
+        doc = """Barb tip width as a fraction of barbWidth in [0, 1]. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:rachisWidthScale = 1.0 (
+        doc = """Multiplier applied to the retained rachis width. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:barbRandomLength = 0.04 (
+        doc = """Per-barb fractional length jitter in [0, 1]. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:barbRandomAngle = 2.0 (
+        doc = """Per-barb angular jitter in degrees. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    int usdGen:splitCount = 2 (
+        doc = """Number of deterministic barbule unzipping splits per vane side. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:splitWidth = 0.03 (
+        doc = """Parametric width of each vane split along the rachis. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:splitDepth = 0.45 (
+        doc = """Parting strength of barbule splits in [0, 1]. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:downyCurl = 0.35 (
+        doc = """3D wispy curl amplitude for plumulaceous downy barbs. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:twistAlongRachis = 0.0 (
+        doc = """Additional twist in degrees applied to the vane frame along each rachis. Expression evaluation: primitive (once per rachis)."""
+        customData = { dictionary usdGen = { string evaluation = "primitive" } }
+    )
+}
+
+# UsdGenFeatherLay — laminates and imbricates feathers onto a surface without interpenetrations.
+class UsdGenFeatherLay "UsdGenFeatherLay" (
+    inherits = </UsdGenStyler>
+    customData = {
+        string className = "FeatherLay"
+    }
+)
+{
+    float usdGen:layAngle = 10.0 (
+        doc = """Target elevation angle in degrees above the local surface tangent plane. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:surfaceOffset = 0.002 (
+        doc = """Minimum guaranteed clearance in scene units above the bound surface mesh. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:conformStrength = 1.0 (
+        doc = """Strength in [0, 1] with which feathers conform to the bound surface curvature. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    vector3f usdGen:flowDirection = (0, 0, 1) (
+        doc = """Plumage flow direction used for tangent alignment and imbrication overlap ranking. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:alignToFlow = 0.5 (
+        doc = """Blend in [0, 1] rotating feather headings toward the surface-projected flowDirection. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    uniform token usdGen:overlapOrder = "upstreamOver" (
+        doc = """Imbrication shingle ordering: upstreamOver (proximal feathers ride over distal), downstreamOver, or byId. Expression evaluation: groom (once per operator)."""
+        allowedTokens = ["upstreamOver", "downstreamOver", "byId"]
+    )
+    float usdGen:vaneFootprintWidth = 0.04 (
+        doc = """Assumed vane half-width when laying rachii prior to barb expansion (inferred automatically when barbs are present). Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:layerThickness = 0.0035 (
+        doc = """Minimum normal separation in scene units enforced between overlapping feathers. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    int usdGen:iterations = 4 (
+        doc = """Number of iterative feather-to-feather and surface clearance passes. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    bool usdGen:preserveLength = true (
+        doc = """Preserve rachis segment arc lengths during surface-conforming lay-down. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+}
+
+# UsdGenFeatherStyle — feather-aware styling (barb clumping, ruffle, fray, downy fluff, rigid jitter).
+class UsdGenFeatherStyle "UsdGenFeatherStyle" (
+    inherits = </UsdGenStyler>
+    customData = {
+        string className = "FeatherStyle"
+    }
+)
+{
+    float usdGen:barbClump = 0.0 (
+        doc = """Strength in [0, 1] clumping adjacent pennaceous barbs into cohesive barbule ribbons. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    int usdGen:barbClumpSize = 4 (
+        doc = """Number of adjacent barbs grouped into each clump ribbon. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:ruffle = 0.0 (
+        doc = """Out-of-plane organic barb ruffle displacement amplitude. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:fray = 0.0 (
+        doc = """Strength in [0, 1] unzipping and splaying random individual barbs along the vane edges. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:downyFluff = 0.0 (
+        doc = """Selective 3D lofting and curl amplification on downy (plumulaceous) barbs. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:arch = 0.0 (
+        doc = """Additional along-rachis bend in degrees applied coherently to rachis and attached barbs. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:twist = 0.0 (
+        doc = """Additional along-rachis twist in degrees applied coherently to the vane. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:cupping = 0.0 (
+        doc = """Additional transverse vane cupping curvature. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float2[] usdGen:profile:knots = [(0, 0), (0.3, 0.7), (1, 1)] (
+        doc = """(position, value) styling envelope along the rachis. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:pitchJitter = 0.0 (
+        doc = """Per-feather rigid pitch jitter in degrees around the root lateral axis. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:yawJitter = 0.0 (
+        doc = """Per-feather rigid yaw jitter in degrees around the root normal axis. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:rollJitter = 0.0 (
+        doc = """Per-feather rigid roll jitter in degrees around the rachis axis. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:scaleJitter = 0.0 (
+        doc = """Per-feather rigid uniform scale jitter fraction in [0, 0.9]. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+}
+
+# UsdGenFeatherStamp — stamps textures or generates procedural feather patterns into per-CV primvars.
+class UsdGenFeatherStamp "UsdGenFeatherStamp" (
+    inherits = </UsdGenStyler>
+    customData = {
+        string className = "FeatherStamp"
+    }
+)
+{
+    uniform token usdGen:stampMode = "procedural" (
+        doc = """Color generation mode: procedural (in featherUV), imageMap (samples usdGen:colorMap in featherUV), surfaceMap (samples usdGen:surfaceColorMap at rootUV), or blend (combines feather pattern/texture with body surfaceColorMap). Expression evaluation: groom (once per operator)."""
+        allowedTokens = ["procedural", "imageMap", "surfaceMap", "blend"]
+    )
+    uniform token usdGen:pattern = "barred" (
+        doc = """Procedural feather pattern: gradient, barred, ocellated (eyespot), scalloped, mottled, or striped. Expression evaluation: groom (once per operator)."""
+        allowedTokens = ["gradient", "barred", "ocellated", "scalloped", "mottled", "striped"]
+    )
+    color3f usdGen:baseColor = (0.48, 0.34, 0.22) (
+        doc = """Primary linear vane albedo. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    color3f usdGen:secondaryColor = (0.10, 0.07, 0.05) (
+        doc = """Secondary linear albedo for bars, borders, pupils, and tip bands. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    color3f usdGen:accentColor = (0.12, 0.52, 0.64) (
+        doc = """Accent/iridescent linear albedo for eyespot rings, bar borders, and streaks. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    color3f usdGen:rachisColor = (0.62, 0.56, 0.44) (
+        doc = """Linear albedo of the central rachis shaft. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    color3f usdGen:calamusColor = (0.76, 0.72, 0.62) (
+        doc = """Linear albedo of the bare quill base (calamus). Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    color3f usdGen:downyColor = (0.58, 0.54, 0.48) (
+        doc = """Linear albedo of the plumulaceous downy base barbs. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:patternFrequency = 6.0 (
+        doc = """Frequency of bars, stripes, or mottle cells in feather UV space. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:patternContrast = 0.85 (
+        doc = """Pattern contrast in [0, 1]. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:barChevron = 0.28 (
+        doc = """V-chevron sweep angle of transverse bars across the vane in [-1, 1]. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:eyeCenterV = 0.76 (
+        doc = """Longitudinal center coordinate v in [0, 1] of the ocellated eyespot. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:eyeRadius = 0.22 (
+        doc = """Radius of the ocellated eyespot in feather UV space. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:surfaceBlend = 0.5 (
+        doc = """Blend factor in [0, 1] for surfaceColorMap in blend mode. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:iridescence = 0.0 (
+        doc = """Structural iridescence strength in [0, 1] baked into featherIridescence. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:rachisRoughness = 0.22 (
+        doc = """Surface roughness for glossy keratin rachis shafts. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:barbRoughness = 0.48 (
+        doc = """Surface roughness for silky pennaceous barbs. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:downyRoughness = 0.78 (
+        doc = """Surface roughness for matte plumulaceous downy barbs. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:hueJitter = 0.02 (
+        doc = """Per-feather coherent HSV hue jitter in turns. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:saturationJitter = 0.05 (
+        doc = """Per-feather coherent HSV saturation jitter. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    float usdGen:valueJitter = 0.08 (
+        doc = """Per-feather coherent HSV brightness jitter. Expression evaluation: groom (once per operator)."""
+        customData = { dictionary usdGen = { string evaluation = "groom" } }
+    )
+    rel usdGen:colorMap (
+        doc = """Optional UsdGenImageMap sampled in feather-local featherUV (u, v) space."""
+    )
+    rel usdGen:surfaceColorMap (
+        doc = """Optional UsdGenImageMap sampled at each feather's root surface UV (rootUV) for whole-body plumage markings."""
+    )
+}
+
+# ---------------------------------------------------------------------------
 # Maps (02-schema.md §2.12). Not chain nodes: no usdGen:input, readPhase,
 # space or enabled.
 # ---------------------------------------------------------------------------

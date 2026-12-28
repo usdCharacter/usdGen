@@ -145,6 +145,13 @@ target_link_libraries(testUsdGenScaleSparse PRIVATE usdGenTestUtils usdGenScales
 add_test(NAME testUsdGenScaleSparse COMMAND testUsdGenScaleSparse)
 set_tests_properties(testUsdGenScaleSparse PROPERTIES LABELS "T0;scales" TIMEOUT 60)
 
+# Feathers: rachis, barbs, non-interpenetrating surface lamination, feather styling,
+# procedural patterns and image texture stamping, and Hydra vertex displayColor publication.
+add_executable(testUsdGenFeathers tests/internal/usdGenFeathers/testUsdGenFeathers.cpp)
+target_link_libraries(testUsdGenFeathers PRIVATE usdGenTestUtils usdGenFeathers)
+add_test(NAME testUsdGenFeathers COMMAND testUsdGenFeathers)
+set_tests_properties(testUsdGenFeathers PROPERTIES LABELS "T0;feathers" TIMEOUT 60)
+
 # Step 4 gate 4: an exec-phase intern fails the cook (warns with checks off).
 add_executable(testUsdGenTokenChecks tests/internal/usdGen/testUsdGenTokenChecks.cpp)
 target_link_libraries(testUsdGenTokenChecks PRIVATE usdGenTestUtils)

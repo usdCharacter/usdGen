@@ -460,8 +460,13 @@ UsdGenTilePublication BuildTile(TileInputs const &in, UsdGenChunkGroup const &tv
     pub.hairT.reserve(tv.live[1]);
     pub.hairId.reserve(tv.live[0]);
 
-    std::optional<UsdGenCurvePlane> const displayColor =
-        _FindPlane(term, false, usdGenUsd::ToToken(hydraCurvesTokens::displayColor()));
+    std::optional<UsdGenCurvePlane> displayColor =
+        _FindPlane(term, true, usdGenUsd::ToToken(hydraCurvesTokens::displayColor()));
+    bool const displayColorPerCv = displayColor.has_value();
+    if (!displayColor) {
+        displayColor =
+            _FindPlane(term, false, usdGenUsd::ToToken(hydraCurvesTokens::displayColor()));
+    }
     struct ExtraPlanePublication {
         std::optional<UsdGenCurvePlane> source;
         UsdGenPlane output;
@@ -617,7 +622,8 @@ UsdGenTilePublication BuildTile(TileInputs const &in, UsdGenChunkGroup const &tv
     // color arities resuming past their share) just push less.
     if (!term.rootUV.empty())
         pub.st.reserve(tv.live[0]);
-    if (colorMode == Preview && previewColors.perCv)
+    if ((colorMode == Preview && previewColors.perCv) ||
+        (colorMode == Plane && displayColorPerCv))
         pub.displayColor.reserve(tv.live[1]);
     else if (colorMode != NoColor)
         pub.displayColor.reserve(tv.live[0]);
@@ -698,9 +704,14 @@ UsdGenTilePublication BuildTile(TileInputs const &in, UsdGenChunkGroup const &tv
                         pub.displayColor.push_back(g < colors.size()
                             ? colors[g] : UsdGenPreviewMissingColor());
                     }
-                } else if (colorMode == Plane)
-                    _GatherColor(*displayColor, g, p0, &pub.displayColor);
-                else if (colorMode == SourcePlane)
+                } else if (colorMode == Plane) {
+                    if (displayColorPerCv) {
+                        for (uint32_t v = 0; v < len; ++v)
+                            _GatherColor(*displayColor, g, p0 + v, &pub.displayColor);
+                    } else {
+                        _GatherColor(*displayColor, g, p0, &pub.displayColor);
+                    }
+                } else if (colorMode == SourcePlane)
                     _GatherColor(*sourceColor, g, p0, &pub.displayColor);
                 else if (colorMode == Root)
                     pub.displayColor.push_back(look.rootColor);

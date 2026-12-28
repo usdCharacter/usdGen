@@ -1,0 +1,2 @@
+# link-ratchet baseline for no-pxr-link-below-hosts (usdGenFeathers).
+# 0 hits.

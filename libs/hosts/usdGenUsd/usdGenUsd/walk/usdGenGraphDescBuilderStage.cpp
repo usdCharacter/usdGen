@@ -1198,7 +1198,11 @@ BuildGraphDescFromStage(
             // Length's length masks. Any number of targets (multiplied).
             bool const isMaskMap =
                 (node.type == TfToken("UsdGenScatter") && fullName == "usdGen:densityMap") ||
-                (node.type == TfToken("UsdGenLength") && fullName == "usdGen:lengthMap");
+                ((node.type == TfToken("UsdGenLength") ||
+                  node.type == TfToken("UsdGenFeatherRachis")) &&
+                 fullName == "usdGen:lengthMap") ||
+                (node.type == TfToken("UsdGenFeatherStamp") &&
+                 (fullName == "usdGen:colorMap" || fullName == "usdGen:surfaceColorMap"));
             SdfPathVector *bucket = &node.references;
             if (isMaskMap) {
                 SdfPathVector targets;

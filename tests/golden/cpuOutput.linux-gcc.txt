@@ -1756,6 +1756,134 @@ chain/scales/jitter tiles n=0 curves=0 cvs=0
 chain/scales/jitter tiles.counts cbf29ce484222325
 chain/scales/jitter tiles.points cbf29ce484222325
 chain/scales/jitter tiles.widths cbf29ce484222325
+chain/feathers/rachis status ok
+chain/feathers/rachis counts curves=24 cvs=216
+chain/feathers/rachis px n=216 813f33aa60274fb5
+chain/feathers/rachis py n=216 e0e2096fd2a3712d
+chain/feathers/rachis pz n=216 4b1535f629db1b4e
+chain/feathers/rachis width n=216 e3db52e327fd73a5
+chain/feathers/rachis hairT n=216 0d615e1000690865
+chain/feathers/rachis rest n=216 520859ff3b175cd6
+chain/feathers/rachis curveId n=24 8092be7d3f1a0412
+chain/feathers/rachis cvOffsets n=0 cbf29ce484222325
+chain/feathers/rachis rootPrim n=24 a38fd3194274c0b8
+chain/feathers/rachis rootUV n=24 5aaa32cf70155285
+chain/feathers/rachis rootT n=24 217dabe509a99bf7
+chain/feathers/rachis rootN n=24 44853e50bccef559
+chain/feathers/rachis rootB n=24 edf9da726dada5a3
+chain/feathers/rachis cv:featherUV float/vertex/2 n=432 67ed7f60bab63c25
+chain/feathers/rachis curve:featherId int/uniform/1 n=24 49684e18280b7d65
+chain/feathers/rachis curve:featherLayer int/uniform/1 n=24 0243cfa845185aa5
+chain/feathers/rachis curve:featherPart int/uniform/1 n=24 0243cfa845185aa5
+chain/feathers/rachis curve:featherRachisT float/uniform/1 n=24 0243cfa845185aa5
+chain/feathers/rachis curve:featherSide float/uniform/1 n=24 0243cfa845185aa5
+chain/feathers/rachis tiles n=1 curves=24 cvs=216
+chain/feathers/rachis tiles.counts edb3bbfeb8f2f2b5
+chain/feathers/rachis tiles.points c5397ba5629ca15e
+chain/feathers/rachis tiles.widths 6a0988814b73b19d
+chain/feathers/barbs status ok
+chain/feathers/barbs counts curves=504 cvs=2616
+chain/feathers/barbs px n=2616 ba981f7bb3d682db
+chain/feathers/barbs py n=2616 74771878ecf72bb3
+chain/feathers/barbs pz n=2616 65761816a17be1ac
+chain/feathers/barbs width n=2616 533c90c9df93db85
+chain/feathers/barbs hairT n=2616 26737ab432670467
+chain/feathers/barbs rest n=2616 2012591c76c83184
+chain/feathers/barbs curveId n=504 56bb81ff917d3332
+chain/feathers/barbs cvOffsets n=505 16b0f37d91edfb14
+chain/feathers/barbs rootPrim n=504 291b957fee5065d8
+chain/feathers/barbs rootUV n=504 b668c62ef4cb479d
+chain/feathers/barbs rootT n=504 45707650b114d07b
+chain/feathers/barbs rootN n=504 7b9f86584d90c800
+chain/feathers/barbs rootB n=504 7fa3f4840edde658
+chain/feathers/barbs cv:featherUV float/vertex/2 n=5232 415b457380c331ac
+chain/feathers/barbs curve:featherId int/uniform/1 n=504 59ae3255440d67e5
+chain/feathers/barbs curve:featherLayer int/uniform/1 n=504 3882fe847adf30a5
+chain/feathers/barbs curve:featherPart int/uniform/1 n=504 d395531e50f579a5
+chain/feathers/barbs curve:featherRachisT float/uniform/1 n=504 7490d5e93acc92e5
+chain/feathers/barbs curve:featherSide float/uniform/1 n=504 20cc83211c4d77a5
+chain/feathers/barbs tiles n=1 curves=504 cvs=2616
+chain/feathers/barbs tiles.counts 0059a468c5f71db5
+chain/feathers/barbs tiles.points f3e3fbcbdee14cfa
+chain/feathers/barbs tiles.widths acaf6a60f94a007f
+chain/feathers/lay status ok
+chain/feathers/lay counts curves=504 cvs=2616
+chain/feathers/lay px n=2616 5cbf2222f01326bc
+chain/feathers/lay py n=2616 4adcda72de865f42
+chain/feathers/lay pz n=2616 4f4d47dba02017e8
+chain/feathers/lay width n=2616 533c90c9df93db85
+chain/feathers/lay hairT n=2616 26737ab432670467
+chain/feathers/lay rest n=2616 623cd697c86f6505
+chain/feathers/lay curveId n=504 56bb81ff917d3332
+chain/feathers/lay cvOffsets n=505 16b0f37d91edfb14
+chain/feathers/lay rootPrim n=504 291b957fee5065d8
+chain/feathers/lay rootUV n=504 b668c62ef4cb479d
+chain/feathers/lay rootT n=504 e3865599cb19495e
+chain/feathers/lay rootN n=504 7b9f86584d90c800
+chain/feathers/lay rootB n=504 cf2bfa17e0c52a9a
+chain/feathers/lay cv:featherUV float/vertex/2 n=5232 a52a8437257bdbeb
+chain/feathers/lay curve:featherId int/uniform/1 n=504 59ae3255440d67e5
+chain/feathers/lay curve:featherLayer int/uniform/1 n=504 0368372b5f1fef97
+chain/feathers/lay curve:featherPart int/uniform/1 n=504 d395531e50f579a5
+chain/feathers/lay curve:featherRachisT float/uniform/1 n=504 7490d5e93acc92e5
+chain/feathers/lay curve:featherSide float/uniform/1 n=504 20cc83211c4d77a5
+chain/feathers/lay tiles n=1 curves=504 cvs=2616
+chain/feathers/lay tiles.counts 0059a468c5f71db5
+chain/feathers/lay tiles.points 73081c80b28bdb3c
+chain/feathers/lay tiles.widths acaf6a60f94a007f
+chain/feathers/style status ok
+chain/feathers/style counts curves=504 cvs=2616
+chain/feathers/style px n=2616 0603b7b3325b8219
+chain/feathers/style py n=2616 0c6e2c976d001bfe
+chain/feathers/style pz n=2616 02fad9f78201705f
+chain/feathers/style width n=2616 533c90c9df93db85
+chain/feathers/style hairT n=2616 26737ab432670467
+chain/feathers/style rest n=2616 623cd697c86f6505
+chain/feathers/style curveId n=504 56bb81ff917d3332
+chain/feathers/style cvOffsets n=505 16b0f37d91edfb14
+chain/feathers/style rootPrim n=504 291b957fee5065d8
+chain/feathers/style rootUV n=504 b668c62ef4cb479d
+chain/feathers/style rootT n=504 e3865599cb19495e
+chain/feathers/style rootN n=504 7b9f86584d90c800
+chain/feathers/style rootB n=504 cf2bfa17e0c52a9a
+chain/feathers/style cv:featherUV float/vertex/2 n=5232 a52a8437257bdbeb
+chain/feathers/style curve:featherId int/uniform/1 n=504 59ae3255440d67e5
+chain/feathers/style curve:featherLayer int/uniform/1 n=504 3882fe847adf30a5
+chain/feathers/style curve:featherPart int/uniform/1 n=504 d395531e50f579a5
+chain/feathers/style curve:featherRachisT float/uniform/1 n=504 7490d5e93acc92e5
+chain/feathers/style curve:featherSide float/uniform/1 n=504 20cc83211c4d77a5
+chain/feathers/style tiles n=1 curves=504 cvs=2616
+chain/feathers/style tiles.counts 0059a468c5f71db5
+chain/feathers/style tiles.points 79d5f888475d89fe
+chain/feathers/style tiles.widths acaf6a60f94a007f
+chain/feathers/stamp status ok
+chain/feathers/stamp counts curves=504 cvs=2616
+chain/feathers/stamp px n=2616 90941dd436ad502c
+chain/feathers/stamp py n=2616 a97813d4f8b7607f
+chain/feathers/stamp pz n=2616 39237cb2b0e4543e
+chain/feathers/stamp width n=2616 533c90c9df93db85
+chain/feathers/stamp hairT n=2616 26737ab432670467
+chain/feathers/stamp rest n=2616 623cd697c86f6505
+chain/feathers/stamp curveId n=504 56bb81ff917d3332
+chain/feathers/stamp cvOffsets n=505 16b0f37d91edfb14
+chain/feathers/stamp rootPrim n=504 291b957fee5065d8
+chain/feathers/stamp rootUV n=504 b668c62ef4cb479d
+chain/feathers/stamp rootT n=504 e3865599cb19495e
+chain/feathers/stamp rootN n=504 7b9f86584d90c800
+chain/feathers/stamp rootB n=504 cf2bfa17e0c52a9a
+chain/feathers/stamp cv:displayColor float/vertex/3 n=7848 4385f48769d310a5
+chain/feathers/stamp cv:featherIridescence float/vertex/1 n=2616 b80fea39d250cac9
+chain/feathers/stamp cv:featherRoughness float/vertex/1 n=2616 770ba70556da7325
+chain/feathers/stamp cv:featherUV float/vertex/2 n=5232 a52a8437257bdbeb
+chain/feathers/stamp curve:featherId int/uniform/1 n=504 59ae3255440d67e5
+chain/feathers/stamp curve:featherLayer int/uniform/1 n=504 3882fe847adf30a5
+chain/feathers/stamp curve:featherPart int/uniform/1 n=504 d395531e50f579a5
+chain/feathers/stamp curve:featherRachisT float/uniform/1 n=504 7490d5e93acc92e5
+chain/feathers/stamp curve:featherSide float/uniform/1 n=504 20cc83211c4d77a5
+chain/feathers/stamp tiles n=1 curves=504 cvs=2616
+chain/feathers/stamp tiles.counts 0059a468c5f71db5
+chain/feathers/stamp tiles.points 728c4cc172a480b3
+chain/feathers/stamp tiles.widths acaf6a60f94a007f
 probe/UsdGenBend/node.enabled=false status ok
 probe/UsdGenBend/node.enabled=false all curves=64 cvs=512 d629b88aa5e99f36
 probe/UsdGenBend/node.seed=8 status ok
@@ -3298,6 +3426,258 @@ example/expression-width-plane.usda:/World/Groom/Fur tiles n=2 curves=800 cvs=96
 example/expression-width-plane.usda:/World/Groom/Fur tiles.counts 2405c939f0714934
 example/expression-width-plane.usda:/World/Groom/Fur tiles.points 47eeae16ae8e7a85
 example/expression-width-plane.usda:/World/Groom/Fur tiles.widths 233e4aa45fa6f5ae
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage status ok
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage counts curves=15435 cvs=93345
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage px n=93345 d9612042b4e84cab
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage py n=93345 769d603b6546c177
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage pz n=93345 e69bfd116eb8d33a
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage width n=93345 7513fca7506cdb31
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage hairT n=93345 81faeb1659f44c55
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage rest n=93345 bba604d0228fdc8b
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage curveId n=15435 4878d7cff96b5427
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage cvOffsets n=15436 dbfc22af41b16760
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage rootPrim n=15435 4a01c2f971e61520
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage rootUV n=15435 225c82edc57a17a6
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage rootT n=15435 86087084c7256122
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage rootN n=15435 c210de2708df3b18
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage rootB n=15435 893fd486cae7ce22
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage cv:displayColor float/vertex/3 n=280035 457c9ebc9bbccffe
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage cv:featherIridescence float/vertex/1 n=93345 d01ab7bcebd11585
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage cv:featherRoughness float/vertex/1 n=93345 10f0118e83cbd445
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage cv:featherUV float/vertex/2 n=186690 406d51c9b14ad89d
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage curve:featherId int/uniform/1 n=15435 942093e9058453e6
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage curve:featherLayer int/uniform/1 n=15435 1f1374e0452744ae
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage curve:featherPart int/uniform/1 n=15435 02696fbee12f5105
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage curve:featherRachisT float/uniform/1 n=15435 ba2ccbb2d0368905
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage curve:featherSide float/uniform/1 n=15435 6100b72fc5e88255
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage tiles n=31 curves=15435 cvs=93345
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage tiles.counts c379be88ebf32c91
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage tiles.points 3d3e1e7d8de000ce
+example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage tiles.widths b9e9f4aa762ea7c5
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige status ok
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige counts curves=257 cvs=2065
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige px n=2065 9f16389967909d9e
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige py n=2065 07615694fb2fc5e1
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige pz n=2065 6fcda00272fdb040
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige width n=2065 6ce77701426204b6
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige hairT n=2065 6910d8b29ef13407
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige rest n=2065 1ef73799f832c61a
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige curveId n=257 dbc986b4d45f7b86
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige cvOffsets n=258 04a2294ebd691b8c
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige rootPrim n=257 1d2483ad5f2163f5
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige rootUV n=257 874e1954783a5175
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige rootT n=257 6064ecf0ccd9ed8f
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige rootN n=257 cfd5e90f393ae8ea
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige rootB n=257 dccd798b29881311
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige cv:displayColor float/vertex/3 n=6195 a5ec445c6b0e6e58
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige cv:featherIridescence float/vertex/1 n=2065 61e3ba960d9b91c5
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige cv:featherRoughness float/vertex/1 n=2065 4aa4b73b646694a5
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige cv:featherUV float/vertex/2 n=4130 f7c831858b212480
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige curve:featherId int/uniform/1 n=257 1d2483ad5f2163f5
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige curve:featherLayer int/uniform/1 n=257 1d2483ad5f2163f5
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige curve:featherPart int/uniform/1 n=257 287bef25deae7056
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige curve:featherRachisT float/uniform/1 n=257 e1390cbc5b072213
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige curve:featherSide float/uniform/1 n=257 225fe3ebd0183bf5
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige tiles n=1 curves=257 cvs=2065
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige tiles.counts 96451f2fb7ed3424
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige tiles.points febc65c437b8b476
+example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige tiles.widths dd0121165e9ffcf7
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus status ok
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus counts curves=265 cvs=2129
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus px n=2129 a5b43d112cc602b4
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus py n=2129 a6cf5fe55b258e00
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus pz n=2129 ffbe88ca94323c71
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus width n=2129 6ce8085cb181d58d
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus hairT n=2129 5295224453e7ecbf
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus rest n=2129 b7fb3f6782d48e76
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus curveId n=265 a0766e63410c4596
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus cvOffsets n=266 cfae9a075558548c
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus rootPrim n=265 e3d6659a603e9e75
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus rootUV n=265 e7f584c522d133f5
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus rootT n=265 7f59949499b92db5
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus rootN n=265 ab44cc9d6cdd4bcd
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus rootB n=265 31b7f1c65716c3cb
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus cv:displayColor float/vertex/3 n=6387 3f787264495678f6
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus cv:featherIridescence float/vertex/1 n=2129 55c89b41980cb5cb
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus cv:featherRoughness float/vertex/1 n=2129 dd571b4f9d520545
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus cv:featherUV float/vertex/2 n=4258 877c74e888832c3a
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus curve:featherId int/uniform/1 n=265 e3d6659a603e9e75
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus curve:featherLayer int/uniform/1 n=265 e3d6659a603e9e75
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus curve:featherPart int/uniform/1 n=265 8d56932b964111c4
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus curve:featherRachisT float/uniform/1 n=265 c8c36e32841444e0
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus curve:featherSide float/uniform/1 n=265 4d483f4296f79d35
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus tiles n=1 curves=265 cvs=2129
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus tiles.counts 5707a4819de15824
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus tiles.points 242b962c044c4bb8
+example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus tiles.widths 508d2405f176848c
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped status ok
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped counts curves=249 cvs=1999
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped px n=1999 4d0748b3d2d76695
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped py n=1999 195cf92b24d1ceb9
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped pz n=1999 cd1123a3b8e0c5e6
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped width n=1999 b89fea0dc805fef8
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped hairT n=1999 ea65256864d8d333
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped rest n=1999 cc0e6ab5145494bd
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped curveId n=249 f1b3ded5e94e0ca6
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped cvOffsets n=250 3adf106d306ac166
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped rootPrim n=249 9e1500e5d3a16975
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped rootUV n=249 fd72c20059e5eef5
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped rootT n=249 ef5496b66b554b9b
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped rootN n=249 3a68970b10903002
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped rootB n=249 9248250fe4ddfcb9
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped cv:displayColor float/vertex/3 n=5997 d1849a6e4e6a69bc
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped cv:featherIridescence float/vertex/1 n=1999 10a9382b4d2435a9
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped cv:featherRoughness float/vertex/1 n=1999 2b46bd47321fa425
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped cv:featherUV float/vertex/2 n=3998 a958215dcc0faa05
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped curve:featherId int/uniform/1 n=249 9e1500e5d3a16975
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped curve:featherLayer int/uniform/1 n=249 9e1500e5d3a16975
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped curve:featherPart int/uniform/1 n=249 9f2aa69118a5de36
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped curve:featherRachisT float/uniform/1 n=249 367f7201a04a2f25
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped curve:featherSide float/uniform/1 n=249 8b95a0631ec69cb5
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped tiles n=1 curves=249 cvs=1999
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped tiles.counts d2e2fc0ba7560d9a
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped tiles.points 1ca7ddcd89a8929c
+example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped tiles.widths 24d6062d54057fbe
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped status ok
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped counts curves=265 cvs=2129
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped px n=2129 7907f4ef63b24154
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped py n=2129 1032cb0a90a4fb19
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped pz n=2129 97f2ef76055d137d
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped width n=2129 24a7966d74df63d9
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped hairT n=2129 1cadb732400b1703
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped rest n=2129 01e470302f89fd35
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped curveId n=265 a0766e63410c4596
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped cvOffsets n=266 cfae9a075558548c
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped rootPrim n=265 e3d6659a603e9e75
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped rootUV n=265 e7f584c522d133f5
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped rootT n=265 ab8d1b5a2cd8d86b
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped rootN n=265 6426a6137e165a7d
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped rootB n=265 31ba4e7effe1bcb3
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped cv:displayColor float/vertex/3 n=6387 c26ab17fad6db105
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped cv:featherIridescence float/vertex/1 n=2129 8adc16845953d68e
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped cv:featherRoughness float/vertex/1 n=2129 d4a2faa4e3e60625
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped cv:featherUV float/vertex/2 n=4258 27db4b8f80cfa23d
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped curve:featherId int/uniform/1 n=265 e3d6659a603e9e75
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped curve:featherLayer int/uniform/1 n=265 e3d6659a603e9e75
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped curve:featherPart int/uniform/1 n=265 15c9dfd25d2dc9a6
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped curve:featherRachisT float/uniform/1 n=265 17cc2af5119fb90b
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped curve:featherSide float/uniform/1 n=265 4d483f4296f79d35
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped tiles n=1 curves=265 cvs=2129
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped tiles.counts 5707a4819de15824
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped tiles.points 56c929dd86feaf09
+example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped tiles.widths 2f50314e9981f980
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled status ok
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled counts curves=249 cvs=2001
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled px n=2001 3226e0382be1f48a
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled py n=2001 71fe2cde3ccfe0c1
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled pz n=2001 2fbbb22fa910b0c7
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled width n=2001 cc307f56ade79414
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled hairT n=2001 a2dfe5cfe786a861
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled rest n=2001 1367eb5351ef3807
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled curveId n=249 f1b3ded5e94e0ca6
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled cvOffsets n=250 4d1f4176f8a7dbf9
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled rootPrim n=249 9e1500e5d3a16975
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled rootUV n=249 fd72c20059e5eef5
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled rootT n=249 a2ae80d8fbb4ef03
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled rootN n=249 945abf0b1784201c
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled rootB n=249 3bb58455c7bf8873
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled cv:displayColor float/vertex/3 n=6003 51d7d64179971aa6
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled cv:featherIridescence float/vertex/1 n=2001 e5e83b97525543c7
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled cv:featherRoughness float/vertex/1 n=2001 4c084e30be4e72c5
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled cv:featherUV float/vertex/2 n=4002 4b5643521928859f
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled curve:featherId int/uniform/1 n=249 9e1500e5d3a16975
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled curve:featherLayer int/uniform/1 n=249 9e1500e5d3a16975
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled curve:featherPart int/uniform/1 n=249 d594374ed1419014
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled curve:featherRachisT float/uniform/1 n=249 367f7201a04a2f25
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled curve:featherSide float/uniform/1 n=249 8b95a0631ec69cb5
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled tiles n=1 curves=249 cvs=2001
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled tiles.counts d7c8c956e40b1024
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled tiles.points 8e9c0edee49faad8
+example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled tiles.widths b38e2a2d47befe18
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage status ok
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage counts curves=9021 cvs=54591
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage px n=54591 25a211f1d2209407
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage py n=54591 dcd18e30aaaabe13
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage pz n=54591 6676008294d12be6
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage width n=54591 29f0520fd4ac6726
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage hairT n=54591 97fa4291f8c5326d
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage rest n=54591 d85371bc5f571d55
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage curveId n=9021 15445b9793ecc17c
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage cvOffsets n=9022 436d693784d83ffb
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage rootPrim n=9021 8ca0aa0a8b0ad689
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage rootUV n=9021 29c8dd03579651ae
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage rootT n=9021 e4a85679797ba042
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage rootN n=9021 5dfef79ec12cd93d
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage rootB n=9021 6cd5b1cd85e3f7e8
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage cv:displayColor float/vertex/3 n=163773 907cb281ddfd9eb5
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage cv:featherIridescence float/vertex/1 n=54591 785f31fe666a6100
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage cv:featherRoughness float/vertex/1 n=54591 eeeea6bdfcad30f5
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage cv:featherUV float/vertex/2 n=109182 c9e0220b30005381
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage curve:featherId int/uniform/1 n=9021 d0394bf0c7745229
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage curve:featherLayer int/uniform/1 n=9021 4bf54d10c6d3e1a0
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage curve:featherPart int/uniform/1 n=9021 77956cd38b8d4966
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage curve:featherRachisT float/uniform/1 n=9021 70ecedba649608a6
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage curve:featherSide float/uniform/1 n=9021 257d5736f9143db5
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage tiles n=18 curves=9021 cvs=54591
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage tiles.counts af7722d86ecd72af
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage tiles.points 405429ce3e2a74dc
+example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage tiles.widths c22b069e9394105c
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage status ok
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage counts curves=9021 cvs=54591
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage px n=54591 12e408d3fb0ac684
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage py n=54591 48b856289b144823
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage pz n=54591 91cc04abc56f8610
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage width n=54591 29f0520fd4ac6726
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage hairT n=54591 5623068ab6800d44
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage rest n=54591 9516722f37758dbf
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage curveId n=9021 a6c992e412f58a58
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage cvOffsets n=9022 436d693784d83ffb
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage rootPrim n=9021 52e691e08f5cd7d9
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage rootUV n=9021 56f7116e983fae4e
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage rootT n=9021 7baf62033f6579f0
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage rootN n=9021 fa6179dc72e8b94c
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage rootB n=9021 075f2dd07b5b598a
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage cv:displayColor float/vertex/3 n=163773 4e955718eb0bfbf0
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage cv:featherIridescence float/vertex/1 n=54591 ee47468609159522
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage cv:featherRoughness float/vertex/1 n=54591 eeeea6bdfcad30f5
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage cv:featherUV float/vertex/2 n=109182 a0a2b66bded7f993
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage curve:featherId int/uniform/1 n=9021 d0394bf0c7745229
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage curve:featherLayer int/uniform/1 n=9021 952a54af69a832b5
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage curve:featherPart int/uniform/1 n=9021 77956cd38b8d4966
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage curve:featherRachisT float/uniform/1 n=9021 70ecedba649608a6
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage curve:featherSide float/uniform/1 n=9021 257d5736f9143db5
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage tiles n=18 curves=9021 cvs=54591
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage tiles.counts af7722d86ecd72af
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage tiles.points d6e3804f09e2bfc1
+example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage tiles.widths c22b069e9394105c
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage status ok
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage counts curves=12524 cvs=75764
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage px n=75764 35c204774e8bd039
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage py n=75764 b37c590a6229edf1
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage pz n=75764 69f882e9fcdda9ae
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage width n=75764 ba85277d085e5969
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage hairT n=75764 d0578f5af2a798a7
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage rest n=75764 e1cd46c342b9f8b9
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage curveId n=12524 343f402fdfad13cf
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage cvOffsets n=12525 9b62e20e4bfbad3d
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage rootPrim n=12524 16154c77ae102d16
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage rootUV n=12524 27a01ec5e0ea5abd
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage rootT n=12524 bf400c76786722fe
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage rootN n=12524 69b7e3a9522ad157
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage rootB n=12524 9d0f1fe0875baaec
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage cv:displayColor float/vertex/3 n=227292 3a5d50d2d9afd94a
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage cv:featherIridescence float/vertex/1 n=75764 3fe6ccc0b0d618af
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage cv:featherRoughness float/vertex/1 n=75764 2753d912bdcc7bad
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage cv:featherUV float/vertex/2 n=151528 d2b1e5b1901af816
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage curve:featherId int/uniform/1 n=12524 9b3b1e29609d1545
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage curve:featherLayer int/uniform/1 n=12524 c1c6e24345d991ad
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage curve:featherPart int/uniform/1 n=12524 5524ad839c2f31b4
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage curve:featherRachisT float/uniform/1 n=12524 cb870c3621e264a8
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage curve:featherSide float/uniform/1 n=12524 0c6c75a2078d9f65
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage tiles n=25 curves=12524 cvs=75764
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage tiles.counts 1a4115f5f8f7df0d
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage tiles.points 42e45dcb018facdb
+example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage tiles.widths 6a9030a2c7a47280
 example/felt/felt_sphere.usda:/FeltSphere/Groom/Felt status ok
 example/felt/felt_sphere.usda:/FeltSphere/Groom/Felt counts curves=296707 cvs=3560484
 example/felt/felt_sphere.usda:/FeltSphere/Groom/Felt px n=3560484 cbd1035218cbf1ce

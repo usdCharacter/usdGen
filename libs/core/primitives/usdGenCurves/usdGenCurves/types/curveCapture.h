@@ -13,7 +13,7 @@
 namespace usdGen {
 
 /// A capture that may own a builder buffer (a generator's output topology).
-struct UsdGenCurveCapture : UsdGenCapture
+struct USDGEN_CURVES_API UsdGenCurveCapture : UsdGenCapture
 {
     UsdGenCurveBuffer const &Buffer() const { return _buffer; }
     UsdGenCurveBuffer &MutableBuffer() { return _buffer; }
@@ -23,7 +23,7 @@ struct UsdGenCurveCapture : UsdGenCapture
     /// OwnsBuffer(): the buffer as a set with the buffer's own versions (a
     /// copy per call; the scheduler converts once per capture). Null
     /// otherwise or when inconsistent.
-    USDGEN_CURVES_API UsdGenRef<const UsdGenElementSet> Output() const override;
+    UsdGenRef<const UsdGenElementSet> Output() const override;
 
 protected:
     UsdGenCurveBuffer _buffer;

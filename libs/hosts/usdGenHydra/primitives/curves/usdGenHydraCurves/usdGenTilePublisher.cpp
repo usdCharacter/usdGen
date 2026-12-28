@@ -304,6 +304,16 @@ _Assemble(usdGen::UsdGenTilePublication const &tile,
                  _Primvar(_Samp(packed), usdGenUsd::ToTf(plane.interpolation)));
             continue;
         }
+        if (plane.name == "featherUV" && plane.arity == 2 &&
+            plane.f.size() == totalCvs * 2) {
+            VtVec2fArray packed(totalCvs);
+            for (size_t i = 0; i < totalCvs; ++i)
+                packed[i] = GfVec2f(plane.f[2 * i], plane.f[2 * i + 1]);
+            _Add(&pvNames, &pvValues, usdGenUsd::ToTf(plane.name),
+                 _Primvar(_Samp(packed), usdGenUsd::ToTf(plane.interpolation),
+                          TfToken("textureCoordinate")));
+            continue;
+        }
         if (plane.type == "int") {
             values = _Samp(usdGenUsd::ToVt(plane.i));
         } else {

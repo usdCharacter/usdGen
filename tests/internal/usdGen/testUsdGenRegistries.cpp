@@ -205,8 +205,8 @@ void TestRegistration()
     UsdGenOpRegistry const &ops = UsdGenOpRegistry::Get();
     Check(ops.ParamEvaluator().create != nullptr, "usdGenExpr registers the parameter evaluator");
     Check(UsdGenCreateParamEvaluatorState() != nullptr, "an evaluator state is made");
-    // 32 from usdGen and the curve primitives, plus ScaleGrow and ScaleJitter (usdGenScales).
-    Check(ops.Count() == 34, "34 built-in ops registered, got " + std::to_string(ops.Count()));
+    // 32 from usdGen and the curve primitives, plus 2 from usdGenScales and 5 from usdGenFeathers.
+    Check(ops.Count() == 39, "39 built-in ops registered, got " + std::to_string(ops.Count()));
     Check(!ops.IsFrozen(), "registry is open before the first compile");
     Check(UsdGenRegisterStatic(&RegisterTestLibrary), "UsdGenRegisterStatic");
     Check(g_reg.test != UsdGenOpId::Invalid, "test op registers");
@@ -217,7 +217,7 @@ void TestRegistration()
     Check(g_reg.noCreate == UsdGenOpId::Invalid, "a def without create is rejected");
     Check(g_reg.tooMany == UsdGenOpId::Invalid, "more than kUsdGenMaxParamsPerOp is rejected");
     Check(g_reg.builtinDuplicate == UsdGenOpId::Invalid, "a built-in's name is rejected");
-    Check(ops.Count() == 36, "rejected defs take no id");
+    Check(ops.Count() == 41, "rejected defs take no id");
     Check(g_reg.type != UsdGenTypeId::Invalid && g_reg.typeDuplicate == UsdGenTypeId::Invalid,
           "type registers once");
     Check(g_reg.kernel && !g_reg.kernelDuplicate && !g_reg.kernelBadOp,

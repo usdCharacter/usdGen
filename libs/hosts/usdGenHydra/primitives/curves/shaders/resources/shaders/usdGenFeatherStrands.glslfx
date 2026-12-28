@@ -1,0 +1,247 @@
+-- glslfx version 0.1
+
+// Copyright (c) 2026 Nick Burkard
+// SPDX-License-Identifier: MIT
+//
+// usdGenFeatherStrands.glslfx — Storm (HdSt) surface shader for feather barbs
+// and rachii on BasisCurves prims. Preserves per-CV stamped displayColor
+// (textures and procedural feather patterns), adds anisotropic Kajiya-Kay
+// barb sheen, glossy keratin rachis specular via featherRoughness, view-angle
+// structural iridescence via featherIridescence, and backlit translucency.
+
+-- configuration
+{
+    "techniques": {
+        "default": {
+            "surfaceShader": {
+                "source": [ "UsdGenFeather.Surface" ]
+            }
+        }
+    },
+
+    "parameters": {
+        "baseColor": {
+            "default": [0.48, 0.34, 0.22],
+            "documentation": "Fallback linear albedo when no displayColor primvar is present."
+        },
+        "colorTint": {
+            "default": [1.0, 1.0, 1.0],
+            "documentation": "Multiplicative tint applied on top of displayColor."
+        },
+        "roughness": {
+            "default": 0.45,
+            "documentation": "Fallback anisotropic roughness when no featherRoughness primvar is present."
+        },
+        "specular": {
+            "default": 0.42,
+            "documentation": "Anisotropic barb/rachis specular sheen gain."
+        },
+        "iridescenceGain": {
+            "default": 0.65,
+            "documentation": "Strength of view-dependent structural iridescence driven by featherIridescence."
+        },
+        "iridescenceShift": {
+            "default": 0.32,
+            "documentation": "Hue shift span (in turns) across viewing angles for structural iridescence."
+        },
+        "iridescenceColor": {
+            "default": [0.14, 0.78, 0.66],
+            "documentation": "Base structural iridescence highlight color."
+        },
+        "translucency": {
+            "default": 0.35,
+            "documentation": "Backlit forward-scattering translucency through thin feather vanes."
+        },
+        "diffuseWrap": {
+            "default": 0.42,
+            "documentation": "Soft wrap-diffuse factor for silky/velvety barb appearance."
+        },
+        "ambientFill": {
+            "default": 0.24,
+            "documentation": "Ambient/dome sky fill multiplier."
+        },
+        "selfShadow": {
+            "default": 0.45,
+            "documentation": "Optical depth self-shadowing attenuation from furTauP/furTauN."
+        },
+        "opacity": {
+            "default": 1.0,
+            "documentation": "Constant opacity multiplier."
+        }
+    },
+
+    "attributes": {
+        "hairId": { "type": "float", "default": 0.0 },
+        "hairT": { "type": "float", "default": 0.0 },
+        "st": { "type": "vec2", "default": [0.0, 0.0] },
+        "featherUV": { "type": "vec2", "default": [0.5, 0.5] },
+        "featherIridescence": { "type": "float", "default": 0.0 },
+        "featherRoughness": { "type": "float", "default": 0.45 },
+        "furTauP": { "type": "vec3", "default": [0.0, 0.0, 0.0] },
+        "furTauN": { "type": "vec3", "default": [0.0, 0.0, 0.0] }
+    },
+
+    "metadata": {
+        "materialTag": "defaultMaterialTag"
+    }
+}
+
+--- --------------------------------------------------------------------------
+-- glsl UsdGenFeather.Surface
+
+vec3 UsdGenFeatherSafeNorm(vec3 v, vec3 fb)
+{
+    float l2 = dot(v, v);
+    return l2 > 1e-12 ? v * inversesqrt(l2) : fb;
+}
+
+vec3 UsdGenFeatherHueShift(vec3 c, float turns)
+{
+    const vec3 k = vec3(0.57735027);
+    float a = turns * 6.2831853;
+    float ca = cos(a), sa = sin(a);
+    return max(vec3(0.0), c * ca + cross(k, c) * sa + k * dot(k, c) * (1.0 - ca));
+}
+
+float UsdGenFeatherOpticalDepth(vec3 Lworld)
+{
+#if defined(HD_HAS_furTauP) && defined(HD_HAS_furTauN)
+    vec3 tauP = max(vec3(0.0), HdGet_furTauP());
+    vec3 tauN = max(vec3(0.0), HdGet_furTauN());
+    vec3 w = Lworld * Lworld;
+    vec3 pos = step(vec3(0.0), Lworld);
+    vec3 tau = mix(tauN, tauP, pos);
+    return dot(w, tau);
+#else
+    return 0.0;
+#endif
+}
+
+vec3 UsdGenFeatherDomeIrradiance(vec3 N, mat4 worldToLightTransform)
+{
+#ifdef HD_HAS_domeLightIrradiance
+    mat4 domeXf = worldToLightTransform * mat4(GetWorldToViewInverseMatrix());
+    return HdGet_domeLightIrradiance(
+        UsdGenFeatherSafeNorm((domeXf * vec4(N, 0.0)).xyz, N)).rgb;
+#else
+    return vec3(0.55, 0.58, 0.64);
+#endif
+}
+
+vec4 surfaceShader(vec4 Peye, vec3 Neye, vec4 color, vec4 patchCoord)
+{
+    vec3 P = Peye.xyz / (abs(Peye.w) > 1e-8 ? Peye.w : 1.0);
+    vec3 V = UsdGenFeatherSafeNorm(-P, vec3(0.0, 0.0, 1.0));
+    vec3 T = UsdGenFeatherSafeNorm(inData.Neye, vec3(0.0, 1.0, 0.0));
+    // Reconstruct a view-facing strand normal perpendicular to the tangent T.
+    vec3 N = UsdGenFeatherSafeNorm(V - T * dot(V, T), UsdGenFeatherSafeNorm(Neye, vec3(0.0, 0.0, 1.0)));
+
+    vec3 albedo = HdGet_baseColor().rgb;
+#ifdef HD_HAS_displayColor
+    albedo = color.rgb;
+#endif
+    albedo *= HdGet_colorTint().rgb;
+
+    float rough = clamp(HdGet_roughness(), 0.08, 1.0);
+#ifdef HD_HAS_featherRoughness
+    rough = clamp(HdGet_featherRoughness(), 0.08, 1.0);
+#endif
+
+    float iriMask = 0.0;
+#ifdef HD_HAS_featherIridescence
+    iriMask = clamp(HdGet_featherIridescence(), 0.0, 1.0);
+#endif
+
+    float specGain = max(0.0, HdGet_specular());
+    float iriGain = max(0.0, HdGet_iridescenceGain()) * iriMask;
+    float iriShift = HdGet_iridescenceShift();
+    vec3 iriBase = HdGet_iridescenceColor().rgb;
+    float transGain = max(0.0, HdGet_translucency());
+    float wrap = clamp(HdGet_diffuseWrap(), 0.0, 1.0);
+    float amb = max(0.0, HdGet_ambientFill());
+    float selfShadow = max(0.0, HdGet_selfShadow());
+    float specExp = mix(64.0, 10.0, rough * rough);
+    float sheenExp = mix(22.0, 6.0, rough);
+
+    // Linearize authored sRGB-like displayColor slightly so stamped patterns keep rich saturation in Storm sRGB output.
+    vec3 linAlbedo = pow(clamp(albedo, vec3(0.0), vec3(1.0)), vec3(1.65));
+
+    mat3 viewToWorld3 = mat3(GetWorldToViewInverseMatrix());
+    vec3 radiance = vec3(0.0);
+    bool hasDome = false;
+
+#if NUM_LIGHTS > 0
+    int lightCount = int(GetLightCount());
+    for (int i = 0; i < lightCount; ++i) {
+        LightSource ls = GetLightSource(i);
+        if (ls.isIndirectLight) {
+            hasDome = true;
+            vec3 irr = 0.5 * (UsdGenFeatherDomeIrradiance(N, ls.worldToLightTransform) +
+                              UsdGenFeatherDomeIrradiance(-N, ls.worldToLightTransform));
+            vec3 dome = clamp(irr, vec3(0.08), vec3(1.1)) * ls.diffuse.rgb;
+            radiance += linAlbedo * dome * (amb * 0.45);
+            if (iriGain > 1e-4) {
+                float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.0);
+                radiance += UsdGenFeatherHueShift(iriBase, fresnel * iriShift) * dome * iriGain * 0.12;
+            }
+            continue;
+        }
+        vec3 L = UsdGenFeatherSafeNorm(ls.position.xyz - P * ls.position.w, vec3(0.0, 1.0, 0.0));
+        float atten = lightDistanceAttenuation(Peye, i) * lightSpotAttenuation(L, i);
+        vec3 Li = ls.diffuse.rgb * atten;
+
+        vec3 Lworld = UsdGenFeatherSafeNorm(viewToWorld3 * L, vec3(0.0, 1.0, 0.0));
+        float tau = UsdGenFeatherOpticalDepth(Lworld);
+        float shadow = exp(-selfShadow * tau * 0.45);
+
+        // Energy-conserving Kajiya-Kay cylinder diffuse blended with wrapped normal diffuse.
+        float TdotL = dot(T, L);
+        float sinTL = sqrt(max(0.0, 1.0 - TdotL * TdotL));
+        float ndl = clamp((dot(N, L) + wrap) / (1.0 + wrap), 0.0, 1.0);
+        float diff = mix(sinTL, ndl, 0.50) * 0.26;
+
+        // Anisotropic primary specular along the barb/rachis tangent.
+        vec3 H = UsdGenFeatherSafeNorm(L + V, N);
+        float TdotH = dot(T, H);
+        float sinTH = sqrt(max(0.0, 1.0 - TdotH * TdotH));
+        float spec1 = pow(sinTH, specExp) * specGain * (0.20 - 0.10 * rough);
+        // Secondary tinted barbule sheen shifted slightly along the tangent.
+        float th2 = clamp(TdotH + 0.14, -1.0, 1.0);
+        float sinTH2 = sqrt(max(0.0, 1.0 - th2 * th2));
+        float spec2 = pow(sinTH2, sheenExp) * specGain * 0.09;
+
+        // Backlit subsurface transmission through thin barbs.
+        float back = pow(clamp(dot(-V, L) * 0.5 + 0.5, 0.0, 1.0), 2.5) * sinTL;
+        vec3 trans = linAlbedo * sqrt(max(linAlbedo, vec3(0.02))) * back * (transGain * 0.18);
+
+        // Thin-film structural iridescence shifts hue with angle between H, T, and V.
+        vec3 iriContrib = vec3(0.0);
+        if (iriGain > 1e-4) {
+            float angleFactor = clamp(1.0 - abs(dot(V, H)), 0.0, 1.0);
+            vec3 shifted = UsdGenFeatherHueShift(iriBase, (angleFactor - 0.35) * iriShift + abs(TdotH) * iriShift * 0.5);
+            iriContrib = shifted * (0.08 * sinTL + 0.22 * pow(sinTH, sheenExp * 0.8)) * iriGain;
+        }
+
+        vec3 contrib = linAlbedo * diff + vec3(spec1) + mix(linAlbedo, vec3(1.0), 0.30) * spec2 + trans + iriContrib;
+        radiance += Li * contrib * shadow;
+    }
+#endif
+
+    if (!hasDome) {
+        vec3 sky = vec3(0.45, 0.48, 0.54);
+        radiance += linAlbedo * sky * (amb * 0.55);
+        if (iriGain > 1e-4) {
+            float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.0);
+            radiance += UsdGenFeatherHueShift(iriBase, fresnel * iriShift) * sky * iriGain * 0.10;
+        }
+    }
+
+    // Gentle highlight shoulder to prevent harsh specular clipping in Storm viewport.
+    radiance = radiance / (vec3(1.0) + max(radiance, vec3(0.0)) * 0.35);
+
+    float alpha = clamp(HdGet_opacity(), 0.0, 1.0);
+#ifdef HD_HAS_displayOpacity
+    alpha *= clamp(color.a, 0.0, 1.0);
+#endif
+    return vec4(max(radiance, vec3(0.0)), alpha);
+}

@@ -476,3 +476,31 @@ def Shader "UsdGenPomadeTube" (
         sdrMetadata = { string renderType = "terminal surface" }
     )
 }
+
+# Feather strand surface shader for usdGenFeathers: preserves per-CV stamped
+# displayColor (image textures and procedural patterns), reads featherUV,
+# featherIridescence and featherRoughness for anisotropic barb sheen, glossy
+# keratin rachis specular, and view-angle structural iridescence.
+def Shader "UsdGenFeatherStrands" (
+    doc = "usdGen feather strand shader: preserves per-CV stamped displayColor, adds anisotropic barb sheen, structural iridescence, backlit translucency, and per-part roughness."
+    sdrMetadata = { string primvars = "hairId|hairT|st|featherUV|featherIridescence|featherRoughness|furTauP|furTauN" }
+)
+{
+    uniform token info:implementationSource = "sourceAsset"
+    uniform asset info:glslfx:sourceAsset = @./usdGenFeatherStrands.glslfx@
+    color3f inputs:baseColor = (0.48, 0.34, 0.22)
+    color3f inputs:colorTint = (1, 1, 1)
+    float inputs:roughness = 0.45
+    float inputs:specular = 0.42
+    float inputs:iridescenceGain = 0.65
+    float inputs:iridescenceShift = 0.32
+    color3f inputs:iridescenceColor = (0.14, 0.78, 0.66)
+    float inputs:translucency = 0.35
+    float inputs:diffuseWrap = 0.42
+    float inputs:ambientFill = 0.24
+    float inputs:selfShadow = 0.45
+    float inputs:opacity = 1
+    token outputs:surface (
+        sdrMetadata = { string renderType = "terminal surface" }
+    )
+}

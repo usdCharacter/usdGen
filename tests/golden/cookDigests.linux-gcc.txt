@@ -13419,6 +13419,1021 @@ topology terminal.__scale bytes=2688 d5ecd06c9f7aab38e439d4d7c9c9dd07
 topology terminal.__protoIndex bytes=896 afb03cfb61a3ac95b9cd388267d47646
 topology terminal.__rootUV bytes=1792 00629b3b8414323aec8472cdc58c38eb
 topology terminal.__rootPrim bytes=896 31d4fd87ce2aa2f8380198166e737c5c
+== graph/chain/feathers/rachis
+f0 status ok
+f0 tiles n=1 curves=24 cvs=216
+f0 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f0 tiles.curveVertexCounts 36b43eba8e87474b00fc7aa1536b68f5
+f0 tiles.points 7da54f2f8354ff166503e5044ca87b16
+f0 tiles.widths 00aa38980237c13d36624aaba3019635
+f0 tiles.hairT 91c5c68510287e48f416c049a2e7f735
+f0 tiles.hairId b5fde8144cbbd5aff5a6d80dd7357c7e
+f0 tiles.st 1151b02b7980fc0ddca8d7e2a8c9750d
+f0 tiles.displayColor 99d6a5691ca7cbf05fbe5d3d2b7dbb15
+f0 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.extraUniform 42861e5a24f9aa7934a90a566e1d743c
+f0 tiles.extent 8bc7fdc515d5b1cb2d590c09d677ee4a
+f0 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f0 tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=21871 faces=36961
+f0 scalp.geometry b4d9a4be900f869f8cac44c8b089d1d9
+f0 scalp.planes 42643e7807a509eaf99b2c07e6d2da42
+f0 scalp.meta 65bb148a2ac24d8556e66acf316dc06d
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+f0 terminal ok
+f0 terminal.counts curves=24 cvs=216
+f0 terminal.px n=216 13d09fc14445d6c85bc26c0e835fab05
+f0 terminal.py n=216 2d041bbadf5b62b112fab081ac7b9b55
+f0 terminal.pz n=216 6f2d1f9d81d982f4f19e2c250a7eed36
+f0 terminal.width n=216 af3693db41a3da7a2058e850fb115df5
+f0 terminal.hairT n=216 64c009abd352580989c303e433e7eef5
+f0 terminal.rest n=216 ce25e996918197da73ac97d2cd7b53d6
+f0 terminal.curveId n=24 fe2cb272c6050d8f35f2f8c7457fcfe2
+f0 terminal.cvOffsets n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 terminal.rootPrim n=24 1b95197f9e854464cb80b7b9869c32a8
+f0 terminal.rootUV n=24 493376d4c7a298b80e4b43ed31b35e4d
+f0 terminal.rootT n=24 3c80b9423391aebb3b3004ae250f8fd7
+f0 terminal.rootN n=24 4f04b63f7998176be1ebbecd0b9eae99
+f0 terminal.rootB n=24 d7826864848255a2670d28a698dccfbb
+f0 terminal.extraCv n=1 a4643e32c22074ce9e83d0d8117faa55
+f0 terminal.extraCurve n=5 74be0d17bf0740b64618cba07357c7e6
+f1 status ok
+f1 tiles n=1 curves=24 cvs=216
+f1 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f1 tiles.curveVertexCounts 36b43eba8e87474b00fc7aa1536b68f5
+f1 tiles.points 7da54f2f8354ff166503e5044ca87b16
+f1 tiles.widths 00aa38980237c13d36624aaba3019635
+f1 tiles.hairT 91c5c68510287e48f416c049a2e7f735
+f1 tiles.hairId b5fde8144cbbd5aff5a6d80dd7357c7e
+f1 tiles.st 1151b02b7980fc0ddca8d7e2a8c9750d
+f1 tiles.displayColor 99d6a5691ca7cbf05fbe5d3d2b7dbb15
+f1 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.extraUniform 42861e5a24f9aa7934a90a566e1d743c
+f1 tiles.extent 8bc7fdc515d5b1cb2d590c09d677ee4a
+f1 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f1 tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=21871 faces=36961
+f1 scalp.geometry b4d9a4be900f869f8cac44c8b089d1d9
+f1 scalp.planes 42643e7807a509eaf99b2c07e6d2da42
+f1 scalp.meta 65bb148a2ac24d8556e66acf316dc06d
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+f1 terminal ok
+f1 terminal.counts curves=24 cvs=216
+f1 terminal.px n=216 13d09fc14445d6c85bc26c0e835fab05
+f1 terminal.py n=216 2d041bbadf5b62b112fab081ac7b9b55
+f1 terminal.pz n=216 6f2d1f9d81d982f4f19e2c250a7eed36
+f1 terminal.width n=216 af3693db41a3da7a2058e850fb115df5
+f1 terminal.hairT n=216 64c009abd352580989c303e433e7eef5
+f1 terminal.rest n=216 ce25e996918197da73ac97d2cd7b53d6
+f1 terminal.curveId n=24 fe2cb272c6050d8f35f2f8c7457fcfe2
+f1 terminal.cvOffsets n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 terminal.rootPrim n=24 1b95197f9e854464cb80b7b9869c32a8
+f1 terminal.rootUV n=24 493376d4c7a298b80e4b43ed31b35e4d
+f1 terminal.rootT n=24 3c80b9423391aebb3b3004ae250f8fd7
+f1 terminal.rootN n=24 4f04b63f7998176be1ebbecd0b9eae99
+f1 terminal.rootB n=24 d7826864848255a2670d28a698dccfbb
+f1 terminal.extraCv n=1 a4643e32c22074ce9e83d0d8117faa55
+f1 terminal.extraCurve n=5 74be0d17bf0740b64618cba07357c7e6
+f12 status ok
+f12 tiles n=1 curves=24 cvs=216
+f12 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f12 tiles.curveVertexCounts 36b43eba8e87474b00fc7aa1536b68f5
+f12 tiles.points 7da54f2f8354ff166503e5044ca87b16
+f12 tiles.widths 00aa38980237c13d36624aaba3019635
+f12 tiles.hairT 91c5c68510287e48f416c049a2e7f735
+f12 tiles.hairId b5fde8144cbbd5aff5a6d80dd7357c7e
+f12 tiles.st 1151b02b7980fc0ddca8d7e2a8c9750d
+f12 tiles.displayColor 99d6a5691ca7cbf05fbe5d3d2b7dbb15
+f12 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.extraUniform 42861e5a24f9aa7934a90a566e1d743c
+f12 tiles.extent 8bc7fdc515d5b1cb2d590c09d677ee4a
+f12 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f12 tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=21871 faces=36961
+f12 scalp.geometry b4d9a4be900f869f8cac44c8b089d1d9
+f12 scalp.planes 42643e7807a509eaf99b2c07e6d2da42
+f12 scalp.meta 65bb148a2ac24d8556e66acf316dc06d
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+f12 terminal ok
+f12 terminal.counts curves=24 cvs=216
+f12 terminal.px n=216 13d09fc14445d6c85bc26c0e835fab05
+f12 terminal.py n=216 2d041bbadf5b62b112fab081ac7b9b55
+f12 terminal.pz n=216 6f2d1f9d81d982f4f19e2c250a7eed36
+f12 terminal.width n=216 af3693db41a3da7a2058e850fb115df5
+f12 terminal.hairT n=216 64c009abd352580989c303e433e7eef5
+f12 terminal.rest n=216 ce25e996918197da73ac97d2cd7b53d6
+f12 terminal.curveId n=24 fe2cb272c6050d8f35f2f8c7457fcfe2
+f12 terminal.cvOffsets n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 terminal.rootPrim n=24 1b95197f9e854464cb80b7b9869c32a8
+f12 terminal.rootUV n=24 493376d4c7a298b80e4b43ed31b35e4d
+f12 terminal.rootT n=24 3c80b9423391aebb3b3004ae250f8fd7
+f12 terminal.rootN n=24 4f04b63f7998176be1ebbecd0b9eae99
+f12 terminal.rootB n=24 d7826864848255a2670d28a698dccfbb
+f12 terminal.extraCv n=1 a4643e32c22074ce9e83d0d8117faa55
+f12 terminal.extraCurve n=5 74be0d17bf0740b64618cba07357c7e6
+value edit op.arch=21
+value status ok
+value tiles n=1 curves=24 cvs=216
+value tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+value tiles.curveVertexCounts 36b43eba8e87474b00fc7aa1536b68f5
+value tiles.points a1a7f6be2fecc9fd12f99311a97bf83e
+value tiles.widths 00aa38980237c13d36624aaba3019635
+value tiles.hairT 91c5c68510287e48f416c049a2e7f735
+value tiles.hairId b5fde8144cbbd5aff5a6d80dd7357c7e
+value tiles.st 1151b02b7980fc0ddca8d7e2a8c9750d
+value tiles.displayColor 99d6a5691ca7cbf05fbe5d3d2b7dbb15
+value tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.extraUniform 819552b73d2f7daac6ab9954ea2b36dc
+value tiles.extent 37c85636beab3c8de986a9b1a4e589cc
+value tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+value tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=21869 faces=36958
+value scalp.geometry 03cf5836772c39a74b49ae824baa1b68
+value scalp.planes 918d30c7190e9a0869719b4b19de827c
+value scalp.meta b27067119ed1d6f5cf9e6c642dde0dcd
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+value terminal ok
+value terminal.counts curves=24 cvs=216
+value terminal.px n=216 32c9a95216d44296605a9fac2ef91cba
+value terminal.py n=216 7a73c88b71368dfeef0311645537aef6
+value terminal.pz n=216 d6d2bac5ea38efab799b1a57f0d4ccea
+value terminal.width n=216 af3693db41a3da7a2058e850fb115df5
+value terminal.hairT n=216 64c009abd352580989c303e433e7eef5
+value terminal.rest n=216 b6b5fbdfc52556c243f6e42645c857fe
+value terminal.curveId n=24 fe2cb272c6050d8f35f2f8c7457fcfe2
+value terminal.cvOffsets n=0 9d30c1f78465995be47dda5e4e4e77ed
+value terminal.rootPrim n=24 1b95197f9e854464cb80b7b9869c32a8
+value terminal.rootUV n=24 493376d4c7a298b80e4b43ed31b35e4d
+value terminal.rootT n=24 3c80b9423391aebb3b3004ae250f8fd7
+value terminal.rootN n=24 4f04b63f7998176be1ebbecd0b9eae99
+value terminal.rootB n=24 d7826864848255a2670d28a698dccfbb
+value terminal.extraCv n=1 a4643e32c22074ce9e83d0d8117faa55
+value terminal.extraCurve n=5 74be0d17bf0740b64618cba07357c7e6
+topology edit scatter.density=37.5
+topology status ok
+topology tiles n=1 curves=39 cvs=351
+topology tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+topology tiles.curveVertexCounts 1d1eb6cc36e4bb2604879cc0da834083
+topology tiles.points 9c6150e6e699c0118a42b620dc3a1216
+topology tiles.widths ce535c92ce056dac642014f1a15d6b98
+topology tiles.hairT 638b127640c941ef41fd8fdf30caa0aa
+topology tiles.hairId b758f12f66a79a267aaaf38684edc49b
+topology tiles.st 27ffe2836524aeb88a18d3e0a2a212ed
+topology tiles.displayColor 62f2f6724d5134eb5cb1ffa2323cd7e2
+topology tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+topology tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+topology tiles.extraUniform 3d717ed6a34a6bb7bff66f1f2bae1a77
+topology tiles.extent 18442fe9d0ab3c8de9875f1ebeeb6e86
+topology tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+topology tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=21888 faces=36992
+topology scalp.geometry 9a444bb82c8896df0b1381dd77546073
+topology scalp.planes cefe3eeff77874b8eb9ba23f1c11d66d
+topology scalp.meta e5fe4068101e11b6e3baa44da793b5c5
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+topology terminal ok
+topology terminal.counts curves=39 cvs=351
+topology terminal.px n=351 6c2c313c42cedfb4fe27530537cbd44a
+topology terminal.py n=351 1a19025931eb2a373af20f7dc12ec07a
+topology terminal.pz n=351 82b77f91c2e1b42c7fe37ae570fc981a
+topology terminal.width n=351 914d2a7022694bd2ae22a7fc69b3f7d8
+topology terminal.hairT n=351 d814e9c81ae641bd74b6a753247563ea
+topology terminal.rest n=351 1dc34c991119432ea69670d0cf3727d6
+topology terminal.curveId n=39 13e2bbafd6422686591fb38e7fb43c16
+topology terminal.cvOffsets n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology terminal.rootPrim n=39 5707efc37264405735059bfd7f159833
+topology terminal.rootUV n=39 1bdee482c5caa84edd456cafd6662bad
+topology terminal.rootT n=39 72b9fe8e48d9ccd6bc5df15268215ccd
+topology terminal.rootN n=39 186a744de6f69785a45515a10ae59d65
+topology terminal.rootB n=39 e500dce9eb0fdcc5ef9a8add16131473
+topology terminal.extraCv n=1 0fbb926e82220a8374b30c1ee385fb68
+topology terminal.extraCurve n=5 60f15d4df7ad1c8214dd4067b9563b02
+== graph/chain/feathers/barbs
+f0 status ok
+f0 tiles n=1 curves=504 cvs=2616
+f0 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f0 tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+f0 tiles.points 2117ecbb323472eaca66587217d3bada
+f0 tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+f0 tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+f0 tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+f0 tiles.st d490814a7c42aad2af7422f3db32427a
+f0 tiles.displayColor 8a721d45601275b93537a88cde3c5d42
+f0 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.extraUniform 6e8635e1fd6b658b479bd4b140e5da88
+f0 tiles.extent 98d31ff5fb321e3e7ebcc45218096420
+f0 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f0 tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=21883 faces=36980
+f0 scalp.geometry 43bce90302ba556c4dcf97a65c01a931
+f0 scalp.planes 9da34eb51bed76b763b07f5c108182d5
+f0 scalp.meta 8ac5ecdeb6dfac54d90b2d1d8b1b444f
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+f0 terminal ok
+f0 terminal.counts curves=504 cvs=2616
+f0 terminal.px n=2616 4ace18363f12cb820c11bb04db561ff9
+f0 terminal.py n=2616 1a864b0079119a9c6b839bc923a77d89
+f0 terminal.pz n=2616 78b58a44cb9ba268c538bb05c816c63a
+f0 terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+f0 terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+f0 terminal.rest n=2616 6cd8d60e3613092d377f94cd9dc6321a
+f0 terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+f0 terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+f0 terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+f0 terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+f0 terminal.rootT n=504 cc38c24c905c04b3e8117b2762772d3c
+f0 terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+f0 terminal.rootB n=504 33c0395a137e70de840eb4122267f9df
+f0 terminal.extraCv n=1 dcd184b9252c81af2b325a208258b927
+f0 terminal.extraCurve n=5 578ff154dcc434e1c97f54f908ecaff9
+f1 status ok
+f1 tiles n=1 curves=504 cvs=2616
+f1 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f1 tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+f1 tiles.points 2117ecbb323472eaca66587217d3bada
+f1 tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+f1 tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+f1 tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+f1 tiles.st d490814a7c42aad2af7422f3db32427a
+f1 tiles.displayColor 8a721d45601275b93537a88cde3c5d42
+f1 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.extraUniform 6e8635e1fd6b658b479bd4b140e5da88
+f1 tiles.extent 98d31ff5fb321e3e7ebcc45218096420
+f1 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f1 tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=21883 faces=36980
+f1 scalp.geometry 43bce90302ba556c4dcf97a65c01a931
+f1 scalp.planes 9da34eb51bed76b763b07f5c108182d5
+f1 scalp.meta 8ac5ecdeb6dfac54d90b2d1d8b1b444f
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+f1 terminal ok
+f1 terminal.counts curves=504 cvs=2616
+f1 terminal.px n=2616 4ace18363f12cb820c11bb04db561ff9
+f1 terminal.py n=2616 1a864b0079119a9c6b839bc923a77d89
+f1 terminal.pz n=2616 78b58a44cb9ba268c538bb05c816c63a
+f1 terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+f1 terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+f1 terminal.rest n=2616 6cd8d60e3613092d377f94cd9dc6321a
+f1 terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+f1 terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+f1 terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+f1 terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+f1 terminal.rootT n=504 cc38c24c905c04b3e8117b2762772d3c
+f1 terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+f1 terminal.rootB n=504 33c0395a137e70de840eb4122267f9df
+f1 terminal.extraCv n=1 dcd184b9252c81af2b325a208258b927
+f1 terminal.extraCurve n=5 578ff154dcc434e1c97f54f908ecaff9
+f12 status ok
+f12 tiles n=1 curves=504 cvs=2616
+f12 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f12 tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+f12 tiles.points 2117ecbb323472eaca66587217d3bada
+f12 tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+f12 tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+f12 tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+f12 tiles.st d490814a7c42aad2af7422f3db32427a
+f12 tiles.displayColor 8a721d45601275b93537a88cde3c5d42
+f12 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.extraUniform 6e8635e1fd6b658b479bd4b140e5da88
+f12 tiles.extent 98d31ff5fb321e3e7ebcc45218096420
+f12 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f12 tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=21883 faces=36980
+f12 scalp.geometry 43bce90302ba556c4dcf97a65c01a931
+f12 scalp.planes 9da34eb51bed76b763b07f5c108182d5
+f12 scalp.meta 8ac5ecdeb6dfac54d90b2d1d8b1b444f
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+f12 terminal ok
+f12 terminal.counts curves=504 cvs=2616
+f12 terminal.px n=2616 4ace18363f12cb820c11bb04db561ff9
+f12 terminal.py n=2616 1a864b0079119a9c6b839bc923a77d89
+f12 terminal.pz n=2616 78b58a44cb9ba268c538bb05c816c63a
+f12 terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+f12 terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+f12 terminal.rest n=2616 6cd8d60e3613092d377f94cd9dc6321a
+f12 terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+f12 terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+f12 terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+f12 terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+f12 terminal.rootT n=504 cc38c24c905c04b3e8117b2762772d3c
+f12 terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+f12 terminal.rootB n=504 33c0395a137e70de840eb4122267f9df
+f12 terminal.extraCv n=1 dcd184b9252c81af2b325a208258b927
+f12 terminal.extraCurve n=5 578ff154dcc434e1c97f54f908ecaff9
+value edit op.asymmetry=0.25
+value status ok
+value tiles n=1 curves=504 cvs=2616
+value tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+value tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+value tiles.points 9d83884ec57521a0e545dcfa4206bc58
+value tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+value tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+value tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+value tiles.st d490814a7c42aad2af7422f3db32427a
+value tiles.displayColor 8a721d45601275b93537a88cde3c5d42
+value tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.extraUniform 5c07ed3b90c85659aa3f68e0621a5f18
+value tiles.extent d940b40535cab5b63c924feeb3fee8c5
+value tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+value tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=21883 faces=36980
+value scalp.geometry 43bce90302ba556c4dcf97a65c01a931
+value scalp.planes 647f7d50eca2cbab9f50d387c16ab6de
+value scalp.meta af92e705cb257268626419cb623b481b
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+value terminal ok
+value terminal.counts curves=504 cvs=2616
+value terminal.px n=2616 6dcd93c5fce6091d47e9d241f4d54bbf
+value terminal.py n=2616 d90c09f746afe9c75d7b1574470c8473
+value terminal.pz n=2616 b7aafeb004969ce2a58a57e354e37a0c
+value terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+value terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+value terminal.rest n=2616 41d2ff2c0d380c052182d30611fe3798
+value terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+value terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+value terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+value terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+value terminal.rootT n=504 cc38c24c905c04b3e8117b2762772d3c
+value terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+value terminal.rootB n=504 33c0395a137e70de840eb4122267f9df
+value terminal.extraCv n=1 5c054a24153d96438646085f233aa846
+value terminal.extraCurve n=5 578ff154dcc434e1c97f54f908ecaff9
+topology edit scatter.density=37.5
+topology status ok
+topology tiles n=2 curves=819 cvs=4251
+topology tiles.path cc1f5c12a8dade94ed729717a134cc12
+topology tiles.curveVertexCounts e5d1968b40337278ad95f47ecc9001be
+topology tiles.points ecf67bd005c784ccc2d419784a07493d
+topology tiles.widths e24d0bb4a3bfbaa22f66585ca5a276e7
+topology tiles.hairT 229cc8bc9ead915bf33f164bfb40fb14
+topology tiles.hairId 7567d8ee176bdf3b0b64a3060eee9ce2
+topology tiles.st 7645c37eea47d01b56e6cf95043163e8
+topology tiles.displayColor bf3aa271d2555a663ddb511b1fe4f9b7
+topology tiles.bakeColor 5f73bc33072c96a08d64875af20483ed
+topology tiles.velocities 5f73bc33072c96a08d64875af20483ed
+topology tiles.extraUniform 2a1330b8114eb1055d94298ab9c82993
+topology tiles.extent ccdebeb9d277023e6377a4e5fdddc3cb
+topology tiles.presentation cd291921fe635421e9354b383d0d2e0d
+topology tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=21888 faces=36992
+topology scalp.geometry 9a444bb82c8896df0b1381dd77546073
+topology scalp.planes 795f5967fa527fb77c6f9d9c55ef9fe2
+topology scalp.meta 5a06044e36fbaefc72111c4cac1924dc
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature 25512a296dc29f0c0c153dfbd66bad34
+topology terminal ok
+topology terminal.counts curves=819 cvs=4251
+topology terminal.px n=4251 c041978fb3a4efc46977f83ef764a71b
+topology terminal.py n=4251 a3a62346215b48b73c6dcb95992a9b54
+topology terminal.pz n=4251 e99bc889fd59252d5f3f064e22f42862
+topology terminal.width n=4251 15845e911915986ecac6ff4be3da3457
+topology terminal.hairT n=4251 7b2a31e6649452629f728c4ba2893efc
+topology terminal.rest n=4251 00711d742549f99bad7ad365b12e22f1
+topology terminal.curveId n=819 97e0c6641390fb9a4c08133af994cf7f
+topology terminal.cvOffsets n=820 7356d546725674e918389b89655d69cb
+topology terminal.rootPrim n=819 c5ec7650f9f7c2841cc16cd403a60f22
+topology terminal.rootUV n=819 0bda7d3baa679224a454671c47d10bdc
+topology terminal.rootT n=819 33716456153fdd947690e092aeb88d7f
+topology terminal.rootN n=819 d7ca6b320b60b751d0fb1a0f3144f15e
+topology terminal.rootB n=819 545f7d7eb19cde016a43981bc8e8d9b0
+topology terminal.extraCv n=1 754639718b8ea8ad3baf456b6b4b5540
+topology terminal.extraCurve n=5 dfd5cfa06eda5f8f402a2d329da4e0b7
+== graph/chain/feathers/lay
+f0 status ok
+f0 tiles n=1 curves=504 cvs=2616
+f0 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f0 tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+f0 tiles.points f60dab9d6039b7313ee9b3cdaef9068c
+f0 tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+f0 tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+f0 tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+f0 tiles.st d490814a7c42aad2af7422f3db32427a
+f0 tiles.displayColor 8a721d45601275b93537a88cde3c5d42
+f0 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.extraUniform 94bc92b04a1f4b0e07bc410565a2fb2d
+f0 tiles.extent b631d3fb987ebf5c79319a3de53acf17
+f0 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f0 tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=21876 faces=36970
+f0 scalp.geometry 68436e1e29ff6ff75929226edb820d61
+f0 scalp.planes ef52bc5cd84e438f7be51b3c6b2d3a9b
+f0 scalp.meta 20e8cb998a2a041dceb9f430e4537c9e
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+f0 terminal ok
+f0 terminal.counts curves=504 cvs=2616
+f0 terminal.px n=2616 fde8e1453bd0e43eea7b3dedf4eb95ee
+f0 terminal.py n=2616 d79685d372e4154f5edd242ffd995a28
+f0 terminal.pz n=2616 459afe4321f09611a53effd95fd0def6
+f0 terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+f0 terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+f0 terminal.rest n=2616 ee6abc17b5d15879f6f7d77c79ef6123
+f0 terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+f0 terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+f0 terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+f0 terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+f0 terminal.rootT n=504 67e6af560e5d657c8205efd3a23db8f9
+f0 terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+f0 terminal.rootB n=504 f5f1f8258cc9cfc003f2dd867f525cad
+f0 terminal.extraCv n=1 e862a906b5500ce79d804aa44b6d26f8
+f0 terminal.extraCurve n=5 179b8f9a1312a8d3f050753ca34a4c6f
+f1 status ok
+f1 tiles n=1 curves=504 cvs=2616
+f1 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f1 tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+f1 tiles.points f60dab9d6039b7313ee9b3cdaef9068c
+f1 tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+f1 tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+f1 tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+f1 tiles.st d490814a7c42aad2af7422f3db32427a
+f1 tiles.displayColor 8a721d45601275b93537a88cde3c5d42
+f1 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.extraUniform 94bc92b04a1f4b0e07bc410565a2fb2d
+f1 tiles.extent b631d3fb987ebf5c79319a3de53acf17
+f1 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f1 tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=21876 faces=36970
+f1 scalp.geometry 68436e1e29ff6ff75929226edb820d61
+f1 scalp.planes ef52bc5cd84e438f7be51b3c6b2d3a9b
+f1 scalp.meta 20e8cb998a2a041dceb9f430e4537c9e
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+f1 terminal ok
+f1 terminal.counts curves=504 cvs=2616
+f1 terminal.px n=2616 fde8e1453bd0e43eea7b3dedf4eb95ee
+f1 terminal.py n=2616 d79685d372e4154f5edd242ffd995a28
+f1 terminal.pz n=2616 459afe4321f09611a53effd95fd0def6
+f1 terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+f1 terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+f1 terminal.rest n=2616 ee6abc17b5d15879f6f7d77c79ef6123
+f1 terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+f1 terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+f1 terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+f1 terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+f1 terminal.rootT n=504 67e6af560e5d657c8205efd3a23db8f9
+f1 terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+f1 terminal.rootB n=504 f5f1f8258cc9cfc003f2dd867f525cad
+f1 terminal.extraCv n=1 e862a906b5500ce79d804aa44b6d26f8
+f1 terminal.extraCurve n=5 179b8f9a1312a8d3f050753ca34a4c6f
+f12 status ok
+f12 tiles n=1 curves=504 cvs=2616
+f12 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f12 tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+f12 tiles.points f60dab9d6039b7313ee9b3cdaef9068c
+f12 tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+f12 tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+f12 tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+f12 tiles.st d490814a7c42aad2af7422f3db32427a
+f12 tiles.displayColor 8a721d45601275b93537a88cde3c5d42
+f12 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.extraUniform 94bc92b04a1f4b0e07bc410565a2fb2d
+f12 tiles.extent b631d3fb987ebf5c79319a3de53acf17
+f12 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f12 tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=21876 faces=36970
+f12 scalp.geometry 68436e1e29ff6ff75929226edb820d61
+f12 scalp.planes ef52bc5cd84e438f7be51b3c6b2d3a9b
+f12 scalp.meta 20e8cb998a2a041dceb9f430e4537c9e
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+f12 terminal ok
+f12 terminal.counts curves=504 cvs=2616
+f12 terminal.px n=2616 fde8e1453bd0e43eea7b3dedf4eb95ee
+f12 terminal.py n=2616 d79685d372e4154f5edd242ffd995a28
+f12 terminal.pz n=2616 459afe4321f09611a53effd95fd0def6
+f12 terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+f12 terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+f12 terminal.rest n=2616 ee6abc17b5d15879f6f7d77c79ef6123
+f12 terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+f12 terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+f12 terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+f12 terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+f12 terminal.rootT n=504 67e6af560e5d657c8205efd3a23db8f9
+f12 terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+f12 terminal.rootB n=504 f5f1f8258cc9cfc003f2dd867f525cad
+f12 terminal.extraCv n=1 e862a906b5500ce79d804aa44b6d26f8
+f12 terminal.extraCurve n=5 179b8f9a1312a8d3f050753ca34a4c6f
+value edit op.alignToFlow=0.25
+value status ok
+value tiles n=1 curves=504 cvs=2616
+value tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+value tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+value tiles.points 84707e6cc998757c8add9edc2bc99565
+value tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+value tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+value tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+value tiles.st d490814a7c42aad2af7422f3db32427a
+value tiles.displayColor 8a721d45601275b93537a88cde3c5d42
+value tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.extraUniform 1257442e6bbf7498efa0bdc1c0105d39
+value tiles.extent 0ab8eb411badb9460c7987a5d4fcda7c
+value tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+value tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=21879 faces=36977
+value scalp.geometry 774216a329cfdb85ec0fef9552798590
+value scalp.planes 442003c3d31cfbfb378e4962359b4d23
+value scalp.meta b90231e5f2bcede2abcd1ca606a53373
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+value terminal ok
+value terminal.counts curves=504 cvs=2616
+value terminal.px n=2616 97c1c954ded1ede2af0305a905b3859b
+value terminal.py n=2616 0a2316d780da365bf268dcff1ad8b26c
+value terminal.pz n=2616 477ad4a3e7b1ca1087f3099c742e7c76
+value terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+value terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+value terminal.rest n=2616 ee6abc17b5d15879f6f7d77c79ef6123
+value terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+value terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+value terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+value terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+value terminal.rootT n=504 67e6af560e5d657c8205efd3a23db8f9
+value terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+value terminal.rootB n=504 f5f1f8258cc9cfc003f2dd867f525cad
+value terminal.extraCv n=1 e862a906b5500ce79d804aa44b6d26f8
+value terminal.extraCurve n=5 179b8f9a1312a8d3f050753ca34a4c6f
+topology edit scatter.density=37.5
+topology status ok
+topology tiles n=2 curves=819 cvs=4251
+topology tiles.path cc1f5c12a8dade94ed729717a134cc12
+topology tiles.curveVertexCounts e5d1968b40337278ad95f47ecc9001be
+topology tiles.points b5b41067069932aeba47662900ba2326
+topology tiles.widths e24d0bb4a3bfbaa22f66585ca5a276e7
+topology tiles.hairT 229cc8bc9ead915bf33f164bfb40fb14
+topology tiles.hairId 7567d8ee176bdf3b0b64a3060eee9ce2
+topology tiles.st 7645c37eea47d01b56e6cf95043163e8
+topology tiles.displayColor bf3aa271d2555a663ddb511b1fe4f9b7
+topology tiles.bakeColor 5f73bc33072c96a08d64875af20483ed
+topology tiles.velocities 5f73bc33072c96a08d64875af20483ed
+topology tiles.extraUniform 100a9f340e1265589dc33cff54481d76
+topology tiles.extent 2352c53452cdc0e0ca1f23f8cd68afdf
+topology tiles.presentation cd291921fe635421e9354b383d0d2e0d
+topology tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=21888 faces=36992
+topology scalp.geometry 9a444bb82c8896df0b1381dd77546073
+topology scalp.planes 6496c7a9b7df8d6ce565fa4e39a18be1
+topology scalp.meta 6372d077cd668bd083c1644de01259a8
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature 25512a296dc29f0c0c153dfbd66bad34
+topology terminal ok
+topology terminal.counts curves=819 cvs=4251
+topology terminal.px n=4251 7de11101f36a4b84b9e190ec5a91eebb
+topology terminal.py n=4251 7082fb8c1679f1071a5ab010eaf9bc1a
+topology terminal.pz n=4251 0bce035d1e7eb87b4d99be057b317bdb
+topology terminal.width n=4251 15845e911915986ecac6ff4be3da3457
+topology terminal.hairT n=4251 7b2a31e6649452629f728c4ba2893efc
+topology terminal.rest n=4251 d744b3e9784505d181fff21177895862
+topology terminal.curveId n=819 97e0c6641390fb9a4c08133af994cf7f
+topology terminal.cvOffsets n=820 7356d546725674e918389b89655d69cb
+topology terminal.rootPrim n=819 c5ec7650f9f7c2841cc16cd403a60f22
+topology terminal.rootUV n=819 0bda7d3baa679224a454671c47d10bdc
+topology terminal.rootT n=819 bc71036eb27a2b1b3621691d832d55d3
+topology terminal.rootN n=819 d7ca6b320b60b751d0fb1a0f3144f15e
+topology terminal.rootB n=819 8fff177b79b84b3efd554eed322450e5
+topology terminal.extraCv n=1 b2e730d0f37f9f34c1a1f373b79a6182
+topology terminal.extraCurve n=5 aa8510b8cfa3be9054b61c02d830a605
+== graph/chain/feathers/style
+f0 status ok
+f0 tiles n=1 curves=504 cvs=2616
+f0 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f0 tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+f0 tiles.points 8a155efbbf9445ddd9319c38def3689e
+f0 tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+f0 tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+f0 tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+f0 tiles.st d490814a7c42aad2af7422f3db32427a
+f0 tiles.displayColor 8a721d45601275b93537a88cde3c5d42
+f0 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.extraUniform 697342e994f089b17ae9fb8739634c4e
+f0 tiles.extent 0468bafd2b0b7be10dff178db8d16680
+f0 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f0 tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=21883 faces=36979
+f0 scalp.geometry 956c54554fe0fa60bf711faf1b7ca95b
+f0 scalp.planes 4e356c1c54cded0d573fa881372ca291
+f0 scalp.meta 30e47cd374d6d140593925136fa7086e
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+f0 terminal ok
+f0 terminal.counts curves=504 cvs=2616
+f0 terminal.px n=2616 e03e2e7d552b7427c13fb87b6bfb6b57
+f0 terminal.py n=2616 23d68c6fa8459c497d46529a0c91ba94
+f0 terminal.pz n=2616 5555d20152ab90a83fe6a23ad1f1a685
+f0 terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+f0 terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+f0 terminal.rest n=2616 ee6abc17b5d15879f6f7d77c79ef6123
+f0 terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+f0 terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+f0 terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+f0 terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+f0 terminal.rootT n=504 67e6af560e5d657c8205efd3a23db8f9
+f0 terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+f0 terminal.rootB n=504 f5f1f8258cc9cfc003f2dd867f525cad
+f0 terminal.extraCv n=1 e862a906b5500ce79d804aa44b6d26f8
+f0 terminal.extraCurve n=5 578ff154dcc434e1c97f54f908ecaff9
+f1 status ok
+f1 tiles n=1 curves=504 cvs=2616
+f1 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f1 tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+f1 tiles.points 8a155efbbf9445ddd9319c38def3689e
+f1 tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+f1 tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+f1 tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+f1 tiles.st d490814a7c42aad2af7422f3db32427a
+f1 tiles.displayColor 8a721d45601275b93537a88cde3c5d42
+f1 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.extraUniform 697342e994f089b17ae9fb8739634c4e
+f1 tiles.extent 0468bafd2b0b7be10dff178db8d16680
+f1 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f1 tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=21883 faces=36979
+f1 scalp.geometry 956c54554fe0fa60bf711faf1b7ca95b
+f1 scalp.planes 4e356c1c54cded0d573fa881372ca291
+f1 scalp.meta 30e47cd374d6d140593925136fa7086e
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+f1 terminal ok
+f1 terminal.counts curves=504 cvs=2616
+f1 terminal.px n=2616 e03e2e7d552b7427c13fb87b6bfb6b57
+f1 terminal.py n=2616 23d68c6fa8459c497d46529a0c91ba94
+f1 terminal.pz n=2616 5555d20152ab90a83fe6a23ad1f1a685
+f1 terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+f1 terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+f1 terminal.rest n=2616 ee6abc17b5d15879f6f7d77c79ef6123
+f1 terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+f1 terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+f1 terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+f1 terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+f1 terminal.rootT n=504 67e6af560e5d657c8205efd3a23db8f9
+f1 terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+f1 terminal.rootB n=504 f5f1f8258cc9cfc003f2dd867f525cad
+f1 terminal.extraCv n=1 e862a906b5500ce79d804aa44b6d26f8
+f1 terminal.extraCurve n=5 578ff154dcc434e1c97f54f908ecaff9
+f12 status ok
+f12 tiles n=1 curves=504 cvs=2616
+f12 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f12 tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+f12 tiles.points 8a155efbbf9445ddd9319c38def3689e
+f12 tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+f12 tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+f12 tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+f12 tiles.st d490814a7c42aad2af7422f3db32427a
+f12 tiles.displayColor 8a721d45601275b93537a88cde3c5d42
+f12 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.extraUniform 697342e994f089b17ae9fb8739634c4e
+f12 tiles.extent 0468bafd2b0b7be10dff178db8d16680
+f12 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f12 tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=21883 faces=36979
+f12 scalp.geometry 956c54554fe0fa60bf711faf1b7ca95b
+f12 scalp.planes 4e356c1c54cded0d573fa881372ca291
+f12 scalp.meta 30e47cd374d6d140593925136fa7086e
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+f12 terminal ok
+f12 terminal.counts curves=504 cvs=2616
+f12 terminal.px n=2616 e03e2e7d552b7427c13fb87b6bfb6b57
+f12 terminal.py n=2616 23d68c6fa8459c497d46529a0c91ba94
+f12 terminal.pz n=2616 5555d20152ab90a83fe6a23ad1f1a685
+f12 terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+f12 terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+f12 terminal.rest n=2616 ee6abc17b5d15879f6f7d77c79ef6123
+f12 terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+f12 terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+f12 terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+f12 terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+f12 terminal.rootT n=504 67e6af560e5d657c8205efd3a23db8f9
+f12 terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+f12 terminal.rootB n=504 f5f1f8258cc9cfc003f2dd867f525cad
+f12 terminal.extraCv n=1 e862a906b5500ce79d804aa44b6d26f8
+f12 terminal.extraCurve n=5 578ff154dcc434e1c97f54f908ecaff9
+value edit op.arch=0.25
+value status ok
+value tiles n=1 curves=504 cvs=2616
+value tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+value tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+value tiles.points a1350c98fa99cd3376b0db2064c38078
+value tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+value tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+value tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+value tiles.st d490814a7c42aad2af7422f3db32427a
+value tiles.displayColor 8a721d45601275b93537a88cde3c5d42
+value tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.extraUniform 4bb893cc60393c0e2e405cf2f3aecefc
+value tiles.extent 422d4730c6fd51053a024177deb256a8
+value tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+value tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=21883 faces=36979
+value scalp.geometry 956c54554fe0fa60bf711faf1b7ca95b
+value scalp.planes ecb2917e34418a1124211b72a52ba2e4
+value scalp.meta c25da8a5395a15a605142d4b3089b89d
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature 4b2dfaf17b7cc948cddaa31b1c89ed38
+value terminal ok
+value terminal.counts curves=504 cvs=2616
+value terminal.px n=2616 533c23612bd2163c87c9e7102298ca35
+value terminal.py n=2616 7d4582b95c5955b36c29855f41dc83da
+value terminal.pz n=2616 70d1438d69b75e403ca97328e2df21c7
+value terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+value terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+value terminal.rest n=2616 ee6abc17b5d15879f6f7d77c79ef6123
+value terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+value terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+value terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+value terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+value terminal.rootT n=504 67e6af560e5d657c8205efd3a23db8f9
+value terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+value terminal.rootB n=504 f5f1f8258cc9cfc003f2dd867f525cad
+value terminal.extraCv n=1 e862a906b5500ce79d804aa44b6d26f8
+value terminal.extraCurve n=5 578ff154dcc434e1c97f54f908ecaff9
+topology edit scatter.density=37.5
+topology status ok
+topology tiles n=2 curves=819 cvs=4251
+topology tiles.path cc1f5c12a8dade94ed729717a134cc12
+topology tiles.curveVertexCounts e5d1968b40337278ad95f47ecc9001be
+topology tiles.points 574c8614fdf9cf39be5ed90ad518d084
+topology tiles.widths e24d0bb4a3bfbaa22f66585ca5a276e7
+topology tiles.hairT 229cc8bc9ead915bf33f164bfb40fb14
+topology tiles.hairId 7567d8ee176bdf3b0b64a3060eee9ce2
+topology tiles.st 7645c37eea47d01b56e6cf95043163e8
+topology tiles.displayColor bf3aa271d2555a663ddb511b1fe4f9b7
+topology tiles.bakeColor 5f73bc33072c96a08d64875af20483ed
+topology tiles.velocities 5f73bc33072c96a08d64875af20483ed
+topology tiles.extraUniform a782dcdb247436592b62fcdce17dea4a
+topology tiles.extent ce0513030c28e2a9fdd99008a30cb2b7
+topology tiles.presentation cd291921fe635421e9354b383d0d2e0d
+topology tiles.extraNames featherId/uniform/int/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=21888 faces=36992
+topology scalp.geometry 9a444bb82c8896df0b1381dd77546073
+topology scalp.planes 117ea245173d795640700bab31b55384
+topology scalp.meta 60343c0a3718ef631d23517594ef0379
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature 25512a296dc29f0c0c153dfbd66bad34
+topology terminal ok
+topology terminal.counts curves=819 cvs=4251
+topology terminal.px n=4251 cf12b40a7260b8150538fac3b8a2ae51
+topology terminal.py n=4251 fd7fd9655be771e5dd44a5571aa5f283
+topology terminal.pz n=4251 0d70b038dd584b2bfa1f3a0ceb87c91a
+topology terminal.width n=4251 15845e911915986ecac6ff4be3da3457
+topology terminal.hairT n=4251 7b2a31e6649452629f728c4ba2893efc
+topology terminal.rest n=4251 d744b3e9784505d181fff21177895862
+topology terminal.curveId n=819 97e0c6641390fb9a4c08133af994cf7f
+topology terminal.cvOffsets n=820 7356d546725674e918389b89655d69cb
+topology terminal.rootPrim n=819 c5ec7650f9f7c2841cc16cd403a60f22
+topology terminal.rootUV n=819 0bda7d3baa679224a454671c47d10bdc
+topology terminal.rootT n=819 bc71036eb27a2b1b3621691d832d55d3
+topology terminal.rootN n=819 d7ca6b320b60b751d0fb1a0f3144f15e
+topology terminal.rootB n=819 8fff177b79b84b3efd554eed322450e5
+topology terminal.extraCv n=1 b2e730d0f37f9f34c1a1f373b79a6182
+topology terminal.extraCurve n=5 dfd5cfa06eda5f8f402a2d329da4e0b7
+== graph/chain/feathers/stamp
+f0 status ok
+f0 tiles n=1 curves=504 cvs=2616
+f0 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f0 tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+f0 tiles.points 34c97ef70e7d40a6eaefbe9e4f7e49e3
+f0 tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+f0 tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+f0 tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+f0 tiles.st d490814a7c42aad2af7422f3db32427a
+f0 tiles.displayColor 668c7b9e3087711ab7d6fffb8f43a75b
+f0 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.extraUniform 5ddf03b972eb1659eb2b2b661638aaa1
+f0 tiles.extent 2e57ae927bb67955dd08395210384c72
+f0 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f0 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=21883 faces=36980
+f0 scalp.geometry 43bce90302ba556c4dcf97a65c01a931
+f0 scalp.planes 40a1d596ced95535fef2197f1726a008
+f0 scalp.meta defaf31fb2491841eb4d88e5d2a4e6e3
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature d9f3570fc704a95e8541a4ddc8572cb4
+f0 terminal ok
+f0 terminal.counts curves=504 cvs=2616
+f0 terminal.px n=2616 e5fe082cd083b4d15002d49a0f33f4c2
+f0 terminal.py n=2616 06dc8068225cd2372b4f03b305f972c5
+f0 terminal.pz n=2616 22b4b1d67b4faab765c38f321ba13054
+f0 terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+f0 terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+f0 terminal.rest n=2616 ee6abc17b5d15879f6f7d77c79ef6123
+f0 terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+f0 terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+f0 terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+f0 terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+f0 terminal.rootT n=504 67e6af560e5d657c8205efd3a23db8f9
+f0 terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+f0 terminal.rootB n=504 f5f1f8258cc9cfc003f2dd867f525cad
+f0 terminal.extraCv n=4 6cbe5c98daf18f85bf0448bf911f5e1a
+f0 terminal.extraCurve n=5 578ff154dcc434e1c97f54f908ecaff9
+f1 status ok
+f1 tiles n=1 curves=504 cvs=2616
+f1 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f1 tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+f1 tiles.points 34c97ef70e7d40a6eaefbe9e4f7e49e3
+f1 tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+f1 tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+f1 tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+f1 tiles.st d490814a7c42aad2af7422f3db32427a
+f1 tiles.displayColor 668c7b9e3087711ab7d6fffb8f43a75b
+f1 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.extraUniform 5ddf03b972eb1659eb2b2b661638aaa1
+f1 tiles.extent 2e57ae927bb67955dd08395210384c72
+f1 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f1 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=21883 faces=36980
+f1 scalp.geometry 43bce90302ba556c4dcf97a65c01a931
+f1 scalp.planes 40a1d596ced95535fef2197f1726a008
+f1 scalp.meta defaf31fb2491841eb4d88e5d2a4e6e3
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature d9f3570fc704a95e8541a4ddc8572cb4
+f1 terminal ok
+f1 terminal.counts curves=504 cvs=2616
+f1 terminal.px n=2616 e5fe082cd083b4d15002d49a0f33f4c2
+f1 terminal.py n=2616 06dc8068225cd2372b4f03b305f972c5
+f1 terminal.pz n=2616 22b4b1d67b4faab765c38f321ba13054
+f1 terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+f1 terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+f1 terminal.rest n=2616 ee6abc17b5d15879f6f7d77c79ef6123
+f1 terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+f1 terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+f1 terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+f1 terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+f1 terminal.rootT n=504 67e6af560e5d657c8205efd3a23db8f9
+f1 terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+f1 terminal.rootB n=504 f5f1f8258cc9cfc003f2dd867f525cad
+f1 terminal.extraCv n=4 6cbe5c98daf18f85bf0448bf911f5e1a
+f1 terminal.extraCurve n=5 578ff154dcc434e1c97f54f908ecaff9
+f12 status ok
+f12 tiles n=1 curves=504 cvs=2616
+f12 tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+f12 tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+f12 tiles.points 34c97ef70e7d40a6eaefbe9e4f7e49e3
+f12 tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+f12 tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+f12 tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+f12 tiles.st d490814a7c42aad2af7422f3db32427a
+f12 tiles.displayColor 668c7b9e3087711ab7d6fffb8f43a75b
+f12 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.extraUniform 5ddf03b972eb1659eb2b2b661638aaa1
+f12 tiles.extent 2e57ae927bb67955dd08395210384c72
+f12 tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+f12 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=21883 faces=36980
+f12 scalp.geometry 43bce90302ba556c4dcf97a65c01a931
+f12 scalp.planes 40a1d596ced95535fef2197f1726a008
+f12 scalp.meta defaf31fb2491841eb4d88e5d2a4e6e3
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature d9f3570fc704a95e8541a4ddc8572cb4
+f12 terminal ok
+f12 terminal.counts curves=504 cvs=2616
+f12 terminal.px n=2616 e5fe082cd083b4d15002d49a0f33f4c2
+f12 terminal.py n=2616 06dc8068225cd2372b4f03b305f972c5
+f12 terminal.pz n=2616 22b4b1d67b4faab765c38f321ba13054
+f12 terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+f12 terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+f12 terminal.rest n=2616 ee6abc17b5d15879f6f7d77c79ef6123
+f12 terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+f12 terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+f12 terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+f12 terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+f12 terminal.rootT n=504 67e6af560e5d657c8205efd3a23db8f9
+f12 terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+f12 terminal.rootB n=504 f5f1f8258cc9cfc003f2dd867f525cad
+f12 terminal.extraCv n=4 6cbe5c98daf18f85bf0448bf911f5e1a
+f12 terminal.extraCurve n=5 578ff154dcc434e1c97f54f908ecaff9
+value edit op.barChevron=0.140000001
+value status ok
+value tiles n=1 curves=504 cvs=2616
+value tiles.path e447b1a7bee0fc1898db8200fe43ff1b
+value tiles.curveVertexCounts 1fc5fed2bbbf98010c8509bf9636dfc2
+value tiles.points 34c97ef70e7d40a6eaefbe9e4f7e49e3
+value tiles.widths 3b68fe22a1c48c6b12fca133cce29767
+value tiles.hairT 4ae152833acf37c518a398aa1f43e7c1
+value tiles.hairId 0eb55e73a002d9e00408bd767ffe56ee
+value tiles.st d490814a7c42aad2af7422f3db32427a
+value tiles.displayColor 0d867ec9afe14ca1e272862520ae1bfc
+value tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.extraUniform 573bc493a0511e20136a7f56077cd02d
+value tiles.extent 2e57ae927bb67955dd08395210384c72
+value tiles.presentation 3c0c79c7be5912b7bd4b4610633f249d
+value tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=21883 faces=36980
+value scalp.geometry 43bce90302ba556c4dcf97a65c01a931
+value scalp.planes 40a1d596ced95535fef2197f1726a008
+value scalp.meta defaf31fb2491841eb4d88e5d2a4e6e3
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature d9f3570fc704a95e8541a4ddc8572cb4
+value terminal ok
+value terminal.counts curves=504 cvs=2616
+value terminal.px n=2616 e5fe082cd083b4d15002d49a0f33f4c2
+value terminal.py n=2616 06dc8068225cd2372b4f03b305f972c5
+value terminal.pz n=2616 22b4b1d67b4faab765c38f321ba13054
+value terminal.width n=2616 aba2115637fa5b9abf0f76fffb40fca7
+value terminal.hairT n=2616 ec3438d6e205683104f9db74af262b01
+value terminal.rest n=2616 ee6abc17b5d15879f6f7d77c79ef6123
+value terminal.curveId n=504 c8d88f46aaddbb968105f442068c7979
+value terminal.cvOffsets n=505 5693c87f724a3a9000cd7e5bf6fd74d2
+value terminal.rootPrim n=504 620afc9a25eacf28a1cbe4cc370b105f
+value terminal.rootUV n=504 e91c216c94a9909b1d1c1336f3dad63a
+value terminal.rootT n=504 67e6af560e5d657c8205efd3a23db8f9
+value terminal.rootN n=504 ba07adef0ebaf510cd7853d536b2e5b3
+value terminal.rootB n=504 f5f1f8258cc9cfc003f2dd867f525cad
+value terminal.extraCv n=4 fee47e7f1cf558ffa63d18539cc4a819
+value terminal.extraCurve n=5 578ff154dcc434e1c97f54f908ecaff9
+topology edit scatter.density=37.5
+topology status ok
+topology tiles n=2 curves=819 cvs=4251
+topology tiles.path cc1f5c12a8dade94ed729717a134cc12
+topology tiles.curveVertexCounts e5d1968b40337278ad95f47ecc9001be
+topology tiles.points aeb95d7b3d7576c7946e9c328983fdce
+topology tiles.widths e24d0bb4a3bfbaa22f66585ca5a276e7
+topology tiles.hairT 229cc8bc9ead915bf33f164bfb40fb14
+topology tiles.hairId 7567d8ee176bdf3b0b64a3060eee9ce2
+topology tiles.st 7645c37eea47d01b56e6cf95043163e8
+topology tiles.displayColor 775aba2b357e3f22cea6064cb5f6e8d5
+topology tiles.bakeColor 5f73bc33072c96a08d64875af20483ed
+topology tiles.velocities 5f73bc33072c96a08d64875af20483ed
+topology tiles.extraUniform b1e0c45fcf63aabd47ebe40ee4fedc97
+topology tiles.extent 2b8b8ca8d315792b459e2f0b8ac05a23
+topology tiles.presentation cd291921fe635421e9354b383d0d2e0d
+topology tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=21888 faces=36992
+topology scalp.geometry 9a444bb82c8896df0b1381dd77546073
+topology scalp.planes 3b5bd68cea12e0e71485af93ce7ed37d
+topology scalp.meta c09cab0e412052bb45ae7043f69555c4
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature b63bf21c08aa59cab3894e0a0fea5268
+topology terminal ok
+topology terminal.counts curves=819 cvs=4251
+topology terminal.px n=4251 d3e5b8f606b37ef732c62033fc8b9ee1
+topology terminal.py n=4251 1d168ef2602c513a50c3af9246e84a4a
+topology terminal.pz n=4251 f06f4257d862d09853381ea1db310b35
+topology terminal.width n=4251 15845e911915986ecac6ff4be3da3457
+topology terminal.hairT n=4251 7b2a31e6649452629f728c4ba2893efc
+topology terminal.rest n=4251 d744b3e9784505d181fff21177895862
+topology terminal.curveId n=819 97e0c6641390fb9a4c08133af994cf7f
+topology terminal.cvOffsets n=820 7356d546725674e918389b89655d69cb
+topology terminal.rootPrim n=819 c5ec7650f9f7c2841cc16cd403a60f22
+topology terminal.rootUV n=819 0bda7d3baa679224a454671c47d10bdc
+topology terminal.rootT n=819 bc71036eb27a2b1b3621691d832d55d3
+topology terminal.rootN n=819 d7ca6b320b60b751d0fb1a0f3144f15e
+topology terminal.rootB n=819 8fff177b79b84b3efd554eed322450e5
+topology terminal.extraCv n=4 50ae37385853f7c5b7fd54c66f7c64e2
+topology terminal.extraCurve n=5 dfd5cfa06eda5f8f402a2d329da4e0b7
 == example/clump-ptex-plane.usda:/World/Groom/Fur
 f0 status ok
 f0 tiles n=32 curves=16003 cvs=192036
@@ -20047,6 +21062,1833 @@ topology terminal.rootN n=1200 b8e001d464e6d4b36ee10d177fd195d1
 topology terminal.rootB n=1200 1b9eeda44701831caa7e7eedb5e736e4
 topology terminal.extraCv n=0 9d30c1f78465995be47dda5e4e4e77ed
 topology terminal.extraCurve n=0 9d30c1f78465995be47dda5e4e4e77ed
+== example/feathers/feather-body-stamping.usda:/World/Groom/WingPlumage
+f0 status ok
+f0 tiles n=31 curves=15435 cvs=93345
+f0 tiles.path 5a5eb27db447703b2eea7ad66e5ef5ce
+f0 tiles.curveVertexCounts 4d71fd6d0c79ba4dac061c36f7c5c9a5
+f0 tiles.points d9c28c1b7877175fc0602c33db2bb7d6
+f0 tiles.widths 3a7c6b8bac63d0ba7c0a41e716c2b0d5
+f0 tiles.hairT 4e98bf4a70a62e2ad7321a0762393299
+f0 tiles.hairId 9f022266fb6ccd0037009312ac58de93
+f0 tiles.st 8ab41160fcc10a60733ee99c3a45e251
+f0 tiles.displayColor 21ffa9dfcdd09fbf4d5df8d73a1b30ba
+f0 tiles.bakeColor 6960a8fcea306fc5475fe19b2c2e510d
+f0 tiles.velocities 6960a8fcea306fc5475fe19b2c2e510d
+f0 tiles.extraUniform 208e9d2e148c4d7ab1135377e5728e9b
+f0 tiles.extent cf11042b260a4b0a71f0739301af1fb1
+f0 tiles.presentation 964a6b0b4f59392428720bffd3bb32b2
+f0 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=28800 faces=40960
+f0 scalp.geometry 45990f0690272a49795d7aa16b020998
+f0 scalp.planes 8d68b781ddd996c8301b8cb5656b5c2d
+f0 scalp.meta a566fcaae7b63066631538adcb232f37
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature 5807fe07b75cd5fb3b0dbccf9e6657e3
+f0 terminal ok
+f0 terminal.counts curves=15435 cvs=93345
+f0 terminal.px n=93345 9efdc14ea10ed6299da9f8df6667806f
+f0 terminal.py n=93345 32cda2e8fb8d5e1ff5f7fd79a44984f3
+f0 terminal.pz n=93345 70ea050346686e6b712a0bf3f6a6d5de
+f0 terminal.width n=93345 96a354f9a6abaa87954cdf70028762b5
+f0 terminal.hairT n=93345 3fb7778faa1a242dc03cfcf517f35ac1
+f0 terminal.rest n=93345 8bd55132531899579baa76ae4d3ce847
+f0 terminal.curveId n=15435 bd5476ccd72b666e1ac4717b4cc670d8
+f0 terminal.cvOffsets n=15436 ae8461432ae0b6e20c6f44a34414dd18
+f0 terminal.rootPrim n=15435 7b4d99b7b991dcc3d41707e7c1ee25d7
+f0 terminal.rootUV n=15435 a30a37ce4f75955b85247509464a11d9
+f0 terminal.rootT n=15435 993c3920c0017249e05ecb20046f7add
+f0 terminal.rootN n=15435 7d259cdcd2aa96617f0fb019ff995a33
+f0 terminal.rootB n=15435 59552baf6521ca13dd7e01090ba99405
+f0 terminal.extraCv n=4 58df26b95d4eb8b474fdc5cebff353ca
+f0 terminal.extraCurve n=5 4f6148c3c04122b4ffb860d6329c3d85
+f1 status ok
+f1 tiles n=31 curves=15435 cvs=93345
+f1 tiles.path 5a5eb27db447703b2eea7ad66e5ef5ce
+f1 tiles.curveVertexCounts 4d71fd6d0c79ba4dac061c36f7c5c9a5
+f1 tiles.points d9c28c1b7877175fc0602c33db2bb7d6
+f1 tiles.widths 3a7c6b8bac63d0ba7c0a41e716c2b0d5
+f1 tiles.hairT 4e98bf4a70a62e2ad7321a0762393299
+f1 tiles.hairId 9f022266fb6ccd0037009312ac58de93
+f1 tiles.st 8ab41160fcc10a60733ee99c3a45e251
+f1 tiles.displayColor 21ffa9dfcdd09fbf4d5df8d73a1b30ba
+f1 tiles.bakeColor 6960a8fcea306fc5475fe19b2c2e510d
+f1 tiles.velocities 6960a8fcea306fc5475fe19b2c2e510d
+f1 tiles.extraUniform 208e9d2e148c4d7ab1135377e5728e9b
+f1 tiles.extent cf11042b260a4b0a71f0739301af1fb1
+f1 tiles.presentation 964a6b0b4f59392428720bffd3bb32b2
+f1 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=28800 faces=40960
+f1 scalp.geometry 45990f0690272a49795d7aa16b020998
+f1 scalp.planes 8d68b781ddd996c8301b8cb5656b5c2d
+f1 scalp.meta a566fcaae7b63066631538adcb232f37
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature 5807fe07b75cd5fb3b0dbccf9e6657e3
+f1 terminal ok
+f1 terminal.counts curves=15435 cvs=93345
+f1 terminal.px n=93345 9efdc14ea10ed6299da9f8df6667806f
+f1 terminal.py n=93345 32cda2e8fb8d5e1ff5f7fd79a44984f3
+f1 terminal.pz n=93345 70ea050346686e6b712a0bf3f6a6d5de
+f1 terminal.width n=93345 96a354f9a6abaa87954cdf70028762b5
+f1 terminal.hairT n=93345 3fb7778faa1a242dc03cfcf517f35ac1
+f1 terminal.rest n=93345 8bd55132531899579baa76ae4d3ce847
+f1 terminal.curveId n=15435 bd5476ccd72b666e1ac4717b4cc670d8
+f1 terminal.cvOffsets n=15436 ae8461432ae0b6e20c6f44a34414dd18
+f1 terminal.rootPrim n=15435 7b4d99b7b991dcc3d41707e7c1ee25d7
+f1 terminal.rootUV n=15435 a30a37ce4f75955b85247509464a11d9
+f1 terminal.rootT n=15435 993c3920c0017249e05ecb20046f7add
+f1 terminal.rootN n=15435 7d259cdcd2aa96617f0fb019ff995a33
+f1 terminal.rootB n=15435 59552baf6521ca13dd7e01090ba99405
+f1 terminal.extraCv n=4 58df26b95d4eb8b474fdc5cebff353ca
+f1 terminal.extraCurve n=5 4f6148c3c04122b4ffb860d6329c3d85
+f12 status ok
+f12 tiles n=31 curves=15435 cvs=93345
+f12 tiles.path 5a5eb27db447703b2eea7ad66e5ef5ce
+f12 tiles.curveVertexCounts 4d71fd6d0c79ba4dac061c36f7c5c9a5
+f12 tiles.points d9c28c1b7877175fc0602c33db2bb7d6
+f12 tiles.widths 3a7c6b8bac63d0ba7c0a41e716c2b0d5
+f12 tiles.hairT 4e98bf4a70a62e2ad7321a0762393299
+f12 tiles.hairId 9f022266fb6ccd0037009312ac58de93
+f12 tiles.st 8ab41160fcc10a60733ee99c3a45e251
+f12 tiles.displayColor 21ffa9dfcdd09fbf4d5df8d73a1b30ba
+f12 tiles.bakeColor 6960a8fcea306fc5475fe19b2c2e510d
+f12 tiles.velocities 6960a8fcea306fc5475fe19b2c2e510d
+f12 tiles.extraUniform 208e9d2e148c4d7ab1135377e5728e9b
+f12 tiles.extent cf11042b260a4b0a71f0739301af1fb1
+f12 tiles.presentation 964a6b0b4f59392428720bffd3bb32b2
+f12 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=28800 faces=40960
+f12 scalp.geometry 45990f0690272a49795d7aa16b020998
+f12 scalp.planes 8d68b781ddd996c8301b8cb5656b5c2d
+f12 scalp.meta a566fcaae7b63066631538adcb232f37
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature 5807fe07b75cd5fb3b0dbccf9e6657e3
+f12 terminal ok
+f12 terminal.counts curves=15435 cvs=93345
+f12 terminal.px n=93345 9efdc14ea10ed6299da9f8df6667806f
+f12 terminal.py n=93345 32cda2e8fb8d5e1ff5f7fd79a44984f3
+f12 terminal.pz n=93345 70ea050346686e6b712a0bf3f6a6d5de
+f12 terminal.width n=93345 96a354f9a6abaa87954cdf70028762b5
+f12 terminal.hairT n=93345 3fb7778faa1a242dc03cfcf517f35ac1
+f12 terminal.rest n=93345 8bd55132531899579baa76ae4d3ce847
+f12 terminal.curveId n=15435 bd5476ccd72b666e1ac4717b4cc670d8
+f12 terminal.cvOffsets n=15436 ae8461432ae0b6e20c6f44a34414dd18
+f12 terminal.rootPrim n=15435 7b4d99b7b991dcc3d41707e7c1ee25d7
+f12 terminal.rootUV n=15435 a30a37ce4f75955b85247509464a11d9
+f12 terminal.rootT n=15435 993c3920c0017249e05ecb20046f7add
+f12 terminal.rootN n=15435 7d259cdcd2aa96617f0fb019ff995a33
+f12 terminal.rootB n=15435 59552baf6521ca13dd7e01090ba99405
+f12 terminal.extraCv n=4 58df26b95d4eb8b474fdc5cebff353ca
+f12 terminal.extraCurve n=5 4f6148c3c04122b4ffb860d6329c3d85
+value edit stamp.barChevron=0.140000001
+value status ok
+value tiles n=31 curves=15435 cvs=93345
+value tiles.path 5a5eb27db447703b2eea7ad66e5ef5ce
+value tiles.curveVertexCounts 4d71fd6d0c79ba4dac061c36f7c5c9a5
+value tiles.points d9c28c1b7877175fc0602c33db2bb7d6
+value tiles.widths 3a7c6b8bac63d0ba7c0a41e716c2b0d5
+value tiles.hairT 4e98bf4a70a62e2ad7321a0762393299
+value tiles.hairId 9f022266fb6ccd0037009312ac58de93
+value tiles.st 8ab41160fcc10a60733ee99c3a45e251
+value tiles.displayColor 21ffa9dfcdd09fbf4d5df8d73a1b30ba
+value tiles.bakeColor 6960a8fcea306fc5475fe19b2c2e510d
+value tiles.velocities 6960a8fcea306fc5475fe19b2c2e510d
+value tiles.extraUniform 208e9d2e148c4d7ab1135377e5728e9b
+value tiles.extent cf11042b260a4b0a71f0739301af1fb1
+value tiles.presentation 964a6b0b4f59392428720bffd3bb32b2
+value tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=28800 faces=40960
+value scalp.geometry 45990f0690272a49795d7aa16b020998
+value scalp.planes 8d68b781ddd996c8301b8cb5656b5c2d
+value scalp.meta a566fcaae7b63066631538adcb232f37
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature 5807fe07b75cd5fb3b0dbccf9e6657e3
+value terminal ok
+value terminal.counts curves=15435 cvs=93345
+value terminal.px n=93345 9efdc14ea10ed6299da9f8df6667806f
+value terminal.py n=93345 32cda2e8fb8d5e1ff5f7fd79a44984f3
+value terminal.pz n=93345 70ea050346686e6b712a0bf3f6a6d5de
+value terminal.width n=93345 96a354f9a6abaa87954cdf70028762b5
+value terminal.hairT n=93345 3fb7778faa1a242dc03cfcf517f35ac1
+value terminal.rest n=93345 8bd55132531899579baa76ae4d3ce847
+value terminal.curveId n=15435 bd5476ccd72b666e1ac4717b4cc670d8
+value terminal.cvOffsets n=15436 ae8461432ae0b6e20c6f44a34414dd18
+value terminal.rootPrim n=15435 7b4d99b7b991dcc3d41707e7c1ee25d7
+value terminal.rootUV n=15435 a30a37ce4f75955b85247509464a11d9
+value terminal.rootT n=15435 993c3920c0017249e05ecb20046f7add
+value terminal.rootN n=15435 7d259cdcd2aa96617f0fb019ff995a33
+value terminal.rootB n=15435 59552baf6521ca13dd7e01090ba99405
+value terminal.extraCv n=4 58df26b95d4eb8b474fdc5cebff353ca
+value terminal.extraCurve n=5 4f6148c3c04122b4ffb860d6329c3d85
+topology edit scatter.density=420
+topology status ok
+topology tiles n=46 curves=23205 cvs=140335
+topology tiles.path 082c0194ca4adf025691b7ad431a25cc
+topology tiles.curveVertexCounts 6f8742cb07fc403819260c11e4526d01
+topology tiles.points 2c386ade9e5061070aa4838e63d85437
+topology tiles.widths f8b22426319eb89b01f59eafa8395f13
+topology tiles.hairT 1399fa65358ebc37839ad4731d78e0b6
+topology tiles.hairId 29e06e4c1db8af1ddab2ef62af18916a
+topology tiles.st 36ead2ea88a73cb1046e1cb11ac58616
+topology tiles.displayColor 9a06747d2f3fda6b3dc8d2aee77f5c6b
+topology tiles.bakeColor 5e8be7f65775dd75d8ab7fb76e0d63ed
+topology tiles.velocities 5e8be7f65775dd75d8ab7fb76e0d63ed
+topology tiles.extraUniform fd31e06326c9510249d57004d250eb2d
+topology tiles.extent 6985fd3513acd5491a8a79d6a536f69d
+topology tiles.presentation f99b3ce18778f6ea3fa2887cbc41adcd
+topology tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=28800 faces=40960
+topology scalp.geometry 45990f0690272a49795d7aa16b020998
+topology scalp.planes d57016be2faca94c870af2d1a337ee98
+topology scalp.meta 6b831e5d965612402380cfad92c139d3
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature 4db4f15092572a439c5a33e223c8ffd6
+topology terminal ok
+topology terminal.counts curves=23205 cvs=140335
+topology terminal.px n=140335 8ecc1bd9286238444683e72896f37972
+topology terminal.py n=140335 bcabe936d0cb6bc003e299ab27d62922
+topology terminal.pz n=140335 d9960ab79068eb4ecb0db8b3f62e4fc8
+topology terminal.width n=140335 8d16efa3ca05205c77f26ddce8da6908
+topology terminal.hairT n=140335 2faf5b2e7bc5bec435b732cd8af4a995
+topology terminal.rest n=140335 d1be99bd6d9e851988014e3742d9fc94
+topology terminal.curveId n=23205 50e08b413d632c865bc2991ff9f6a1e2
+topology terminal.cvOffsets n=23206 8147f001dcd2786e7e67670173d775a6
+topology terminal.rootPrim n=23205 9bb3eff88a3558a3f434549c6821920b
+topology terminal.rootUV n=23205 bc4fbc7f22a502f18a7aca8df2431b02
+topology terminal.rootT n=23205 d3d9bd411c2631e93ddb7abadaff24e6
+topology terminal.rootN n=23205 973ef5ac48c98be4764a17f07c1b6463
+topology terminal.rootB n=23205 49324ca7daefe65f6d7a565eb7b2df08
+topology terminal.extraCv n=4 acdea2dfd9d87db07376add080e95e21
+topology terminal.extraCurve n=5 d2f387fcd94fb7f2a08d803180cd10a0
+== example/feathers/feather-hero-showcase.usda:/World/Groom/HawkRemige
+f0 status ok
+f0 tiles n=1 curves=257 cvs=2065
+f0 tiles.path 3618ffe2b29f13967196334c768116c1
+f0 tiles.curveVertexCounts 6583f21f89f7b14b59b54e9adbdda26e
+f0 tiles.points 9df5b41be538699190a24e2d6562222e
+f0 tiles.widths 9fd33bee144860b09729384fab47c557
+f0 tiles.hairT c5d844654fdcf5d7b26a88687d7927d2
+f0 tiles.hairId d0e324f59d68fd06b89fac485e338440
+f0 tiles.st 14cef6ccd014149efc36bd9a227ef94f
+f0 tiles.displayColor d309cbc61dd3c01d010985977c4aa125
+f0 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.extraUniform 4a6257d91d128d96eeb3a308b6f92c86
+f0 tiles.extent 75acd854b1c722412e3954458ee1cfd1
+f0 tiles.presentation b4e9b8c71b4f493c383872a80e6faa79
+f0 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=16735 faces=32700
+f0 scalp.geometry 5b5864341a1ae12b62ef6ddcadbefdd5
+f0 scalp.planes 8f3179160cae1a4a571f6842a064cb19
+f0 scalp.meta 02a8cef012b19cd5d08c2a7fcde6d602
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature b1a01d874e750c539f6a0de697e1760c
+f0 terminal ok
+f0 terminal.counts curves=257 cvs=2065
+f0 terminal.px n=2065 33e679dffe5049e4edf0a11922d76e53
+f0 terminal.py n=2065 65da4b74a938c9a5731f1132022db7cc
+f0 terminal.pz n=2065 2c96e59bb023a538cac2249c77a28245
+f0 terminal.width n=2065 98f9775de724a8c1ef8e2666daaab717
+f0 terminal.hairT n=2065 3a6d41501437b11c05c3372e0a09a492
+f0 terminal.rest n=2065 18e9b467d88e367ca77269d1f1ac6cc3
+f0 terminal.curveId n=257 bc84278f06503999527dd42498ce77b8
+f0 terminal.cvOffsets n=258 c6a24161268a86349b27dcf474e8ba75
+f0 terminal.rootPrim n=257 0ac0175c71d668d75300ca3082c7c62f
+f0 terminal.rootUV n=257 a5f45a280afe4ff1821929593fed908f
+f0 terminal.rootT n=257 904c371bfa16443bf428ce5a56db526d
+f0 terminal.rootN n=257 0ef7a272093036847f2d23264957b550
+f0 terminal.rootB n=257 fc65ab6f7adabcbf81d98ee3457ec76f
+f0 terminal.extraCv n=4 9ac2630800ad9480839c6e1e164f627d
+f0 terminal.extraCurve n=5 7c95e9dfe90380bbfc487fa72c62b00b
+f1 status ok
+f1 tiles n=1 curves=257 cvs=2065
+f1 tiles.path 3618ffe2b29f13967196334c768116c1
+f1 tiles.curveVertexCounts 6583f21f89f7b14b59b54e9adbdda26e
+f1 tiles.points 9df5b41be538699190a24e2d6562222e
+f1 tiles.widths 9fd33bee144860b09729384fab47c557
+f1 tiles.hairT c5d844654fdcf5d7b26a88687d7927d2
+f1 tiles.hairId d0e324f59d68fd06b89fac485e338440
+f1 tiles.st 14cef6ccd014149efc36bd9a227ef94f
+f1 tiles.displayColor d309cbc61dd3c01d010985977c4aa125
+f1 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.extraUniform 4a6257d91d128d96eeb3a308b6f92c86
+f1 tiles.extent 75acd854b1c722412e3954458ee1cfd1
+f1 tiles.presentation b4e9b8c71b4f493c383872a80e6faa79
+f1 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=16735 faces=32700
+f1 scalp.geometry 5b5864341a1ae12b62ef6ddcadbefdd5
+f1 scalp.planes 8f3179160cae1a4a571f6842a064cb19
+f1 scalp.meta 02a8cef012b19cd5d08c2a7fcde6d602
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature b1a01d874e750c539f6a0de697e1760c
+f1 terminal ok
+f1 terminal.counts curves=257 cvs=2065
+f1 terminal.px n=2065 33e679dffe5049e4edf0a11922d76e53
+f1 terminal.py n=2065 65da4b74a938c9a5731f1132022db7cc
+f1 terminal.pz n=2065 2c96e59bb023a538cac2249c77a28245
+f1 terminal.width n=2065 98f9775de724a8c1ef8e2666daaab717
+f1 terminal.hairT n=2065 3a6d41501437b11c05c3372e0a09a492
+f1 terminal.rest n=2065 18e9b467d88e367ca77269d1f1ac6cc3
+f1 terminal.curveId n=257 bc84278f06503999527dd42498ce77b8
+f1 terminal.cvOffsets n=258 c6a24161268a86349b27dcf474e8ba75
+f1 terminal.rootPrim n=257 0ac0175c71d668d75300ca3082c7c62f
+f1 terminal.rootUV n=257 a5f45a280afe4ff1821929593fed908f
+f1 terminal.rootT n=257 904c371bfa16443bf428ce5a56db526d
+f1 terminal.rootN n=257 0ef7a272093036847f2d23264957b550
+f1 terminal.rootB n=257 fc65ab6f7adabcbf81d98ee3457ec76f
+f1 terminal.extraCv n=4 9ac2630800ad9480839c6e1e164f627d
+f1 terminal.extraCurve n=5 7c95e9dfe90380bbfc487fa72c62b00b
+f12 status ok
+f12 tiles n=1 curves=257 cvs=2065
+f12 tiles.path 3618ffe2b29f13967196334c768116c1
+f12 tiles.curveVertexCounts 6583f21f89f7b14b59b54e9adbdda26e
+f12 tiles.points 9df5b41be538699190a24e2d6562222e
+f12 tiles.widths 9fd33bee144860b09729384fab47c557
+f12 tiles.hairT c5d844654fdcf5d7b26a88687d7927d2
+f12 tiles.hairId d0e324f59d68fd06b89fac485e338440
+f12 tiles.st 14cef6ccd014149efc36bd9a227ef94f
+f12 tiles.displayColor d309cbc61dd3c01d010985977c4aa125
+f12 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.extraUniform 4a6257d91d128d96eeb3a308b6f92c86
+f12 tiles.extent 75acd854b1c722412e3954458ee1cfd1
+f12 tiles.presentation b4e9b8c71b4f493c383872a80e6faa79
+f12 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=16735 faces=32700
+f12 scalp.geometry 5b5864341a1ae12b62ef6ddcadbefdd5
+f12 scalp.planes 8f3179160cae1a4a571f6842a064cb19
+f12 scalp.meta 02a8cef012b19cd5d08c2a7fcde6d602
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature b1a01d874e750c539f6a0de697e1760c
+f12 terminal ok
+f12 terminal.counts curves=257 cvs=2065
+f12 terminal.px n=2065 33e679dffe5049e4edf0a11922d76e53
+f12 terminal.py n=2065 65da4b74a938c9a5731f1132022db7cc
+f12 terminal.pz n=2065 2c96e59bb023a538cac2249c77a28245
+f12 terminal.width n=2065 98f9775de724a8c1ef8e2666daaab717
+f12 terminal.hairT n=2065 3a6d41501437b11c05c3372e0a09a492
+f12 terminal.rest n=2065 18e9b467d88e367ca77269d1f1ac6cc3
+f12 terminal.curveId n=257 bc84278f06503999527dd42498ce77b8
+f12 terminal.cvOffsets n=258 c6a24161268a86349b27dcf474e8ba75
+f12 terminal.rootPrim n=257 0ac0175c71d668d75300ca3082c7c62f
+f12 terminal.rootUV n=257 a5f45a280afe4ff1821929593fed908f
+f12 terminal.rootT n=257 904c371bfa16443bf428ce5a56db526d
+f12 terminal.rootN n=257 0ef7a272093036847f2d23264957b550
+f12 terminal.rootB n=257 fc65ab6f7adabcbf81d98ee3457ec76f
+f12 terminal.extraCv n=4 9ac2630800ad9480839c6e1e164f627d
+f12 terminal.extraCurve n=5 7c95e9dfe90380bbfc487fa72c62b00b
+value edit stamp.barChevron=0.170000002
+value status ok
+value tiles n=1 curves=257 cvs=2065
+value tiles.path 3618ffe2b29f13967196334c768116c1
+value tiles.curveVertexCounts 6583f21f89f7b14b59b54e9adbdda26e
+value tiles.points 9df5b41be538699190a24e2d6562222e
+value tiles.widths 9fd33bee144860b09729384fab47c557
+value tiles.hairT c5d844654fdcf5d7b26a88687d7927d2
+value tiles.hairId d0e324f59d68fd06b89fac485e338440
+value tiles.st 14cef6ccd014149efc36bd9a227ef94f
+value tiles.displayColor 06dd5079b8f84ae0aeb0e1818e4f8686
+value tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.extraUniform 1e94cc8cc47ec083fa3452c47989b717
+value tiles.extent 75acd854b1c722412e3954458ee1cfd1
+value tiles.presentation b4e9b8c71b4f493c383872a80e6faa79
+value tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=16735 faces=32700
+value scalp.geometry 5b5864341a1ae12b62ef6ddcadbefdd5
+value scalp.planes 8f3179160cae1a4a571f6842a064cb19
+value scalp.meta 02a8cef012b19cd5d08c2a7fcde6d602
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature b1a01d874e750c539f6a0de697e1760c
+value terminal ok
+value terminal.counts curves=257 cvs=2065
+value terminal.px n=2065 33e679dffe5049e4edf0a11922d76e53
+value terminal.py n=2065 65da4b74a938c9a5731f1132022db7cc
+value terminal.pz n=2065 2c96e59bb023a538cac2249c77a28245
+value terminal.width n=2065 98f9775de724a8c1ef8e2666daaab717
+value terminal.hairT n=2065 3a6d41501437b11c05c3372e0a09a492
+value terminal.rest n=2065 18e9b467d88e367ca77269d1f1ac6cc3
+value terminal.curveId n=257 bc84278f06503999527dd42498ce77b8
+value terminal.cvOffsets n=258 c6a24161268a86349b27dcf474e8ba75
+value terminal.rootPrim n=257 0ac0175c71d668d75300ca3082c7c62f
+value terminal.rootUV n=257 a5f45a280afe4ff1821929593fed908f
+value terminal.rootT n=257 904c371bfa16443bf428ce5a56db526d
+value terminal.rootN n=257 0ef7a272093036847f2d23264957b550
+value terminal.rootB n=257 fc65ab6f7adabcbf81d98ee3457ec76f
+value terminal.extraCv n=4 b56aa908b256f9c190221e168dfc5ab7
+value terminal.extraCurve n=5 7c95e9dfe90380bbfc487fa72c62b00b
+topology edit scatter.density=1666.79993
+topology status ok
+topology tiles n=2 curves=514 cvs=4130
+topology tiles.path 06b286ff2e9a3e7ae5c2e7ad0426e9f2
+topology tiles.curveVertexCounts 83d9a481dd7d086c38910abf937e8935
+topology tiles.points bb25479971261be07e4b574301faf28b
+topology tiles.widths 0bb643c02f41ed9a37a9e0269c1b7ce3
+topology tiles.hairT 126e40defe4e50a691841f5274b2daaf
+topology tiles.hairId 2f3a806bd9fe64d936c9e961d6055165
+topology tiles.st 39aaeca3ef15cc435b09ac178539a9be
+topology tiles.displayColor a171cfff901ff2e85e947cd7663e0f58
+topology tiles.bakeColor 5f73bc33072c96a08d64875af20483ed
+topology tiles.velocities 5f73bc33072c96a08d64875af20483ed
+topology tiles.extraUniform 7687ef17821b2cee127d50f039aaf52e
+topology tiles.extent 3a1ce4bbd6bb45a9ecd40de120e2678d
+topology tiles.presentation ad89de4d8f404045487414eeab25123d
+topology tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=16770 faces=32768
+topology scalp.geometry 3eac82d9d487fc89a7ccb894f4d6163d
+topology scalp.planes 65a33f3fb4bfc565ee467740f5343c17
+topology scalp.meta ef1db6b18968a5fb99b52670e1d89524
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature b3c52388dd9fcc6ed145015d40643e98
+topology terminal ok
+topology terminal.counts curves=514 cvs=4130
+topology terminal.px n=4130 bf93872cdf5f859d06751b4c686264d3
+topology terminal.py n=4130 27443db5a4df1dba850e4ed1b4fa1186
+topology terminal.pz n=4130 d093505f9b62f19f8c5a8e99a235c5a2
+topology terminal.width n=4130 766fbf36cf394922e4635e6e75b6ba83
+topology terminal.hairT n=4130 293e66f6d886aefb7f2c3d895ac5314f
+topology terminal.rest n=4130 e44446204bcb41dec8bbf932d67fe247
+topology terminal.curveId n=514 dac9620a2b23b7d1242afa1ae8d1e43a
+topology terminal.cvOffsets n=515 c201fb37166efe2e6f4385585d1868f3
+topology terminal.rootPrim n=514 7eff6d7fe0fecc88a3aa4a6dfc080435
+topology terminal.rootUV n=514 6d0ecfb4ae18d4f8d35e1d0577e5a46a
+topology terminal.rootT n=514 bebb55b3a9aa9f513dab806274b68a1b
+topology terminal.rootN n=514 cc27840be66380a87a2a4f7d313e3ef9
+topology terminal.rootB n=514 bd0eae7188dbccfe999b9698d889cef3
+topology terminal.extraCv n=4 7b83cad79dd682717f0d8b39feb21475
+topology terminal.extraCurve n=5 d096c477764011e6893e1e0d8231060b
+== example/feathers/feather-hero-showcase.usda:/World/Groom/PeacockOcellus
+f0 status ok
+f0 tiles n=1 curves=265 cvs=2129
+f0 tiles.path efecd2559755184c5032f34319f1beaa
+f0 tiles.curveVertexCounts 43929d657a19969caa1fac9031c212e6
+f0 tiles.points 659d088029843934312bb289cabf9dc8
+f0 tiles.widths 9463882615a7990626a80e04b68c94ec
+f0 tiles.hairT c41151dafcb8229ae4df5118c61cb482
+f0 tiles.hairId 00f3dd20dd68756322e444ffc2d907b4
+f0 tiles.st d928ef0451ec6513b13b850f67ee33c7
+f0 tiles.displayColor 993ede98bb45a27fd7408ee8da6e8dcb
+f0 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.extraUniform 723a6b02419a15b37e7f2ebbacebd094
+f0 tiles.extent 8ed3160649293792bbd910b4a721d87c
+f0 tiles.presentation 7742578d68ba4d262c2bc93f9445211f
+f0 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=16428 faces=32113
+f0 scalp.geometry 46153cfa29fe7f7535e40b2a282e6abd
+f0 scalp.planes de7d28c3697bd43a1349ef75aea08a26
+f0 scalp.meta 1730d0ebf06ac4bdd241b1e535013a63
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature bdd15b61b3f5263bd47ccadea579fe1b
+f0 terminal ok
+f0 terminal.counts curves=265 cvs=2129
+f0 terminal.px n=2129 36ab7832644c423e32ed190bfe6cc199
+f0 terminal.py n=2129 4bf88cd4f0423883132140ee042b8cdd
+f0 terminal.pz n=2129 80ee4661ab9dafdd53e8dd68a8ba6184
+f0 terminal.width n=2129 0245446fcf41a1198d508a9620ede72c
+f0 terminal.hairT n=2129 5ef9b05b08698d59976f2d9e763680c2
+f0 terminal.rest n=2129 18fa1ea37b94b638d21e9b505f075897
+f0 terminal.curveId n=265 d6e6668e5c321ace80e87abf1505a540
+f0 terminal.cvOffsets n=266 ebfa06c5ab536dd0a29e044fb84e5a7d
+f0 terminal.rootPrim n=265 a4ae7a4c8040a1692787515a35971027
+f0 terminal.rootUV n=265 cc66be1ebfbb85651ec1883786398b07
+f0 terminal.rootT n=265 f3c296f26ea2f0f71b466a8c66d44297
+f0 terminal.rootN n=265 4419265b2459c4113c74e6f063b45773
+f0 terminal.rootB n=265 16effeeab9c4647a3f0cf24eb68f20d1
+f0 terminal.extraCv n=4 3cc5849367797ead9bbd45407c2d1a93
+f0 terminal.extraCurve n=5 1e267137006f3a44c6b98fea7c7b6e74
+f1 status ok
+f1 tiles n=1 curves=265 cvs=2129
+f1 tiles.path efecd2559755184c5032f34319f1beaa
+f1 tiles.curveVertexCounts 43929d657a19969caa1fac9031c212e6
+f1 tiles.points 659d088029843934312bb289cabf9dc8
+f1 tiles.widths 9463882615a7990626a80e04b68c94ec
+f1 tiles.hairT c41151dafcb8229ae4df5118c61cb482
+f1 tiles.hairId 00f3dd20dd68756322e444ffc2d907b4
+f1 tiles.st d928ef0451ec6513b13b850f67ee33c7
+f1 tiles.displayColor 993ede98bb45a27fd7408ee8da6e8dcb
+f1 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.extraUniform 723a6b02419a15b37e7f2ebbacebd094
+f1 tiles.extent 8ed3160649293792bbd910b4a721d87c
+f1 tiles.presentation 7742578d68ba4d262c2bc93f9445211f
+f1 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=16428 faces=32113
+f1 scalp.geometry 46153cfa29fe7f7535e40b2a282e6abd
+f1 scalp.planes de7d28c3697bd43a1349ef75aea08a26
+f1 scalp.meta 1730d0ebf06ac4bdd241b1e535013a63
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature bdd15b61b3f5263bd47ccadea579fe1b
+f1 terminal ok
+f1 terminal.counts curves=265 cvs=2129
+f1 terminal.px n=2129 36ab7832644c423e32ed190bfe6cc199
+f1 terminal.py n=2129 4bf88cd4f0423883132140ee042b8cdd
+f1 terminal.pz n=2129 80ee4661ab9dafdd53e8dd68a8ba6184
+f1 terminal.width n=2129 0245446fcf41a1198d508a9620ede72c
+f1 terminal.hairT n=2129 5ef9b05b08698d59976f2d9e763680c2
+f1 terminal.rest n=2129 18fa1ea37b94b638d21e9b505f075897
+f1 terminal.curveId n=265 d6e6668e5c321ace80e87abf1505a540
+f1 terminal.cvOffsets n=266 ebfa06c5ab536dd0a29e044fb84e5a7d
+f1 terminal.rootPrim n=265 a4ae7a4c8040a1692787515a35971027
+f1 terminal.rootUV n=265 cc66be1ebfbb85651ec1883786398b07
+f1 terminal.rootT n=265 f3c296f26ea2f0f71b466a8c66d44297
+f1 terminal.rootN n=265 4419265b2459c4113c74e6f063b45773
+f1 terminal.rootB n=265 16effeeab9c4647a3f0cf24eb68f20d1
+f1 terminal.extraCv n=4 3cc5849367797ead9bbd45407c2d1a93
+f1 terminal.extraCurve n=5 1e267137006f3a44c6b98fea7c7b6e74
+f12 status ok
+f12 tiles n=1 curves=265 cvs=2129
+f12 tiles.path efecd2559755184c5032f34319f1beaa
+f12 tiles.curveVertexCounts 43929d657a19969caa1fac9031c212e6
+f12 tiles.points 659d088029843934312bb289cabf9dc8
+f12 tiles.widths 9463882615a7990626a80e04b68c94ec
+f12 tiles.hairT c41151dafcb8229ae4df5118c61cb482
+f12 tiles.hairId 00f3dd20dd68756322e444ffc2d907b4
+f12 tiles.st d928ef0451ec6513b13b850f67ee33c7
+f12 tiles.displayColor 993ede98bb45a27fd7408ee8da6e8dcb
+f12 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.extraUniform 723a6b02419a15b37e7f2ebbacebd094
+f12 tiles.extent 8ed3160649293792bbd910b4a721d87c
+f12 tiles.presentation 7742578d68ba4d262c2bc93f9445211f
+f12 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=16428 faces=32113
+f12 scalp.geometry 46153cfa29fe7f7535e40b2a282e6abd
+f12 scalp.planes de7d28c3697bd43a1349ef75aea08a26
+f12 scalp.meta 1730d0ebf06ac4bdd241b1e535013a63
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature bdd15b61b3f5263bd47ccadea579fe1b
+f12 terminal ok
+f12 terminal.counts curves=265 cvs=2129
+f12 terminal.px n=2129 36ab7832644c423e32ed190bfe6cc199
+f12 terminal.py n=2129 4bf88cd4f0423883132140ee042b8cdd
+f12 terminal.pz n=2129 80ee4661ab9dafdd53e8dd68a8ba6184
+f12 terminal.width n=2129 0245446fcf41a1198d508a9620ede72c
+f12 terminal.hairT n=2129 5ef9b05b08698d59976f2d9e763680c2
+f12 terminal.rest n=2129 18fa1ea37b94b638d21e9b505f075897
+f12 terminal.curveId n=265 d6e6668e5c321ace80e87abf1505a540
+f12 terminal.cvOffsets n=266 ebfa06c5ab536dd0a29e044fb84e5a7d
+f12 terminal.rootPrim n=265 a4ae7a4c8040a1692787515a35971027
+f12 terminal.rootUV n=265 cc66be1ebfbb85651ec1883786398b07
+f12 terminal.rootT n=265 f3c296f26ea2f0f71b466a8c66d44297
+f12 terminal.rootN n=265 4419265b2459c4113c74e6f063b45773
+f12 terminal.rootB n=265 16effeeab9c4647a3f0cf24eb68f20d1
+f12 terminal.extraCv n=4 3cc5849367797ead9bbd45407c2d1a93
+f12 terminal.extraCurve n=5 1e267137006f3a44c6b98fea7c7b6e74
+value edit stamp.barChevron=0.140000001
+value status ok
+value tiles n=1 curves=265 cvs=2129
+value tiles.path efecd2559755184c5032f34319f1beaa
+value tiles.curveVertexCounts 43929d657a19969caa1fac9031c212e6
+value tiles.points 659d088029843934312bb289cabf9dc8
+value tiles.widths 9463882615a7990626a80e04b68c94ec
+value tiles.hairT c41151dafcb8229ae4df5118c61cb482
+value tiles.hairId 00f3dd20dd68756322e444ffc2d907b4
+value tiles.st d928ef0451ec6513b13b850f67ee33c7
+value tiles.displayColor 993ede98bb45a27fd7408ee8da6e8dcb
+value tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.extraUniform 723a6b02419a15b37e7f2ebbacebd094
+value tiles.extent 8ed3160649293792bbd910b4a721d87c
+value tiles.presentation 7742578d68ba4d262c2bc93f9445211f
+value tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=16428 faces=32113
+value scalp.geometry 46153cfa29fe7f7535e40b2a282e6abd
+value scalp.planes de7d28c3697bd43a1349ef75aea08a26
+value scalp.meta 1730d0ebf06ac4bdd241b1e535013a63
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature bdd15b61b3f5263bd47ccadea579fe1b
+value terminal ok
+value terminal.counts curves=265 cvs=2129
+value terminal.px n=2129 36ab7832644c423e32ed190bfe6cc199
+value terminal.py n=2129 4bf88cd4f0423883132140ee042b8cdd
+value terminal.pz n=2129 80ee4661ab9dafdd53e8dd68a8ba6184
+value terminal.width n=2129 0245446fcf41a1198d508a9620ede72c
+value terminal.hairT n=2129 5ef9b05b08698d59976f2d9e763680c2
+value terminal.rest n=2129 18fa1ea37b94b638d21e9b505f075897
+value terminal.curveId n=265 d6e6668e5c321ace80e87abf1505a540
+value terminal.cvOffsets n=266 ebfa06c5ab536dd0a29e044fb84e5a7d
+value terminal.rootPrim n=265 a4ae7a4c8040a1692787515a35971027
+value terminal.rootUV n=265 cc66be1ebfbb85651ec1883786398b07
+value terminal.rootT n=265 f3c296f26ea2f0f71b466a8c66d44297
+value terminal.rootN n=265 4419265b2459c4113c74e6f063b45773
+value terminal.rootB n=265 16effeeab9c4647a3f0cf24eb68f20d1
+value terminal.extraCv n=4 3cc5849367797ead9bbd45407c2d1a93
+value terminal.extraCurve n=5 1e267137006f3a44c6b98fea7c7b6e74
+topology edit scatter.density=1666.79993
+topology status ok
+topology tiles n=2 curves=530 cvs=4258
+topology tiles.path c60ab3c471505a2155266e2b41c39f2a
+topology tiles.curveVertexCounts 1ec564918698a3a09b4765cd281e4ca5
+topology tiles.points efd983a4a939d85fb666df792bf2b719
+topology tiles.widths dc9867b9c548ebaaecb684ea5fb4c9ef
+topology tiles.hairT 952eb4bc62f5abdfab0641b109e8a1d2
+topology tiles.hairId 3390559cba0c2b859b4ada861e05c621
+topology tiles.st b105a3005c7679c14362e54122f253ae
+topology tiles.displayColor bab173f35fef57e36940f727f06dc2e1
+topology tiles.bakeColor 5f73bc33072c96a08d64875af20483ed
+topology tiles.velocities 5f73bc33072c96a08d64875af20483ed
+topology tiles.extraUniform 8745f000290700e0bcab7801f2a3ee33
+topology tiles.extent 354341a2611124610da48f12f28575d9
+topology tiles.presentation 2dab64cf1af50aaaed561496eac68efd
+topology tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=16770 faces=32768
+topology scalp.geometry 97dfef5391c958c2ad060c64cd39c122
+topology scalp.planes f45fdc37445712a308374af09ea18b13
+topology scalp.meta 27f884e1d20ceaaddd839fe0d5e861a4
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature b54e1b4c30953d73fbfb8efaf06e7778
+topology terminal ok
+topology terminal.counts curves=530 cvs=4258
+topology terminal.px n=4258 c8b293b482a6e963924194fd0f0889b9
+topology terminal.py n=4258 d6c2fd459c9498393e954a95525d9970
+topology terminal.pz n=4258 69d374e73e6c0f530716ea6b8c16508c
+topology terminal.width n=4258 52c2f4ad8a78924b4cde08becdd817af
+topology terminal.hairT n=4258 a5d2b0408dff3959ee77661b64b407d2
+topology terminal.rest n=4258 69bf0d4fe39ebc05bc3ab258e45a4dc8
+topology terminal.curveId n=530 6cbd7afa492f14c93e44ae75b1c1e912
+topology terminal.cvOffsets n=531 f1e2662720de120546ffd7b033ed8e83
+topology terminal.rootPrim n=530 b531cd9e7e845f20f2a1fd9f8370cb45
+topology terminal.rootUV n=530 2da9f4461b523d456c1a6c5c950d8bfa
+topology terminal.rootT n=530 223f10e8017f691128aebecca75f64c8
+topology terminal.rootN n=530 132d05457ec06aaa9c4d95444aa3b6c6
+topology terminal.rootB n=530 606048dc1ac87197307f24bc935b87a2
+topology terminal.extraCv n=4 16f532c822404a29124d717d8392040c
+topology terminal.extraCurve n=5 dd1381c33339d9d249ccecebad57d90f
+== example/feathers/feather-hero-showcase.usda:/World/Groom/JayScalloped
+f0 status ok
+f0 tiles n=1 curves=249 cvs=1999
+f0 tiles.path 0ab4a2173c11803cb68bee19ba953370
+f0 tiles.curveVertexCounts 24a79edbbc6e5a4cf001e95cc2bac88b
+f0 tiles.points 322eae6638c99c4dea89b43b34bdc424
+f0 tiles.widths 5860d6cbd0ca397f1688588aad33a61e
+f0 tiles.hairT fb6d35bb606d5f5db52e1266255598e5
+f0 tiles.hairId 791bcd40c9417e7407a40f23a8aa29cf
+f0 tiles.st 2f838765c92ec6e857eef6b5108b5284
+f0 tiles.displayColor 810b60e22d06880532e06364866599b2
+f0 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.extraUniform 58f9e05f6e18d0955308b7e59bd15c32
+f0 tiles.extent 17214cb74547139f090192efd3c97840
+f0 tiles.presentation 06ec1593a9d56873fd6c85d5cf64786d
+f0 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=15692 faces=30657
+f0 scalp.geometry 35f461372a8ce5a0ad920910220d2f8c
+f0 scalp.planes 39c58dbe68dd671af711728d03f2c7c7
+f0 scalp.meta 2682785b487eb957d0fe841fb7b555d4
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature a92750ff8f6444aa1c294af479195915
+f0 terminal ok
+f0 terminal.counts curves=249 cvs=1999
+f0 terminal.px n=1999 54903e6b323e3138ae2a96f18c68bbb3
+f0 terminal.py n=1999 d70e298f5204a18677976736b73e2443
+f0 terminal.pz n=1999 8e77ba14035abdf3927c86cb0a46b848
+f0 terminal.width n=1999 991d7a6da1707ff7e455eeba61499ade
+f0 terminal.hairT n=1999 8e3b8032b1066583583a3e0a1c7fa8a5
+f0 terminal.rest n=1999 bccf487429b355e22bba905551ec93e7
+f0 terminal.curveId n=249 e83ffcfcdd00e5d94b56715a988aa3af
+f0 terminal.cvOffsets n=250 de99b51c0f97449677e6866ca2dcaf94
+f0 terminal.rootPrim n=249 f04cb7526eb0840bdd690c0e71fddfb4
+f0 terminal.rootUV n=249 1e8faf8e3518589d912c3fa6359ec944
+f0 terminal.rootT n=249 58263ece247cdf6ff49c2f273f591dde
+f0 terminal.rootN n=249 c78de898e9085dcec7bb5f6c7c334ecb
+f0 terminal.rootB n=249 69f72016e21d53e9ccc68ee8fe16c4b8
+f0 terminal.extraCv n=4 676809a2a902932ef8ce05fa86a6d8e0
+f0 terminal.extraCurve n=5 59eef17024eac55828cb256d0d9c1962
+f1 status ok
+f1 tiles n=1 curves=249 cvs=1999
+f1 tiles.path 0ab4a2173c11803cb68bee19ba953370
+f1 tiles.curveVertexCounts 24a79edbbc6e5a4cf001e95cc2bac88b
+f1 tiles.points 322eae6638c99c4dea89b43b34bdc424
+f1 tiles.widths 5860d6cbd0ca397f1688588aad33a61e
+f1 tiles.hairT fb6d35bb606d5f5db52e1266255598e5
+f1 tiles.hairId 791bcd40c9417e7407a40f23a8aa29cf
+f1 tiles.st 2f838765c92ec6e857eef6b5108b5284
+f1 tiles.displayColor 810b60e22d06880532e06364866599b2
+f1 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.extraUniform 58f9e05f6e18d0955308b7e59bd15c32
+f1 tiles.extent 17214cb74547139f090192efd3c97840
+f1 tiles.presentation 06ec1593a9d56873fd6c85d5cf64786d
+f1 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=15692 faces=30657
+f1 scalp.geometry 35f461372a8ce5a0ad920910220d2f8c
+f1 scalp.planes 39c58dbe68dd671af711728d03f2c7c7
+f1 scalp.meta 2682785b487eb957d0fe841fb7b555d4
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature a92750ff8f6444aa1c294af479195915
+f1 terminal ok
+f1 terminal.counts curves=249 cvs=1999
+f1 terminal.px n=1999 54903e6b323e3138ae2a96f18c68bbb3
+f1 terminal.py n=1999 d70e298f5204a18677976736b73e2443
+f1 terminal.pz n=1999 8e77ba14035abdf3927c86cb0a46b848
+f1 terminal.width n=1999 991d7a6da1707ff7e455eeba61499ade
+f1 terminal.hairT n=1999 8e3b8032b1066583583a3e0a1c7fa8a5
+f1 terminal.rest n=1999 bccf487429b355e22bba905551ec93e7
+f1 terminal.curveId n=249 e83ffcfcdd00e5d94b56715a988aa3af
+f1 terminal.cvOffsets n=250 de99b51c0f97449677e6866ca2dcaf94
+f1 terminal.rootPrim n=249 f04cb7526eb0840bdd690c0e71fddfb4
+f1 terminal.rootUV n=249 1e8faf8e3518589d912c3fa6359ec944
+f1 terminal.rootT n=249 58263ece247cdf6ff49c2f273f591dde
+f1 terminal.rootN n=249 c78de898e9085dcec7bb5f6c7c334ecb
+f1 terminal.rootB n=249 69f72016e21d53e9ccc68ee8fe16c4b8
+f1 terminal.extraCv n=4 676809a2a902932ef8ce05fa86a6d8e0
+f1 terminal.extraCurve n=5 59eef17024eac55828cb256d0d9c1962
+f12 status ok
+f12 tiles n=1 curves=249 cvs=1999
+f12 tiles.path 0ab4a2173c11803cb68bee19ba953370
+f12 tiles.curveVertexCounts 24a79edbbc6e5a4cf001e95cc2bac88b
+f12 tiles.points 322eae6638c99c4dea89b43b34bdc424
+f12 tiles.widths 5860d6cbd0ca397f1688588aad33a61e
+f12 tiles.hairT fb6d35bb606d5f5db52e1266255598e5
+f12 tiles.hairId 791bcd40c9417e7407a40f23a8aa29cf
+f12 tiles.st 2f838765c92ec6e857eef6b5108b5284
+f12 tiles.displayColor 810b60e22d06880532e06364866599b2
+f12 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.extraUniform 58f9e05f6e18d0955308b7e59bd15c32
+f12 tiles.extent 17214cb74547139f090192efd3c97840
+f12 tiles.presentation 06ec1593a9d56873fd6c85d5cf64786d
+f12 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=15692 faces=30657
+f12 scalp.geometry 35f461372a8ce5a0ad920910220d2f8c
+f12 scalp.planes 39c58dbe68dd671af711728d03f2c7c7
+f12 scalp.meta 2682785b487eb957d0fe841fb7b555d4
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature a92750ff8f6444aa1c294af479195915
+f12 terminal ok
+f12 terminal.counts curves=249 cvs=1999
+f12 terminal.px n=1999 54903e6b323e3138ae2a96f18c68bbb3
+f12 terminal.py n=1999 d70e298f5204a18677976736b73e2443
+f12 terminal.pz n=1999 8e77ba14035abdf3927c86cb0a46b848
+f12 terminal.width n=1999 991d7a6da1707ff7e455eeba61499ade
+f12 terminal.hairT n=1999 8e3b8032b1066583583a3e0a1c7fa8a5
+f12 terminal.rest n=1999 bccf487429b355e22bba905551ec93e7
+f12 terminal.curveId n=249 e83ffcfcdd00e5d94b56715a988aa3af
+f12 terminal.cvOffsets n=250 de99b51c0f97449677e6866ca2dcaf94
+f12 terminal.rootPrim n=249 f04cb7526eb0840bdd690c0e71fddfb4
+f12 terminal.rootUV n=249 1e8faf8e3518589d912c3fa6359ec944
+f12 terminal.rootT n=249 58263ece247cdf6ff49c2f273f591dde
+f12 terminal.rootN n=249 c78de898e9085dcec7bb5f6c7c334ecb
+f12 terminal.rootB n=249 69f72016e21d53e9ccc68ee8fe16c4b8
+f12 terminal.extraCv n=4 676809a2a902932ef8ce05fa86a6d8e0
+f12 terminal.extraCurve n=5 59eef17024eac55828cb256d0d9c1962
+value edit stamp.barChevron=0.140000001
+value status ok
+value tiles n=1 curves=249 cvs=1999
+value tiles.path 0ab4a2173c11803cb68bee19ba953370
+value tiles.curveVertexCounts 24a79edbbc6e5a4cf001e95cc2bac88b
+value tiles.points 322eae6638c99c4dea89b43b34bdc424
+value tiles.widths 5860d6cbd0ca397f1688588aad33a61e
+value tiles.hairT fb6d35bb606d5f5db52e1266255598e5
+value tiles.hairId 791bcd40c9417e7407a40f23a8aa29cf
+value tiles.st 2f838765c92ec6e857eef6b5108b5284
+value tiles.displayColor 810b60e22d06880532e06364866599b2
+value tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.extraUniform 58f9e05f6e18d0955308b7e59bd15c32
+value tiles.extent 17214cb74547139f090192efd3c97840
+value tiles.presentation 06ec1593a9d56873fd6c85d5cf64786d
+value tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=15692 faces=30657
+value scalp.geometry 35f461372a8ce5a0ad920910220d2f8c
+value scalp.planes 39c58dbe68dd671af711728d03f2c7c7
+value scalp.meta 2682785b487eb957d0fe841fb7b555d4
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature a92750ff8f6444aa1c294af479195915
+value terminal ok
+value terminal.counts curves=249 cvs=1999
+value terminal.px n=1999 54903e6b323e3138ae2a96f18c68bbb3
+value terminal.py n=1999 d70e298f5204a18677976736b73e2443
+value terminal.pz n=1999 8e77ba14035abdf3927c86cb0a46b848
+value terminal.width n=1999 991d7a6da1707ff7e455eeba61499ade
+value terminal.hairT n=1999 8e3b8032b1066583583a3e0a1c7fa8a5
+value terminal.rest n=1999 bccf487429b355e22bba905551ec93e7
+value terminal.curveId n=249 e83ffcfcdd00e5d94b56715a988aa3af
+value terminal.cvOffsets n=250 de99b51c0f97449677e6866ca2dcaf94
+value terminal.rootPrim n=249 f04cb7526eb0840bdd690c0e71fddfb4
+value terminal.rootUV n=249 1e8faf8e3518589d912c3fa6359ec944
+value terminal.rootT n=249 58263ece247cdf6ff49c2f273f591dde
+value terminal.rootN n=249 c78de898e9085dcec7bb5f6c7c334ecb
+value terminal.rootB n=249 69f72016e21d53e9ccc68ee8fe16c4b8
+value terminal.extraCv n=4 676809a2a902932ef8ce05fa86a6d8e0
+value terminal.extraCurve n=5 59eef17024eac55828cb256d0d9c1962
+topology edit scatter.density=1666.79993
+topology status ok
+topology tiles n=1 curves=498 cvs=3998
+topology tiles.path 0ab4a2173c11803cb68bee19ba953370
+topology tiles.curveVertexCounts 70de9241da6bba12d18c945fd0e12d5c
+topology tiles.points 48c926a0d639930ddd8dc79377d168fd
+topology tiles.widths 0f4c68c19046cb66ac3ae82b4e190a72
+topology tiles.hairT 864a794f4ed5347225b5b7a1178cd4da
+topology tiles.hairId cf5beadd7e8ea9e75bf810cd63eea1ed
+topology tiles.st 31a5305569dab1a1006a2a4581677f37
+topology tiles.displayColor 3feb51da007dc3f57a8cd7730ba652af
+topology tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+topology tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+topology tiles.extraUniform 2e086642f8b4f7b33eea1128c449abee
+topology tiles.extent 37a4d4099879d74fcec2fe413a456066
+topology tiles.presentation 06ec1593a9d56873fd6c85d5cf64786d
+topology tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=16770 faces=32768
+topology scalp.geometry 8262bdec8b2795a148a9d75a6347f6a6
+topology scalp.planes f8eadb9615f3630a2b4cfb53a2c79a6b
+topology scalp.meta 505261903c0d0ee034b50351c07b71d6
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature a92750ff8f6444aa1c294af479195915
+topology terminal ok
+topology terminal.counts curves=498 cvs=3998
+topology terminal.px n=3998 312497a4da64778596adc50264501e2b
+topology terminal.py n=3998 3d7ff9672bbb86853153d9f87f7c18ca
+topology terminal.pz n=3998 bfe356662106a9f82a585a154cf2e6fc
+topology terminal.width n=3998 d85c42330cdd1c4f16e37f91e1f7b0b2
+topology terminal.hairT n=3998 6644fd70cb520eaa399207f322cfe81a
+topology terminal.rest n=3998 6b154b9539ac0dd200289edc5ebda8f5
+topology terminal.curveId n=498 8b5ee6cce7c2e186917f348ea23bc0bb
+topology terminal.cvOffsets n=499 fee2cf5d3b5ac9ce100fc835a7799901
+topology terminal.rootPrim n=498 f4cc94581acd47457f95fecab4128e8c
+topology terminal.rootUV n=498 46957b6d6093acd6c45afcc3fd5f2b77
+topology terminal.rootT n=498 ea85685e00b934e7accd1cefc0adc16d
+topology terminal.rootN n=498 ec44f50367451312811852ad21f9ec3c
+topology terminal.rootB n=498 05ed22d3e5edacb3e3286accaf12d934
+topology terminal.extraCv n=4 5514ff3d9729adc25829c169a6698e1d
+topology terminal.extraCurve n=5 f0259c25890b39026d9782715a78028a
+== example/feathers/feather-hero-showcase.usda:/World/Groom/KingfisherImageStamped
+f0 status ok
+f0 tiles n=1 curves=265 cvs=2129
+f0 tiles.path 3dbd86ff2964b73ad786fd5297dc0542
+f0 tiles.curveVertexCounts 43929d657a19969caa1fac9031c212e6
+f0 tiles.points a4307e21d1f2b313a86a56ded2af4921
+f0 tiles.widths 4c0916c11a3534784367930a771ec568
+f0 tiles.hairT df16bf68e1c49240621e71e87debe6ee
+f0 tiles.hairId 00f3dd20dd68756322e444ffc2d907b4
+f0 tiles.st d928ef0451ec6513b13b850f67ee33c7
+f0 tiles.displayColor f53eb1298dc089c70e5f1702194fd17c
+f0 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.extraUniform 98aaa9e0e93a07d9b3b19386c518d50e
+f0 tiles.extent 16cc7b27317e8d5dd1031fd117749138
+f0 tiles.presentation abdfbad0ec49359ed659f160f70acc17
+f0 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=16770 faces=32768
+f0 scalp.geometry a5771f3c200c8a5d40873feb040d2798
+f0 scalp.planes 0736a172f6ed2426a5a30a4c700a236e
+f0 scalp.meta e428585cb95c65364c67329e310155d4
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature 08c865e17d0c8033d9379ac23d06cceb
+f0 terminal ok
+f0 terminal.counts curves=265 cvs=2129
+f0 terminal.px n=2129 58bac489e68dff7221ab4af402269dd9
+f0 terminal.py n=2129 ce36c15bd3f7c522a12e3722021e2540
+f0 terminal.pz n=2129 867e1d8593ede9527919abb3672785bc
+f0 terminal.width n=2129 33f37812938c2e00d3fa41cfa9e3e8a8
+f0 terminal.hairT n=2129 d703175e8364d18468abffafae105fae
+f0 terminal.rest n=2129 c3c625f1dda9dc04d84a7a38cd2f7df4
+f0 terminal.curveId n=265 d6e6668e5c321ace80e87abf1505a540
+f0 terminal.cvOffsets n=266 ebfa06c5ab536dd0a29e044fb84e5a7d
+f0 terminal.rootPrim n=265 a4ae7a4c8040a1692787515a35971027
+f0 terminal.rootUV n=265 cc66be1ebfbb85651ec1883786398b07
+f0 terminal.rootT n=265 f9321e48c572686b7bff8486fea45551
+f0 terminal.rootN n=265 ade89c7a17abc66a64c78bb9d767feff
+f0 terminal.rootB n=265 cc2d7fd9e82121b8df5d70dc1f9cc67d
+f0 terminal.extraCv n=4 5774644818172e4adedc211f54abc9a8
+f0 terminal.extraCurve n=5 c0d0c7b25ccb7c68a1f598923c76f45f
+f1 status ok
+f1 tiles n=1 curves=265 cvs=2129
+f1 tiles.path 3dbd86ff2964b73ad786fd5297dc0542
+f1 tiles.curveVertexCounts 43929d657a19969caa1fac9031c212e6
+f1 tiles.points a4307e21d1f2b313a86a56ded2af4921
+f1 tiles.widths 4c0916c11a3534784367930a771ec568
+f1 tiles.hairT df16bf68e1c49240621e71e87debe6ee
+f1 tiles.hairId 00f3dd20dd68756322e444ffc2d907b4
+f1 tiles.st d928ef0451ec6513b13b850f67ee33c7
+f1 tiles.displayColor f53eb1298dc089c70e5f1702194fd17c
+f1 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.extraUniform 98aaa9e0e93a07d9b3b19386c518d50e
+f1 tiles.extent 16cc7b27317e8d5dd1031fd117749138
+f1 tiles.presentation abdfbad0ec49359ed659f160f70acc17
+f1 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=16770 faces=32768
+f1 scalp.geometry a5771f3c200c8a5d40873feb040d2798
+f1 scalp.planes 0736a172f6ed2426a5a30a4c700a236e
+f1 scalp.meta e428585cb95c65364c67329e310155d4
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature 08c865e17d0c8033d9379ac23d06cceb
+f1 terminal ok
+f1 terminal.counts curves=265 cvs=2129
+f1 terminal.px n=2129 58bac489e68dff7221ab4af402269dd9
+f1 terminal.py n=2129 ce36c15bd3f7c522a12e3722021e2540
+f1 terminal.pz n=2129 867e1d8593ede9527919abb3672785bc
+f1 terminal.width n=2129 33f37812938c2e00d3fa41cfa9e3e8a8
+f1 terminal.hairT n=2129 d703175e8364d18468abffafae105fae
+f1 terminal.rest n=2129 c3c625f1dda9dc04d84a7a38cd2f7df4
+f1 terminal.curveId n=265 d6e6668e5c321ace80e87abf1505a540
+f1 terminal.cvOffsets n=266 ebfa06c5ab536dd0a29e044fb84e5a7d
+f1 terminal.rootPrim n=265 a4ae7a4c8040a1692787515a35971027
+f1 terminal.rootUV n=265 cc66be1ebfbb85651ec1883786398b07
+f1 terminal.rootT n=265 f9321e48c572686b7bff8486fea45551
+f1 terminal.rootN n=265 ade89c7a17abc66a64c78bb9d767feff
+f1 terminal.rootB n=265 cc2d7fd9e82121b8df5d70dc1f9cc67d
+f1 terminal.extraCv n=4 5774644818172e4adedc211f54abc9a8
+f1 terminal.extraCurve n=5 c0d0c7b25ccb7c68a1f598923c76f45f
+f12 status ok
+f12 tiles n=1 curves=265 cvs=2129
+f12 tiles.path 3dbd86ff2964b73ad786fd5297dc0542
+f12 tiles.curveVertexCounts 43929d657a19969caa1fac9031c212e6
+f12 tiles.points a4307e21d1f2b313a86a56ded2af4921
+f12 tiles.widths 4c0916c11a3534784367930a771ec568
+f12 tiles.hairT df16bf68e1c49240621e71e87debe6ee
+f12 tiles.hairId 00f3dd20dd68756322e444ffc2d907b4
+f12 tiles.st d928ef0451ec6513b13b850f67ee33c7
+f12 tiles.displayColor f53eb1298dc089c70e5f1702194fd17c
+f12 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.extraUniform 98aaa9e0e93a07d9b3b19386c518d50e
+f12 tiles.extent 16cc7b27317e8d5dd1031fd117749138
+f12 tiles.presentation abdfbad0ec49359ed659f160f70acc17
+f12 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=16770 faces=32768
+f12 scalp.geometry a5771f3c200c8a5d40873feb040d2798
+f12 scalp.planes 0736a172f6ed2426a5a30a4c700a236e
+f12 scalp.meta e428585cb95c65364c67329e310155d4
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature 08c865e17d0c8033d9379ac23d06cceb
+f12 terminal ok
+f12 terminal.counts curves=265 cvs=2129
+f12 terminal.px n=2129 58bac489e68dff7221ab4af402269dd9
+f12 terminal.py n=2129 ce36c15bd3f7c522a12e3722021e2540
+f12 terminal.pz n=2129 867e1d8593ede9527919abb3672785bc
+f12 terminal.width n=2129 33f37812938c2e00d3fa41cfa9e3e8a8
+f12 terminal.hairT n=2129 d703175e8364d18468abffafae105fae
+f12 terminal.rest n=2129 c3c625f1dda9dc04d84a7a38cd2f7df4
+f12 terminal.curveId n=265 d6e6668e5c321ace80e87abf1505a540
+f12 terminal.cvOffsets n=266 ebfa06c5ab536dd0a29e044fb84e5a7d
+f12 terminal.rootPrim n=265 a4ae7a4c8040a1692787515a35971027
+f12 terminal.rootUV n=265 cc66be1ebfbb85651ec1883786398b07
+f12 terminal.rootT n=265 f9321e48c572686b7bff8486fea45551
+f12 terminal.rootN n=265 ade89c7a17abc66a64c78bb9d767feff
+f12 terminal.rootB n=265 cc2d7fd9e82121b8df5d70dc1f9cc67d
+f12 terminal.extraCv n=4 5774644818172e4adedc211f54abc9a8
+f12 terminal.extraCurve n=5 c0d0c7b25ccb7c68a1f598923c76f45f
+value edit stamp.barChevron=0.140000001
+value status ok
+value tiles n=1 curves=265 cvs=2129
+value tiles.path 3dbd86ff2964b73ad786fd5297dc0542
+value tiles.curveVertexCounts 43929d657a19969caa1fac9031c212e6
+value tiles.points a4307e21d1f2b313a86a56ded2af4921
+value tiles.widths 4c0916c11a3534784367930a771ec568
+value tiles.hairT df16bf68e1c49240621e71e87debe6ee
+value tiles.hairId 00f3dd20dd68756322e444ffc2d907b4
+value tiles.st d928ef0451ec6513b13b850f67ee33c7
+value tiles.displayColor f53eb1298dc089c70e5f1702194fd17c
+value tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.extraUniform 98aaa9e0e93a07d9b3b19386c518d50e
+value tiles.extent 16cc7b27317e8d5dd1031fd117749138
+value tiles.presentation abdfbad0ec49359ed659f160f70acc17
+value tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=16770 faces=32768
+value scalp.geometry a5771f3c200c8a5d40873feb040d2798
+value scalp.planes 0736a172f6ed2426a5a30a4c700a236e
+value scalp.meta e428585cb95c65364c67329e310155d4
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature 08c865e17d0c8033d9379ac23d06cceb
+value terminal ok
+value terminal.counts curves=265 cvs=2129
+value terminal.px n=2129 58bac489e68dff7221ab4af402269dd9
+value terminal.py n=2129 ce36c15bd3f7c522a12e3722021e2540
+value terminal.pz n=2129 867e1d8593ede9527919abb3672785bc
+value terminal.width n=2129 33f37812938c2e00d3fa41cfa9e3e8a8
+value terminal.hairT n=2129 d703175e8364d18468abffafae105fae
+value terminal.rest n=2129 c3c625f1dda9dc04d84a7a38cd2f7df4
+value terminal.curveId n=265 d6e6668e5c321ace80e87abf1505a540
+value terminal.cvOffsets n=266 ebfa06c5ab536dd0a29e044fb84e5a7d
+value terminal.rootPrim n=265 a4ae7a4c8040a1692787515a35971027
+value terminal.rootUV n=265 cc66be1ebfbb85651ec1883786398b07
+value terminal.rootT n=265 f9321e48c572686b7bff8486fea45551
+value terminal.rootN n=265 ade89c7a17abc66a64c78bb9d767feff
+value terminal.rootB n=265 cc2d7fd9e82121b8df5d70dc1f9cc67d
+value terminal.extraCv n=4 5774644818172e4adedc211f54abc9a8
+value terminal.extraCurve n=5 c0d0c7b25ccb7c68a1f598923c76f45f
+topology edit scatter.density=1666.79993
+topology status ok
+topology tiles n=2 curves=530 cvs=4258
+topology tiles.path 37e3d0a35bf0d6b4dfe1842d8b359d36
+topology tiles.curveVertexCounts 1ec564918698a3a09b4765cd281e4ca5
+topology tiles.points 57631ba5cd5a2bdec48f0863153419bf
+topology tiles.widths 398750712bd8338318f281203f9d03a7
+topology tiles.hairT d8514b07cbe9fdd400eff2fdf439890b
+topology tiles.hairId 3390559cba0c2b859b4ada861e05c621
+topology tiles.st b105a3005c7679c14362e54122f253ae
+topology tiles.displayColor 58c783f9d0a2b175a537831b7330da99
+topology tiles.bakeColor 5f73bc33072c96a08d64875af20483ed
+topology tiles.velocities 5f73bc33072c96a08d64875af20483ed
+topology tiles.extraUniform 5fbb5d93218f843e061d9a51210652ec
+topology tiles.extent 6c93850d173d7dc5e8138daded52f476
+topology tiles.presentation 6a68008e48543db747570453f7179675
+topology tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=16770 faces=32768
+topology scalp.geometry a5771f3c200c8a5d40873feb040d2798
+topology scalp.planes c2b027b05d99f82d0c3621564de60eb3
+topology scalp.meta e48a9c0b3937d3209beaa0636b57212e
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature 0ab700db5c363521799090b82576dcec
+topology terminal ok
+topology terminal.counts curves=530 cvs=4258
+topology terminal.px n=4258 4a5ce637696ec2ece4a6eed7b8ff990f
+topology terminal.py n=4258 c653dfa94caeb7b3f30d4af332f34ede
+topology terminal.pz n=4258 d09077ae7a149105acaa4a9daf3049c2
+topology terminal.width n=4258 97182451ec8c958ca907686a9b283747
+topology terminal.hairT n=4258 406065f91dcf2eb5c06030fb8e0878cb
+topology terminal.rest n=4258 62c2dab753ee77a068a0fcd22408a7cb
+topology terminal.curveId n=530 6cbd7afa492f14c93e44ae75b1c1e912
+topology terminal.cvOffsets n=531 f1e2662720de120546ffd7b033ed8e83
+topology terminal.rootPrim n=530 b531cd9e7e845f20f2a1fd9f8370cb45
+topology terminal.rootUV n=530 2da9f4461b523d456c1a6c5c950d8bfa
+topology terminal.rootT n=530 3fa9cdd813e1a3d105ce7a6a5013840c
+topology terminal.rootN n=530 1757cd4a3e94f8fe2b24432b3ec5501d
+topology terminal.rootB n=530 5d92dee172f45dfd3c243c25e0ccb88f
+topology terminal.extraCv n=4 a7fe94bd3ffb2de09218cff1853bf4a5
+topology terminal.extraCurve n=5 55b409f836abb8073fabcb9f8cc832cf
+== example/feathers/feather-hero-showcase.usda:/World/Groom/OwlRuffledMottled
+f0 status ok
+f0 tiles n=1 curves=249 cvs=2001
+f0 tiles.path f4411c2d92176fba25fd369c4aa8b691
+f0 tiles.curveVertexCounts 715b8f0bf506169c4efcc24769fd21d5
+f0 tiles.points 526019a7d8de2a829ac3fe0ccc80be70
+f0 tiles.widths 5be3460ab5f5ffdc265c0d4a53659c00
+f0 tiles.hairT 09fa14f5c56399019471084655015085
+f0 tiles.hairId 791bcd40c9417e7407a40f23a8aa29cf
+f0 tiles.st 2f838765c92ec6e857eef6b5108b5284
+f0 tiles.displayColor 8fa6d86e04d0a3a2f555f0159c042c4a
+f0 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f0 tiles.extraUniform 70590a85207659630d7bd8dd8a1a3012
+f0 tiles.extent 7a375b836db0f2adc3e219c1cf2378d7
+f0 tiles.presentation e8b1b4c7505fa7a113f2145508c3b319
+f0 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=15962 faces=31191
+f0 scalp.geometry e6f4120aef5a1793fef30c248b4a3460
+f0 scalp.planes e3a8f32d426224a13c080aca338e52d3
+f0 scalp.meta f28c50a8ead9125c0cabb5fc9932fc35
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature b515a9d19a38b1b9d649500d6fc2e712
+f0 terminal ok
+f0 terminal.counts curves=249 cvs=2001
+f0 terminal.px n=2001 617a739a8e4728ad0a3a1dfaf6e33106
+f0 terminal.py n=2001 1dadf7200f2a433fd3349f58fc82735d
+f0 terminal.pz n=2001 3f80b769602e37903dcc3049c97aafdb
+f0 terminal.width n=2001 a1c90fe89a36ae585ba77dfbaffcad40
+f0 terminal.hairT n=2001 4f7422daf0bfba085f1182a8547fe9c5
+f0 terminal.rest n=2001 206a8bfcb5ff003e6717d98b2de34bab
+f0 terminal.curveId n=249 e83ffcfcdd00e5d94b56715a988aa3af
+f0 terminal.cvOffsets n=250 a8b48501d1f0f60cfac3157da14b366f
+f0 terminal.rootPrim n=249 f04cb7526eb0840bdd690c0e71fddfb4
+f0 terminal.rootUV n=249 1e8faf8e3518589d912c3fa6359ec944
+f0 terminal.rootT n=249 aee502c089074f78ea54f6b8ab519766
+f0 terminal.rootN n=249 c7d6e9f64578529042b98893f7e97a19
+f0 terminal.rootB n=249 968150a03b15c034934c3aa54bdaf046
+f0 terminal.extraCv n=4 edbf7df986c4e2fd3c712a8344215938
+f0 terminal.extraCurve n=5 8cdc9a01bbca7fd0621d671535a058bc
+f1 status ok
+f1 tiles n=1 curves=249 cvs=2001
+f1 tiles.path f4411c2d92176fba25fd369c4aa8b691
+f1 tiles.curveVertexCounts 715b8f0bf506169c4efcc24769fd21d5
+f1 tiles.points 526019a7d8de2a829ac3fe0ccc80be70
+f1 tiles.widths 5be3460ab5f5ffdc265c0d4a53659c00
+f1 tiles.hairT 09fa14f5c56399019471084655015085
+f1 tiles.hairId 791bcd40c9417e7407a40f23a8aa29cf
+f1 tiles.st 2f838765c92ec6e857eef6b5108b5284
+f1 tiles.displayColor 8fa6d86e04d0a3a2f555f0159c042c4a
+f1 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f1 tiles.extraUniform 70590a85207659630d7bd8dd8a1a3012
+f1 tiles.extent 7a375b836db0f2adc3e219c1cf2378d7
+f1 tiles.presentation e8b1b4c7505fa7a113f2145508c3b319
+f1 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=15962 faces=31191
+f1 scalp.geometry e6f4120aef5a1793fef30c248b4a3460
+f1 scalp.planes e3a8f32d426224a13c080aca338e52d3
+f1 scalp.meta f28c50a8ead9125c0cabb5fc9932fc35
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature b515a9d19a38b1b9d649500d6fc2e712
+f1 terminal ok
+f1 terminal.counts curves=249 cvs=2001
+f1 terminal.px n=2001 617a739a8e4728ad0a3a1dfaf6e33106
+f1 terminal.py n=2001 1dadf7200f2a433fd3349f58fc82735d
+f1 terminal.pz n=2001 3f80b769602e37903dcc3049c97aafdb
+f1 terminal.width n=2001 a1c90fe89a36ae585ba77dfbaffcad40
+f1 terminal.hairT n=2001 4f7422daf0bfba085f1182a8547fe9c5
+f1 terminal.rest n=2001 206a8bfcb5ff003e6717d98b2de34bab
+f1 terminal.curveId n=249 e83ffcfcdd00e5d94b56715a988aa3af
+f1 terminal.cvOffsets n=250 a8b48501d1f0f60cfac3157da14b366f
+f1 terminal.rootPrim n=249 f04cb7526eb0840bdd690c0e71fddfb4
+f1 terminal.rootUV n=249 1e8faf8e3518589d912c3fa6359ec944
+f1 terminal.rootT n=249 aee502c089074f78ea54f6b8ab519766
+f1 terminal.rootN n=249 c7d6e9f64578529042b98893f7e97a19
+f1 terminal.rootB n=249 968150a03b15c034934c3aa54bdaf046
+f1 terminal.extraCv n=4 edbf7df986c4e2fd3c712a8344215938
+f1 terminal.extraCurve n=5 8cdc9a01bbca7fd0621d671535a058bc
+f12 status ok
+f12 tiles n=1 curves=249 cvs=2001
+f12 tiles.path f4411c2d92176fba25fd369c4aa8b691
+f12 tiles.curveVertexCounts 715b8f0bf506169c4efcc24769fd21d5
+f12 tiles.points 526019a7d8de2a829ac3fe0ccc80be70
+f12 tiles.widths 5be3460ab5f5ffdc265c0d4a53659c00
+f12 tiles.hairT 09fa14f5c56399019471084655015085
+f12 tiles.hairId 791bcd40c9417e7407a40f23a8aa29cf
+f12 tiles.st 2f838765c92ec6e857eef6b5108b5284
+f12 tiles.displayColor 8fa6d86e04d0a3a2f555f0159c042c4a
+f12 tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+f12 tiles.extraUniform 70590a85207659630d7bd8dd8a1a3012
+f12 tiles.extent 7a375b836db0f2adc3e219c1cf2378d7
+f12 tiles.presentation e8b1b4c7505fa7a113f2145508c3b319
+f12 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=15962 faces=31191
+f12 scalp.geometry e6f4120aef5a1793fef30c248b4a3460
+f12 scalp.planes e3a8f32d426224a13c080aca338e52d3
+f12 scalp.meta f28c50a8ead9125c0cabb5fc9932fc35
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature b515a9d19a38b1b9d649500d6fc2e712
+f12 terminal ok
+f12 terminal.counts curves=249 cvs=2001
+f12 terminal.px n=2001 617a739a8e4728ad0a3a1dfaf6e33106
+f12 terminal.py n=2001 1dadf7200f2a433fd3349f58fc82735d
+f12 terminal.pz n=2001 3f80b769602e37903dcc3049c97aafdb
+f12 terminal.width n=2001 a1c90fe89a36ae585ba77dfbaffcad40
+f12 terminal.hairT n=2001 4f7422daf0bfba085f1182a8547fe9c5
+f12 terminal.rest n=2001 206a8bfcb5ff003e6717d98b2de34bab
+f12 terminal.curveId n=249 e83ffcfcdd00e5d94b56715a988aa3af
+f12 terminal.cvOffsets n=250 a8b48501d1f0f60cfac3157da14b366f
+f12 terminal.rootPrim n=249 f04cb7526eb0840bdd690c0e71fddfb4
+f12 terminal.rootUV n=249 1e8faf8e3518589d912c3fa6359ec944
+f12 terminal.rootT n=249 aee502c089074f78ea54f6b8ab519766
+f12 terminal.rootN n=249 c7d6e9f64578529042b98893f7e97a19
+f12 terminal.rootB n=249 968150a03b15c034934c3aa54bdaf046
+f12 terminal.extraCv n=4 edbf7df986c4e2fd3c712a8344215938
+f12 terminal.extraCurve n=5 8cdc9a01bbca7fd0621d671535a058bc
+value edit stamp.barChevron=0.140000001
+value status ok
+value tiles n=1 curves=249 cvs=2001
+value tiles.path f4411c2d92176fba25fd369c4aa8b691
+value tiles.curveVertexCounts 715b8f0bf506169c4efcc24769fd21d5
+value tiles.points 526019a7d8de2a829ac3fe0ccc80be70
+value tiles.widths 5be3460ab5f5ffdc265c0d4a53659c00
+value tiles.hairT 09fa14f5c56399019471084655015085
+value tiles.hairId 791bcd40c9417e7407a40f23a8aa29cf
+value tiles.st 2f838765c92ec6e857eef6b5108b5284
+value tiles.displayColor 8fa6d86e04d0a3a2f555f0159c042c4a
+value tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+value tiles.extraUniform 70590a85207659630d7bd8dd8a1a3012
+value tiles.extent 7a375b836db0f2adc3e219c1cf2378d7
+value tiles.presentation e8b1b4c7505fa7a113f2145508c3b319
+value tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=15962 faces=31191
+value scalp.geometry e6f4120aef5a1793fef30c248b4a3460
+value scalp.planes e3a8f32d426224a13c080aca338e52d3
+value scalp.meta f28c50a8ead9125c0cabb5fc9932fc35
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature b515a9d19a38b1b9d649500d6fc2e712
+value terminal ok
+value terminal.counts curves=249 cvs=2001
+value terminal.px n=2001 617a739a8e4728ad0a3a1dfaf6e33106
+value terminal.py n=2001 1dadf7200f2a433fd3349f58fc82735d
+value terminal.pz n=2001 3f80b769602e37903dcc3049c97aafdb
+value terminal.width n=2001 a1c90fe89a36ae585ba77dfbaffcad40
+value terminal.hairT n=2001 4f7422daf0bfba085f1182a8547fe9c5
+value terminal.rest n=2001 206a8bfcb5ff003e6717d98b2de34bab
+value terminal.curveId n=249 e83ffcfcdd00e5d94b56715a988aa3af
+value terminal.cvOffsets n=250 a8b48501d1f0f60cfac3157da14b366f
+value terminal.rootPrim n=249 f04cb7526eb0840bdd690c0e71fddfb4
+value terminal.rootUV n=249 1e8faf8e3518589d912c3fa6359ec944
+value terminal.rootT n=249 aee502c089074f78ea54f6b8ab519766
+value terminal.rootN n=249 c7d6e9f64578529042b98893f7e97a19
+value terminal.rootB n=249 968150a03b15c034934c3aa54bdaf046
+value terminal.extraCv n=4 edbf7df986c4e2fd3c712a8344215938
+value terminal.extraCurve n=5 8cdc9a01bbca7fd0621d671535a058bc
+topology edit scatter.density=1666.79993
+topology status ok
+topology tiles n=1 curves=498 cvs=4002
+topology tiles.path f4411c2d92176fba25fd369c4aa8b691
+topology tiles.curveVertexCounts aff75cbbdebaaf04c4e0c5736a22b3dc
+topology tiles.points cf7baa0ebbb885c7604ac281db659eaf
+topology tiles.widths ded894df215eff05590acefcb880ad42
+topology tiles.hairT 9a85e9a10606386aef37112cad8f4a06
+topology tiles.hairId cf5beadd7e8ea9e75bf810cd63eea1ed
+topology tiles.st 31a5305569dab1a1006a2a4581677f37
+topology tiles.displayColor c5e718a05dcd7f9457d37cb263396668
+topology tiles.bakeColor c5975d646bc2ca7ec51f289603d0f8ad
+topology tiles.velocities c5975d646bc2ca7ec51f289603d0f8ad
+topology tiles.extraUniform 65d7fbddc5a5bab9ef7ab9cdd0312429
+topology tiles.extent 8abe1cdce02075f8b63a00c57f3e34bc
+topology tiles.presentation e8b1b4c7505fa7a113f2145508c3b319
+topology tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=16770 faces=32768
+topology scalp.geometry 617b42f1ccc41ac9a6ddfc96285967ba
+topology scalp.planes 652e8ec8718a9cfec06f8b449533c772
+topology scalp.meta 017c51f452d8c8e8555fb3107cab7398
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature b515a9d19a38b1b9d649500d6fc2e712
+topology terminal ok
+topology terminal.counts curves=498 cvs=4002
+topology terminal.px n=4002 2c7d3e31352de0be48a4bd230d1c812f
+topology terminal.py n=4002 e1be3209b71bed8679a66aa6ffb60a5c
+topology terminal.pz n=4002 08ccc45fca1e1bdce86315cbf6a200fc
+topology terminal.width n=4002 1052b6f68151a99be530b13fb2011d82
+topology terminal.hairT n=4002 0d64b5d32e57d548deafdaedb01de046
+topology terminal.rest n=4002 6d3e24e1540eddf9e4de9af1a53ae115
+topology terminal.curveId n=498 8b5ee6cce7c2e186917f348ea23bc0bb
+topology terminal.cvOffsets n=499 ede6512c74e52a31b95df19ab536e596
+topology terminal.rootPrim n=498 f4cc94581acd47457f95fecab4128e8c
+topology terminal.rootUV n=498 46957b6d6093acd6c45afcc3fd5f2b77
+topology terminal.rootT n=498 6aca41310b355dac34b569cef42c64c7
+topology terminal.rootN n=498 e850cfd5c6e07936b6b5a58420ceeb00
+topology terminal.rootB n=498 8e1860f389c5594302289fb3f2127666
+topology terminal.extraCv n=4 c73bfa3d59c0b1e7de4590269e1932eb
+topology terminal.extraCurve n=5 83758ff7dfb010069698e1a7da850caa
+== example/feathers/feather-laminated-surface.usda:/World/Groom/LaminatedPlumage
+f0 status ok
+f0 tiles n=18 curves=9021 cvs=54591
+f0 tiles.path bb0f8a36f0932aa1d8bfa8465b168326
+f0 tiles.curveVertexCounts fc800549cc04e88acc1fbc29e2c01306
+f0 tiles.points 22920bbc0559c497df0c75540194913c
+f0 tiles.widths 12f0ba2c11ca0dca711eafaa2764a30c
+f0 tiles.hairT acf8db0bd0e7af6a4c2d6329978dd4db
+f0 tiles.hairId c13b0ceeefcea6977a643fa9084cf3bf
+f0 tiles.st f646d79ec0339113a4b157afaa86a952
+f0 tiles.displayColor 0646961e055978d91b00af13611a6e9f
+f0 tiles.bakeColor 01deb9b97c3aff65eca360a3ce647ced
+f0 tiles.velocities 01deb9b97c3aff65eca360a3ce647ced
+f0 tiles.extraUniform e0ac0828650ac1df58bdd566ea923c44
+f0 tiles.extent 0cd1fa2f77106e2d18685b10072a7ae8
+f0 tiles.presentation b5ee34b12141d85fdbe98a53b0bfaecd
+f0 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=28160 faces=41472
+f0 scalp.geometry f1390027aec79d84a61d96b13ecc4462
+f0 scalp.planes 47b8638aff019777b1f2451b84252ff9
+f0 scalp.meta 0072037c687870fc1dabdc9a6a4fcf21
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature 32a47ec3cadc306551b74635673795cc
+f0 terminal ok
+f0 terminal.counts curves=9021 cvs=54591
+f0 terminal.px n=54591 8cb7ffe5a5d3e18728a8c9fc820f655b
+f0 terminal.py n=54591 67ff05fb98a8b850eb1d7857ea52a5ff
+f0 terminal.pz n=54591 acd64341f3d130374a600eb929e49602
+f0 terminal.width n=54591 45a6b00806de0bebfeeb0ec8b4d40a82
+f0 terminal.hairT n=54591 c33229110c6b2ab6509f94fc9796ad81
+f0 terminal.rest n=54591 20c44f4690192aea660e8a7da51fa4c1
+f0 terminal.curveId n=9021 4428f02444e2c7e13f12223c7a5c5a08
+f0 terminal.cvOffsets n=9022 1e8158376d670198319cd5382cd8cb7c
+f0 terminal.rootPrim n=9021 7f449ff093465dd8377cc35c84f59b45
+f0 terminal.rootUV n=9021 92915f95201716cf23d9757084fa4402
+f0 terminal.rootT n=9021 4f647616eebded642fb556fdd7698b7e
+f0 terminal.rootN n=9021 8330cedac029c3d4b7d1b8b79627e191
+f0 terminal.rootB n=9021 710e71f38a51e49174a764573263dd84
+f0 terminal.extraCv n=4 f5ca62bd1dba583d6f6bf6e9b2dcb4b2
+f0 terminal.extraCurve n=5 655f1493faf0fe8f4f2c48cc2ec9cb57
+f1 status ok
+f1 tiles n=18 curves=9021 cvs=54591
+f1 tiles.path bb0f8a36f0932aa1d8bfa8465b168326
+f1 tiles.curveVertexCounts fc800549cc04e88acc1fbc29e2c01306
+f1 tiles.points 22920bbc0559c497df0c75540194913c
+f1 tiles.widths 12f0ba2c11ca0dca711eafaa2764a30c
+f1 tiles.hairT acf8db0bd0e7af6a4c2d6329978dd4db
+f1 tiles.hairId c13b0ceeefcea6977a643fa9084cf3bf
+f1 tiles.st f646d79ec0339113a4b157afaa86a952
+f1 tiles.displayColor 0646961e055978d91b00af13611a6e9f
+f1 tiles.bakeColor 01deb9b97c3aff65eca360a3ce647ced
+f1 tiles.velocities 01deb9b97c3aff65eca360a3ce647ced
+f1 tiles.extraUniform e0ac0828650ac1df58bdd566ea923c44
+f1 tiles.extent 0cd1fa2f77106e2d18685b10072a7ae8
+f1 tiles.presentation b5ee34b12141d85fdbe98a53b0bfaecd
+f1 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=28160 faces=41472
+f1 scalp.geometry f1390027aec79d84a61d96b13ecc4462
+f1 scalp.planes 47b8638aff019777b1f2451b84252ff9
+f1 scalp.meta 0072037c687870fc1dabdc9a6a4fcf21
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature 32a47ec3cadc306551b74635673795cc
+f1 terminal ok
+f1 terminal.counts curves=9021 cvs=54591
+f1 terminal.px n=54591 8cb7ffe5a5d3e18728a8c9fc820f655b
+f1 terminal.py n=54591 67ff05fb98a8b850eb1d7857ea52a5ff
+f1 terminal.pz n=54591 acd64341f3d130374a600eb929e49602
+f1 terminal.width n=54591 45a6b00806de0bebfeeb0ec8b4d40a82
+f1 terminal.hairT n=54591 c33229110c6b2ab6509f94fc9796ad81
+f1 terminal.rest n=54591 20c44f4690192aea660e8a7da51fa4c1
+f1 terminal.curveId n=9021 4428f02444e2c7e13f12223c7a5c5a08
+f1 terminal.cvOffsets n=9022 1e8158376d670198319cd5382cd8cb7c
+f1 terminal.rootPrim n=9021 7f449ff093465dd8377cc35c84f59b45
+f1 terminal.rootUV n=9021 92915f95201716cf23d9757084fa4402
+f1 terminal.rootT n=9021 4f647616eebded642fb556fdd7698b7e
+f1 terminal.rootN n=9021 8330cedac029c3d4b7d1b8b79627e191
+f1 terminal.rootB n=9021 710e71f38a51e49174a764573263dd84
+f1 terminal.extraCv n=4 f5ca62bd1dba583d6f6bf6e9b2dcb4b2
+f1 terminal.extraCurve n=5 655f1493faf0fe8f4f2c48cc2ec9cb57
+f12 status ok
+f12 tiles n=18 curves=9021 cvs=54591
+f12 tiles.path bb0f8a36f0932aa1d8bfa8465b168326
+f12 tiles.curveVertexCounts fc800549cc04e88acc1fbc29e2c01306
+f12 tiles.points 22920bbc0559c497df0c75540194913c
+f12 tiles.widths 12f0ba2c11ca0dca711eafaa2764a30c
+f12 tiles.hairT acf8db0bd0e7af6a4c2d6329978dd4db
+f12 tiles.hairId c13b0ceeefcea6977a643fa9084cf3bf
+f12 tiles.st f646d79ec0339113a4b157afaa86a952
+f12 tiles.displayColor 0646961e055978d91b00af13611a6e9f
+f12 tiles.bakeColor 01deb9b97c3aff65eca360a3ce647ced
+f12 tiles.velocities 01deb9b97c3aff65eca360a3ce647ced
+f12 tiles.extraUniform e0ac0828650ac1df58bdd566ea923c44
+f12 tiles.extent 0cd1fa2f77106e2d18685b10072a7ae8
+f12 tiles.presentation b5ee34b12141d85fdbe98a53b0bfaecd
+f12 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=28160 faces=41472
+f12 scalp.geometry f1390027aec79d84a61d96b13ecc4462
+f12 scalp.planes 47b8638aff019777b1f2451b84252ff9
+f12 scalp.meta 0072037c687870fc1dabdc9a6a4fcf21
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature 32a47ec3cadc306551b74635673795cc
+f12 terminal ok
+f12 terminal.counts curves=9021 cvs=54591
+f12 terminal.px n=54591 8cb7ffe5a5d3e18728a8c9fc820f655b
+f12 terminal.py n=54591 67ff05fb98a8b850eb1d7857ea52a5ff
+f12 terminal.pz n=54591 acd64341f3d130374a600eb929e49602
+f12 terminal.width n=54591 45a6b00806de0bebfeeb0ec8b4d40a82
+f12 terminal.hairT n=54591 c33229110c6b2ab6509f94fc9796ad81
+f12 terminal.rest n=54591 20c44f4690192aea660e8a7da51fa4c1
+f12 terminal.curveId n=9021 4428f02444e2c7e13f12223c7a5c5a08
+f12 terminal.cvOffsets n=9022 1e8158376d670198319cd5382cd8cb7c
+f12 terminal.rootPrim n=9021 7f449ff093465dd8377cc35c84f59b45
+f12 terminal.rootUV n=9021 92915f95201716cf23d9757084fa4402
+f12 terminal.rootT n=9021 4f647616eebded642fb556fdd7698b7e
+f12 terminal.rootN n=9021 8330cedac029c3d4b7d1b8b79627e191
+f12 terminal.rootB n=9021 710e71f38a51e49174a764573263dd84
+f12 terminal.extraCv n=4 f5ca62bd1dba583d6f6bf6e9b2dcb4b2
+f12 terminal.extraCurve n=5 655f1493faf0fe8f4f2c48cc2ec9cb57
+value edit stamp.barChevron=0.140000001
+value status ok
+value tiles n=18 curves=9021 cvs=54591
+value tiles.path bb0f8a36f0932aa1d8bfa8465b168326
+value tiles.curveVertexCounts fc800549cc04e88acc1fbc29e2c01306
+value tiles.points 22920bbc0559c497df0c75540194913c
+value tiles.widths 12f0ba2c11ca0dca711eafaa2764a30c
+value tiles.hairT acf8db0bd0e7af6a4c2d6329978dd4db
+value tiles.hairId c13b0ceeefcea6977a643fa9084cf3bf
+value tiles.st f646d79ec0339113a4b157afaa86a952
+value tiles.displayColor 0646961e055978d91b00af13611a6e9f
+value tiles.bakeColor 01deb9b97c3aff65eca360a3ce647ced
+value tiles.velocities 01deb9b97c3aff65eca360a3ce647ced
+value tiles.extraUniform e0ac0828650ac1df58bdd566ea923c44
+value tiles.extent 0cd1fa2f77106e2d18685b10072a7ae8
+value tiles.presentation b5ee34b12141d85fdbe98a53b0bfaecd
+value tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=28160 faces=41472
+value scalp.geometry f1390027aec79d84a61d96b13ecc4462
+value scalp.planes 47b8638aff019777b1f2451b84252ff9
+value scalp.meta 0072037c687870fc1dabdc9a6a4fcf21
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature 32a47ec3cadc306551b74635673795cc
+value terminal ok
+value terminal.counts curves=9021 cvs=54591
+value terminal.px n=54591 8cb7ffe5a5d3e18728a8c9fc820f655b
+value terminal.py n=54591 67ff05fb98a8b850eb1d7857ea52a5ff
+value terminal.pz n=54591 acd64341f3d130374a600eb929e49602
+value terminal.width n=54591 45a6b00806de0bebfeeb0ec8b4d40a82
+value terminal.hairT n=54591 c33229110c6b2ab6509f94fc9796ad81
+value terminal.rest n=54591 20c44f4690192aea660e8a7da51fa4c1
+value terminal.curveId n=9021 4428f02444e2c7e13f12223c7a5c5a08
+value terminal.cvOffsets n=9022 1e8158376d670198319cd5382cd8cb7c
+value terminal.rootPrim n=9021 7f449ff093465dd8377cc35c84f59b45
+value terminal.rootUV n=9021 92915f95201716cf23d9757084fa4402
+value terminal.rootT n=9021 4f647616eebded642fb556fdd7698b7e
+value terminal.rootN n=9021 8330cedac029c3d4b7d1b8b79627e191
+value terminal.rootB n=9021 710e71f38a51e49174a764573263dd84
+value terminal.extraCv n=4 f5ca62bd1dba583d6f6bf6e9b2dcb4b2
+value terminal.extraCurve n=5 655f1493faf0fe8f4f2c48cc2ec9cb57
+topology edit scatter.density=450
+topology status ok
+topology tiles n=27 curves=13483 cvs=81593
+topology tiles.path ff6c729b2ce4ba55c203b2044c546f98
+topology tiles.curveVertexCounts 83ea91223298690311ca11bcb06f22ad
+topology tiles.points 28d5d48b8368b45dfb2e2d355f81922c
+topology tiles.widths 9ebffde87f4ff019db4f2ff0f208791d
+topology tiles.hairT c0dcb0585378133ae5b9fde401053126
+topology tiles.hairId 6bae21a9bf0b1ce71d71af76074c9a0c
+topology tiles.st 6894c049885ac4bfca400f7ea9c05caa
+topology tiles.displayColor c6dca8a9c05e98dae1e0fd36dab1bd00
+topology tiles.bakeColor 73116e8514acb999cb9d82bbc0973f4d
+topology tiles.velocities 73116e8514acb999cb9d82bbc0973f4d
+topology tiles.extraUniform 63b80f8dc58ef4614749942cc15f9d76
+topology tiles.extent 12c10e61c64aea586f67e47c0cb0d101
+topology tiles.presentation 0656afb0999580d1b7d8c4f1a2faed65
+topology tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=28160 faces=41472
+topology scalp.geometry f1390027aec79d84a61d96b13ecc4462
+topology scalp.planes e785f88334bf9f3fdb47ae93c045ccf9
+topology scalp.meta d13129024a6dc8851fc065f91d6f3df1
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature 1fd9ddc0f9ce2342a9238f42d6f206d3
+topology terminal ok
+topology terminal.counts curves=13483 cvs=81593
+topology terminal.px n=81593 4fdbb9eaa77074da5482098df9d524d6
+topology terminal.py n=81593 7b4d6404ccbd9d9151218fd03d524282
+topology terminal.pz n=81593 4f916d4f40681e9af0e3739399934ead
+topology terminal.width n=81593 01d1a88d7e7afabe929e0bc5b0fed430
+topology terminal.hairT n=81593 69c4901485d8c2ab0c08fc750a4c6107
+topology terminal.rest n=81593 94acb6d82d265eeae49a30fad3ac3bd4
+topology terminal.curveId n=13483 a0e974801aaf88ac2b9487a219528dfa
+topology terminal.cvOffsets n=13484 29286d4de9b194f1445ab92761695b6d
+topology terminal.rootPrim n=13483 9b58d929eedf5ed211a3b97189b542e5
+topology terminal.rootUV n=13483 d1d9c168f250df588d75d68eae06cb3a
+topology terminal.rootT n=13483 b075d9489d1c0ca55a2a4f249f20ce48
+topology terminal.rootN n=13483 44602d0dcc9494567ae2fad58c862e3c
+topology terminal.rootB n=13483 a07ca23d31be35df4b5d994638cbb708
+topology terminal.extraCv n=4 9fa4ecf144c2126baef53b6f3a1e5eba
+topology terminal.extraCurve n=5 6075fac3977ab96dfcdafb8eac1f5bcd
+== example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage
+f0 status ok
+f0 tiles n=18 curves=9021 cvs=54591
+f0 tiles.path 20794be69086719eb809c0b23bb05176
+f0 tiles.curveVertexCounts fc800549cc04e88acc1fbc29e2c01306
+f0 tiles.points b3b2873d13edd875b117e2f36a0ebd49
+f0 tiles.widths 12f0ba2c11ca0dca711eafaa2764a30c
+f0 tiles.hairT 4a5e17e05d7b09a399107dce1da268ae
+f0 tiles.hairId e7c9c4058110a702e5a40051924cca5b
+f0 tiles.st be443081f941fe1c6c98278ee66ec40a
+f0 tiles.displayColor aeea326612243d6e4694136a8ecd49f6
+f0 tiles.bakeColor 01deb9b97c3aff65eca360a3ce647ced
+f0 tiles.velocities 01deb9b97c3aff65eca360a3ce647ced
+f0 tiles.extraUniform 3632472b6106869059ed1a0ccdb7ed25
+f0 tiles.extent ad0effda85f2d4e27298c8817748f228
+f0 tiles.presentation 3c2f9eeb81aa2eb709f3e33545caeb71
+f0 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=28160 faces=41472
+f0 scalp.geometry 75ce981532e41318124d93120c90c9c8
+f0 scalp.planes a06863a2f715896a44bf428d84949932
+f0 scalp.meta 88d3b49b1ceacad17d9731f55d9312bb
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature 0ae9be93735531d86a2bec0bbaada0ec
+f0 terminal ok
+f0 terminal.counts curves=9021 cvs=54591
+f0 terminal.px n=54591 444469d3b3e7a1d42c9baae9a8387778
+f0 terminal.py n=54591 3175fae8c6a003de9f1e7a94c2c57057
+f0 terminal.pz n=54591 e71776ce93040d00856724bb71215804
+f0 terminal.width n=54591 45a6b00806de0bebfeeb0ec8b4d40a82
+f0 terminal.hairT n=54591 4e02d6992f3d9a1f41c422b6cfa42170
+f0 terminal.rest n=54591 ab3d00c887fa86b76b62eb3f3e8b38b3
+f0 terminal.curveId n=9021 33d77f2878448c0c012cd854a2e202a4
+f0 terminal.cvOffsets n=9022 1e8158376d670198319cd5382cd8cb7c
+f0 terminal.rootPrim n=9021 5a31f99ea7f8604a760c02bf34da9db5
+f0 terminal.rootUV n=9021 e923a64c2922f7104279243b9c3089f2
+f0 terminal.rootT n=9021 d08fd169e38bb4eb63e3db9c483db424
+f0 terminal.rootN n=9021 195203a4aa83f39e008756b1517a5af8
+f0 terminal.rootB n=9021 8fc911b61b7962d75deff68a2088e056
+f0 terminal.extraCv n=4 818b8c515c47cc313a6d930e52ffe637
+f0 terminal.extraCurve n=5 b002d4f42fa41dd2e51465f9a10f8712
+f1 status ok
+f1 tiles n=18 curves=9021 cvs=54591
+f1 tiles.path 20794be69086719eb809c0b23bb05176
+f1 tiles.curveVertexCounts fc800549cc04e88acc1fbc29e2c01306
+f1 tiles.points b3b2873d13edd875b117e2f36a0ebd49
+f1 tiles.widths 12f0ba2c11ca0dca711eafaa2764a30c
+f1 tiles.hairT 4a5e17e05d7b09a399107dce1da268ae
+f1 tiles.hairId e7c9c4058110a702e5a40051924cca5b
+f1 tiles.st be443081f941fe1c6c98278ee66ec40a
+f1 tiles.displayColor aeea326612243d6e4694136a8ecd49f6
+f1 tiles.bakeColor 01deb9b97c3aff65eca360a3ce647ced
+f1 tiles.velocities 01deb9b97c3aff65eca360a3ce647ced
+f1 tiles.extraUniform 3632472b6106869059ed1a0ccdb7ed25
+f1 tiles.extent ad0effda85f2d4e27298c8817748f228
+f1 tiles.presentation 3c2f9eeb81aa2eb709f3e33545caeb71
+f1 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=28160 faces=41472
+f1 scalp.geometry 75ce981532e41318124d93120c90c9c8
+f1 scalp.planes a06863a2f715896a44bf428d84949932
+f1 scalp.meta 88d3b49b1ceacad17d9731f55d9312bb
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature 0ae9be93735531d86a2bec0bbaada0ec
+f1 terminal ok
+f1 terminal.counts curves=9021 cvs=54591
+f1 terminal.px n=54591 444469d3b3e7a1d42c9baae9a8387778
+f1 terminal.py n=54591 3175fae8c6a003de9f1e7a94c2c57057
+f1 terminal.pz n=54591 e71776ce93040d00856724bb71215804
+f1 terminal.width n=54591 45a6b00806de0bebfeeb0ec8b4d40a82
+f1 terminal.hairT n=54591 4e02d6992f3d9a1f41c422b6cfa42170
+f1 terminal.rest n=54591 ab3d00c887fa86b76b62eb3f3e8b38b3
+f1 terminal.curveId n=9021 33d77f2878448c0c012cd854a2e202a4
+f1 terminal.cvOffsets n=9022 1e8158376d670198319cd5382cd8cb7c
+f1 terminal.rootPrim n=9021 5a31f99ea7f8604a760c02bf34da9db5
+f1 terminal.rootUV n=9021 e923a64c2922f7104279243b9c3089f2
+f1 terminal.rootT n=9021 d08fd169e38bb4eb63e3db9c483db424
+f1 terminal.rootN n=9021 195203a4aa83f39e008756b1517a5af8
+f1 terminal.rootB n=9021 8fc911b61b7962d75deff68a2088e056
+f1 terminal.extraCv n=4 818b8c515c47cc313a6d930e52ffe637
+f1 terminal.extraCurve n=5 b002d4f42fa41dd2e51465f9a10f8712
+f12 status ok
+f12 tiles n=18 curves=9021 cvs=54591
+f12 tiles.path 20794be69086719eb809c0b23bb05176
+f12 tiles.curveVertexCounts fc800549cc04e88acc1fbc29e2c01306
+f12 tiles.points b3b2873d13edd875b117e2f36a0ebd49
+f12 tiles.widths 12f0ba2c11ca0dca711eafaa2764a30c
+f12 tiles.hairT 4a5e17e05d7b09a399107dce1da268ae
+f12 tiles.hairId e7c9c4058110a702e5a40051924cca5b
+f12 tiles.st be443081f941fe1c6c98278ee66ec40a
+f12 tiles.displayColor aeea326612243d6e4694136a8ecd49f6
+f12 tiles.bakeColor 01deb9b97c3aff65eca360a3ce647ced
+f12 tiles.velocities 01deb9b97c3aff65eca360a3ce647ced
+f12 tiles.extraUniform 3632472b6106869059ed1a0ccdb7ed25
+f12 tiles.extent ad0effda85f2d4e27298c8817748f228
+f12 tiles.presentation 3c2f9eeb81aa2eb709f3e33545caeb71
+f12 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=28160 faces=41472
+f12 scalp.geometry 75ce981532e41318124d93120c90c9c8
+f12 scalp.planes a06863a2f715896a44bf428d84949932
+f12 scalp.meta 88d3b49b1ceacad17d9731f55d9312bb
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature 0ae9be93735531d86a2bec0bbaada0ec
+f12 terminal ok
+f12 terminal.counts curves=9021 cvs=54591
+f12 terminal.px n=54591 444469d3b3e7a1d42c9baae9a8387778
+f12 terminal.py n=54591 3175fae8c6a003de9f1e7a94c2c57057
+f12 terminal.pz n=54591 e71776ce93040d00856724bb71215804
+f12 terminal.width n=54591 45a6b00806de0bebfeeb0ec8b4d40a82
+f12 terminal.hairT n=54591 4e02d6992f3d9a1f41c422b6cfa42170
+f12 terminal.rest n=54591 ab3d00c887fa86b76b62eb3f3e8b38b3
+f12 terminal.curveId n=9021 33d77f2878448c0c012cd854a2e202a4
+f12 terminal.cvOffsets n=9022 1e8158376d670198319cd5382cd8cb7c
+f12 terminal.rootPrim n=9021 5a31f99ea7f8604a760c02bf34da9db5
+f12 terminal.rootUV n=9021 e923a64c2922f7104279243b9c3089f2
+f12 terminal.rootT n=9021 d08fd169e38bb4eb63e3db9c483db424
+f12 terminal.rootN n=9021 195203a4aa83f39e008756b1517a5af8
+f12 terminal.rootB n=9021 8fc911b61b7962d75deff68a2088e056
+f12 terminal.extraCv n=4 818b8c515c47cc313a6d930e52ffe637
+f12 terminal.extraCurve n=5 b002d4f42fa41dd2e51465f9a10f8712
+value edit stamp.barChevron=0.140000001
+value status ok
+value tiles n=18 curves=9021 cvs=54591
+value tiles.path 20794be69086719eb809c0b23bb05176
+value tiles.curveVertexCounts fc800549cc04e88acc1fbc29e2c01306
+value tiles.points b3b2873d13edd875b117e2f36a0ebd49
+value tiles.widths 12f0ba2c11ca0dca711eafaa2764a30c
+value tiles.hairT 4a5e17e05d7b09a399107dce1da268ae
+value tiles.hairId e7c9c4058110a702e5a40051924cca5b
+value tiles.st be443081f941fe1c6c98278ee66ec40a
+value tiles.displayColor aeea326612243d6e4694136a8ecd49f6
+value tiles.bakeColor 01deb9b97c3aff65eca360a3ce647ced
+value tiles.velocities 01deb9b97c3aff65eca360a3ce647ced
+value tiles.extraUniform 3632472b6106869059ed1a0ccdb7ed25
+value tiles.extent ad0effda85f2d4e27298c8817748f228
+value tiles.presentation 3c2f9eeb81aa2eb709f3e33545caeb71
+value tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=28160 faces=41472
+value scalp.geometry 75ce981532e41318124d93120c90c9c8
+value scalp.planes a06863a2f715896a44bf428d84949932
+value scalp.meta 88d3b49b1ceacad17d9731f55d9312bb
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature 0ae9be93735531d86a2bec0bbaada0ec
+value terminal ok
+value terminal.counts curves=9021 cvs=54591
+value terminal.px n=54591 444469d3b3e7a1d42c9baae9a8387778
+value terminal.py n=54591 3175fae8c6a003de9f1e7a94c2c57057
+value terminal.pz n=54591 e71776ce93040d00856724bb71215804
+value terminal.width n=54591 45a6b00806de0bebfeeb0ec8b4d40a82
+value terminal.hairT n=54591 4e02d6992f3d9a1f41c422b6cfa42170
+value terminal.rest n=54591 ab3d00c887fa86b76b62eb3f3e8b38b3
+value terminal.curveId n=9021 33d77f2878448c0c012cd854a2e202a4
+value terminal.cvOffsets n=9022 1e8158376d670198319cd5382cd8cb7c
+value terminal.rootPrim n=9021 5a31f99ea7f8604a760c02bf34da9db5
+value terminal.rootUV n=9021 e923a64c2922f7104279243b9c3089f2
+value terminal.rootT n=9021 d08fd169e38bb4eb63e3db9c483db424
+value terminal.rootN n=9021 195203a4aa83f39e008756b1517a5af8
+value terminal.rootB n=9021 8fc911b61b7962d75deff68a2088e056
+value terminal.extraCv n=4 818b8c515c47cc313a6d930e52ffe637
+value terminal.extraCurve n=5 b002d4f42fa41dd2e51465f9a10f8712
+topology edit scatter.density=450
+topology status ok
+topology tiles n=27 curves=13483 cvs=81593
+topology tiles.path 20130bb7bd6742e30e94398d8bedf3bf
+topology tiles.curveVertexCounts 83ea91223298690311ca11bcb06f22ad
+topology tiles.points 7c8c264828e193677b19e91ff4d47624
+topology tiles.widths 9ebffde87f4ff019db4f2ff0f208791d
+topology tiles.hairT ac09c1e7fff06e9c1a1053b8703d64f4
+topology tiles.hairId 7a30e16f9c9814521357b03a03d668e4
+topology tiles.st 7eee8ffcb39a1d8eb82b0f9f35e9b77a
+topology tiles.displayColor cffcef0bab08f6650f3a254e5ac9e0ef
+topology tiles.bakeColor 73116e8514acb999cb9d82bbc0973f4d
+topology tiles.velocities 73116e8514acb999cb9d82bbc0973f4d
+topology tiles.extraUniform d9f1b19493e98898778e3373a1b5825a
+topology tiles.extent 67a8ca8bc2b80d8c90700ed694a45d5c
+topology tiles.presentation 5a29ca04ae39dcbe1b316ae51accc9e7
+topology tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=28160 faces=41472
+topology scalp.geometry 75ce981532e41318124d93120c90c9c8
+topology scalp.planes d6ca5caab0090d5e520d0454f0f1a63b
+topology scalp.meta 15683d85d7566e111df4728f64246b49
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature a54dd1eb8ac7a9399b8646dfc8f63158
+topology terminal ok
+topology terminal.counts curves=13483 cvs=81593
+topology terminal.px n=81593 3acbce956f3c1ccecaf1be8ce40e3cea
+topology terminal.py n=81593 def1c59069c229e65697bed63d0d53cd
+topology terminal.pz n=81593 c4379ae78a2b06afc1c2f43175d6442a
+topology terminal.width n=81593 01d1a88d7e7afabe929e0bc5b0fed430
+topology terminal.hairT n=81593 4b0c8121056046b40bdb24ead1e00ac5
+topology terminal.rest n=81593 bca64ba6abfb253ad0b1d222ce127265
+topology terminal.curveId n=13483 ae8425dc830550932d653f8219c4d396
+topology terminal.cvOffsets n=13484 29286d4de9b194f1445ab92761695b6d
+topology terminal.rootPrim n=13483 7b4e52fc93a40fbadc78146fe1458985
+topology terminal.rootUV n=13483 a5ee9159081a7e4376ea9a41079f560a
+topology terminal.rootT n=13483 8e845ee531b0932be2d7f5f713d3c446
+topology terminal.rootN n=13483 4d6821ea2b9378fca1f8160410d69ed7
+topology terminal.rootB n=13483 84291e8abf89f7ef5b0e13cfd1cc53da
+topology terminal.extraCv n=4 349db86576b61ca53402c212eb590ec9
+topology terminal.extraCurve n=5 5ddb35530af0ad4129b1fd0a88395d8a
+== example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage
+f0 status ok
+f0 tiles n=25 curves=12524 cvs=75764
+f0 tiles.path 803e57eb9a095d907826f2ba9ee60436
+f0 tiles.curveVertexCounts e2c60a4234edf5e81db77bbf44643259
+f0 tiles.points 09580067b818f65d37c791e5212c75cb
+f0 tiles.widths 815df67bb67ba110d26ffe2996917c28
+f0 tiles.hairT a52cde8e7f27741f766ba2f708aef3b2
+f0 tiles.hairId 3e8695a5d998869231e24abaa70b5bd1
+f0 tiles.st 6e38c833ee705fab9707715f6b07d819
+f0 tiles.displayColor eb893d7ab116aebfa3b9e1062f43c193
+f0 tiles.bakeColor f2c38cd8e87f44275cbb60cfe6c0af2d
+f0 tiles.velocities f2c38cd8e87f44275cbb60cfe6c0af2d
+f0 tiles.extraUniform 704e78f0975ed29cb19695b5ec954a92
+f0 tiles.extent 71ae7aa956448a2d290819f86d0b0c25
+f0 tiles.presentation b8d9a6c84a941fb967443b012f1b14f4
+f0 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=29160 faces=41472
+f0 scalp.geometry 79d952e095d27a7ff8ab71f21199511c
+f0 scalp.planes 86f58a9f37effd41730a954bfa72ef25
+f0 scalp.meta 52c8e72484ce004f65e38a7b8733f8e2
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature 9c49e311bf90bef62bf61d54d5cef121
+f0 terminal ok
+f0 terminal.counts curves=12524 cvs=75764
+f0 terminal.px n=75764 8f664cd214648c165d24631e160448d9
+f0 terminal.py n=75764 43af2ad8b47af905ee30786ff8b7bb89
+f0 terminal.pz n=75764 8b437cf10a85cafb63fdfcbc4c5829f6
+f0 terminal.width n=75764 1be117b0727b2c6a1ca2bc6d01129771
+f0 terminal.hairT n=75764 1713ef48a7812d7f328c33a9fc31b117
+f0 terminal.rest n=75764 a9cbc9d70907db3cb31c0485ada33c91
+f0 terminal.curveId n=12524 15201f3191c46e1bf7705a196f3baf5b
+f0 terminal.cvOffsets n=12525 89dd53589c76260e56b37ba48c6f99d8
+f0 terminal.rootPrim n=12524 7d7296d9369c811cd22e7dcbcbb0cba2
+f0 terminal.rootUV n=12524 03ed5a1a91eccb3be0639160dfe8b121
+f0 terminal.rootT n=12524 b2ca3fe1c3c78a9c1cd050ecbf62881a
+f0 terminal.rootN n=12524 1b3d83c5411c3dd6fc6a24677a10b15b
+f0 terminal.rootB n=12524 742cb87d73ed100d9e88e2b8a32c8a30
+f0 terminal.extraCv n=4 7b00a20c6f0cc1e1e876d24011335b85
+f0 terminal.extraCurve n=5 dbb0ac1fbfdfef523e2363dde96932b2
+f1 status ok
+f1 tiles n=25 curves=12524 cvs=75764
+f1 tiles.path 803e57eb9a095d907826f2ba9ee60436
+f1 tiles.curveVertexCounts e2c60a4234edf5e81db77bbf44643259
+f1 tiles.points 09580067b818f65d37c791e5212c75cb
+f1 tiles.widths 815df67bb67ba110d26ffe2996917c28
+f1 tiles.hairT a52cde8e7f27741f766ba2f708aef3b2
+f1 tiles.hairId 3e8695a5d998869231e24abaa70b5bd1
+f1 tiles.st 6e38c833ee705fab9707715f6b07d819
+f1 tiles.displayColor eb893d7ab116aebfa3b9e1062f43c193
+f1 tiles.bakeColor f2c38cd8e87f44275cbb60cfe6c0af2d
+f1 tiles.velocities f2c38cd8e87f44275cbb60cfe6c0af2d
+f1 tiles.extraUniform 704e78f0975ed29cb19695b5ec954a92
+f1 tiles.extent 71ae7aa956448a2d290819f86d0b0c25
+f1 tiles.presentation b8d9a6c84a941fb967443b012f1b14f4
+f1 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=29160 faces=41472
+f1 scalp.geometry 79d952e095d27a7ff8ab71f21199511c
+f1 scalp.planes 86f58a9f37effd41730a954bfa72ef25
+f1 scalp.meta 52c8e72484ce004f65e38a7b8733f8e2
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature 9c49e311bf90bef62bf61d54d5cef121
+f1 terminal ok
+f1 terminal.counts curves=12524 cvs=75764
+f1 terminal.px n=75764 8f664cd214648c165d24631e160448d9
+f1 terminal.py n=75764 43af2ad8b47af905ee30786ff8b7bb89
+f1 terminal.pz n=75764 8b437cf10a85cafb63fdfcbc4c5829f6
+f1 terminal.width n=75764 1be117b0727b2c6a1ca2bc6d01129771
+f1 terminal.hairT n=75764 1713ef48a7812d7f328c33a9fc31b117
+f1 terminal.rest n=75764 a9cbc9d70907db3cb31c0485ada33c91
+f1 terminal.curveId n=12524 15201f3191c46e1bf7705a196f3baf5b
+f1 terminal.cvOffsets n=12525 89dd53589c76260e56b37ba48c6f99d8
+f1 terminal.rootPrim n=12524 7d7296d9369c811cd22e7dcbcbb0cba2
+f1 terminal.rootUV n=12524 03ed5a1a91eccb3be0639160dfe8b121
+f1 terminal.rootT n=12524 b2ca3fe1c3c78a9c1cd050ecbf62881a
+f1 terminal.rootN n=12524 1b3d83c5411c3dd6fc6a24677a10b15b
+f1 terminal.rootB n=12524 742cb87d73ed100d9e88e2b8a32c8a30
+f1 terminal.extraCv n=4 7b00a20c6f0cc1e1e876d24011335b85
+f1 terminal.extraCurve n=5 dbb0ac1fbfdfef523e2363dde96932b2
+f12 status ok
+f12 tiles n=25 curves=12524 cvs=75764
+f12 tiles.path 803e57eb9a095d907826f2ba9ee60436
+f12 tiles.curveVertexCounts e2c60a4234edf5e81db77bbf44643259
+f12 tiles.points 09580067b818f65d37c791e5212c75cb
+f12 tiles.widths 815df67bb67ba110d26ffe2996917c28
+f12 tiles.hairT a52cde8e7f27741f766ba2f708aef3b2
+f12 tiles.hairId 3e8695a5d998869231e24abaa70b5bd1
+f12 tiles.st 6e38c833ee705fab9707715f6b07d819
+f12 tiles.displayColor eb893d7ab116aebfa3b9e1062f43c193
+f12 tiles.bakeColor f2c38cd8e87f44275cbb60cfe6c0af2d
+f12 tiles.velocities f2c38cd8e87f44275cbb60cfe6c0af2d
+f12 tiles.extraUniform 704e78f0975ed29cb19695b5ec954a92
+f12 tiles.extent 71ae7aa956448a2d290819f86d0b0c25
+f12 tiles.presentation b8d9a6c84a941fb967443b012f1b14f4
+f12 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=29160 faces=41472
+f12 scalp.geometry 79d952e095d27a7ff8ab71f21199511c
+f12 scalp.planes 86f58a9f37effd41730a954bfa72ef25
+f12 scalp.meta 52c8e72484ce004f65e38a7b8733f8e2
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature 9c49e311bf90bef62bf61d54d5cef121
+f12 terminal ok
+f12 terminal.counts curves=12524 cvs=75764
+f12 terminal.px n=75764 8f664cd214648c165d24631e160448d9
+f12 terminal.py n=75764 43af2ad8b47af905ee30786ff8b7bb89
+f12 terminal.pz n=75764 8b437cf10a85cafb63fdfcbc4c5829f6
+f12 terminal.width n=75764 1be117b0727b2c6a1ca2bc6d01129771
+f12 terminal.hairT n=75764 1713ef48a7812d7f328c33a9fc31b117
+f12 terminal.rest n=75764 a9cbc9d70907db3cb31c0485ada33c91
+f12 terminal.curveId n=12524 15201f3191c46e1bf7705a196f3baf5b
+f12 terminal.cvOffsets n=12525 89dd53589c76260e56b37ba48c6f99d8
+f12 terminal.rootPrim n=12524 7d7296d9369c811cd22e7dcbcbb0cba2
+f12 terminal.rootUV n=12524 03ed5a1a91eccb3be0639160dfe8b121
+f12 terminal.rootT n=12524 b2ca3fe1c3c78a9c1cd050ecbf62881a
+f12 terminal.rootN n=12524 1b3d83c5411c3dd6fc6a24677a10b15b
+f12 terminal.rootB n=12524 742cb87d73ed100d9e88e2b8a32c8a30
+f12 terminal.extraCv n=4 7b00a20c6f0cc1e1e876d24011335b85
+f12 terminal.extraCurve n=5 dbb0ac1fbfdfef523e2363dde96932b2
+value edit stamp.barChevron=0.174999997
+value status ok
+value tiles n=25 curves=12524 cvs=75764
+value tiles.path 803e57eb9a095d907826f2ba9ee60436
+value tiles.curveVertexCounts e2c60a4234edf5e81db77bbf44643259
+value tiles.points 09580067b818f65d37c791e5212c75cb
+value tiles.widths 815df67bb67ba110d26ffe2996917c28
+value tiles.hairT a52cde8e7f27741f766ba2f708aef3b2
+value tiles.hairId 3e8695a5d998869231e24abaa70b5bd1
+value tiles.st 6e38c833ee705fab9707715f6b07d819
+value tiles.displayColor db4a2671bdca2a705d87a923d7eec4de
+value tiles.bakeColor f2c38cd8e87f44275cbb60cfe6c0af2d
+value tiles.velocities f2c38cd8e87f44275cbb60cfe6c0af2d
+value tiles.extraUniform e0b979fcd1846264970f22e0f33792bd
+value tiles.extent 71ae7aa956448a2d290819f86d0b0c25
+value tiles.presentation b8d9a6c84a941fb967443b012f1b14f4
+value tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=29160 faces=41472
+value scalp.geometry 79d952e095d27a7ff8ab71f21199511c
+value scalp.planes 86f58a9f37effd41730a954bfa72ef25
+value scalp.meta 52c8e72484ce004f65e38a7b8733f8e2
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature 9c49e311bf90bef62bf61d54d5cef121
+value terminal ok
+value terminal.counts curves=12524 cvs=75764
+value terminal.px n=75764 8f664cd214648c165d24631e160448d9
+value terminal.py n=75764 43af2ad8b47af905ee30786ff8b7bb89
+value terminal.pz n=75764 8b437cf10a85cafb63fdfcbc4c5829f6
+value terminal.width n=75764 1be117b0727b2c6a1ca2bc6d01129771
+value terminal.hairT n=75764 1713ef48a7812d7f328c33a9fc31b117
+value terminal.rest n=75764 a9cbc9d70907db3cb31c0485ada33c91
+value terminal.curveId n=12524 15201f3191c46e1bf7705a196f3baf5b
+value terminal.cvOffsets n=12525 89dd53589c76260e56b37ba48c6f99d8
+value terminal.rootPrim n=12524 7d7296d9369c811cd22e7dcbcbb0cba2
+value terminal.rootUV n=12524 03ed5a1a91eccb3be0639160dfe8b121
+value terminal.rootT n=12524 b2ca3fe1c3c78a9c1cd050ecbf62881a
+value terminal.rootN n=12524 1b3d83c5411c3dd6fc6a24677a10b15b
+value terminal.rootB n=12524 742cb87d73ed100d9e88e2b8a32c8a30
+value terminal.extraCv n=4 b1c6640b4eb0cbcc33342fcfc4083eeb
+value terminal.extraCurve n=5 dbb0ac1fbfdfef523e2363dde96932b2
+topology edit scatter.density=405
+topology status ok
+topology tiles n=37 curves=18786 cvs=113646
+topology tiles.path 3d5043ea74fd8f374246e6f923ebe85f
+topology tiles.curveVertexCounts 8d3ff9bcf1a2088a91a68e6d17865534
+topology tiles.points 8a5db36e43ed207d50aae77eb89cae59
+topology tiles.widths 1187eaadb623c39e558afd64dccc8193
+topology tiles.hairT 415cc88a6ebb539c05a50d2e277d5bf5
+topology tiles.hairId 1cc3c6d2f5d99714171d807383d6b34f
+topology tiles.st 23c994feb09f3bb6f23d8f439c1aefd8
+topology tiles.displayColor 84dd36955bee89c7624e617bdcc417ea
+topology tiles.bakeColor bf38b6e5b9c06cf57db447e0f7e903ad
+topology tiles.velocities bf38b6e5b9c06cf57db447e0f7e903ad
+topology tiles.extraUniform 7d8de54fa71080b4f10f3631a824aa4c
+topology tiles.extent 42de01fa6186f438dcb2ddbd46d1bbb6
+topology tiles.presentation d37e39df5704ed3c6ff2178fd03d90d8
+topology tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=29160 faces=41472
+topology scalp.geometry 79d952e095d27a7ff8ab71f21199511c
+topology scalp.planes c885a178d1c19dfbfa55a687f1ba7571
+topology scalp.meta 452bbb5e9a35c8683cedc6681e53e39a
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature ab46a48589bff3ba87858d83958ea7bc
+topology terminal ok
+topology terminal.counts curves=18786 cvs=113646
+topology terminal.px n=113646 51aed2615ad5b05625bb04ae2b9e311b
+topology terminal.py n=113646 e96e594f889378e30196a17f4c81a6a3
+topology terminal.pz n=113646 ac2d1b5e645dfb1fb27a95bc9af805e3
+topology terminal.width n=113646 7881be1113cc4848d08564ac82983459
+topology terminal.hairT n=113646 2475b4d5950569de5c1b1d765d3f9e1f
+topology terminal.rest n=113646 c23bdbe37c4173d49a0aee193839b35c
+topology terminal.curveId n=18786 814c974f998c4d30d4d0fc43f84ce68e
+topology terminal.cvOffsets n=18787 ff6a519ca9034ea7b267646984a244a1
+topology terminal.rootPrim n=18786 d8347a1d623f120e6a826cd78c81fa5f
+topology terminal.rootUV n=18786 1f2f7cb62064276caa809768d4fa0e5c
+topology terminal.rootT n=18786 dfec6fa624d939d579d048090cc086b4
+topology terminal.rootN n=18786 a7d39417676c7458229c1f59436b7d71
+topology terminal.rootB n=18786 77076d278808f7a5cbe4887bc0a239bd
+topology terminal.extraCv n=4 2cf0ba8cb1aee6ae1e0ada381763d4cc
+topology terminal.extraCurve n=5 d94ea33dd751409ef43b839467ea585a
 == example/felt/felt_sphere.usda:/FeltSphere/Groom/Felt
 f0 status ok
 f0 tiles n=58 curves=296707 cvs=3560484

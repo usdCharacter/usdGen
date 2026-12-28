@@ -63,12 +63,16 @@ target_link_libraries(usdGenCurves
 # CPU only. Links usdGen and usdGenSurface only.
 _usdgen_add_primitive(usdGenScales usdGenScales)
 target_link_libraries(usdGenScales PUBLIC usdGen usdGenSurface)
+# Feathers: rachii, barbs, non-interpenetrating lamination, feather styling, and texture stamping.
+# CPU only. Links usdGen, usdGenSurface and usdGenCurves (outputs UsdGenCurveSet).
+_usdgen_add_primitive(usdGenFeathers usdGenFeathers)
+target_link_libraries(usdGenFeathers PUBLIC usdGen usdGenSurface usdGenCurves)
 # usdGen loads them at UsdGenEngine::Create, from its own directory, in this
 # order; the backend files follow (cuda.cmake and vulkan.cmake append,
 # vulkan.cmake writes the manifest usdGenExtensions.txt).
-set(USDGEN_EXTENSION_TARGETS usdGenSurface usdGenExpr usdGenCurves usdGenScales)
+set(USDGEN_EXTENSION_TARGETS usdGenSurface usdGenExpr usdGenCurves usdGenScales usdGenFeathers)
 # What hosts and tests link instead of usdGen (step 6.4).
 add_library(usdGenWithPrimitives INTERFACE)
-target_link_libraries(usdGenWithPrimitives INTERFACE usdGen usdGenSurface usdGenExpr usdGenCurves usdGenScales)
-add_dependencies(usdGenWithPrimitives usdGenSurface usdGenExpr usdGenCurves usdGenScales)
+target_link_libraries(usdGenWithPrimitives INTERFACE usdGen usdGenSurface usdGenExpr usdGenCurves usdGenScales usdGenFeathers)
+add_dependencies(usdGenWithPrimitives usdGenSurface usdGenExpr usdGenCurves usdGenScales usdGenFeathers)
 add_library(usdGen::usdGenWithPrimitives ALIAS usdGenWithPrimitives)
