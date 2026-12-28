@@ -3048,11 +3048,10 @@ void UsdGenGroomSceneIndex::_PrimsDirtied(HdSceneIndexBase const&, Dirtied const
             packet.dirtiedDelivered = true;
         }
     }
-    // Also drain unrelated completions without awaiting background work:
-    // those that landed before this notice. Draining after the submit would
-    // also install this packet's own result whenever the owner finished it
-    // first, so an async edit could appear before asyncPoll or not, by race.
-    if (_state->asyncAllowed.load(std::memory_order_acquire)) _DrainPublications(false);
+    // Non-animation async publications stay pending until asyncPoll (or
+    // Synchronize) so unpolled edits coalesce in the latest-snapshot slot
+    // without mutating visible geometry; synchronousAnimation poses drain
+    // inside _CaptureAndSubmit.
     _CaptureAndSubmit(std::move(packet));
 }
 void UsdGenGroomSceneIndex::_PrimsRenamed(HdSceneIndexBase const& sender,
