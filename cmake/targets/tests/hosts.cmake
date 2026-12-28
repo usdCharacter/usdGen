@@ -6,7 +6,7 @@
 # M1 T1 imaging tests (scene index over the real UsdImaging chain).
 foreach(_t testUsdGenTileContract testUsdGenStockStormContract testUsdGenInvalidation testUsdGenScheduling
            testUsdGenSnapshotRace testUsdGenPopulation testUsdGenAdapter testUsdGenScenePublication
-           testUsdGenNativeTimePublication
+           testUsdGenNativeTimePublication testUsdGenRigPlayback
            testUsdGenRestAdapter testUsdGenCurveRestAdapter testUsdGenContracts
            testUsdGenExpressionPrimConnection testUsdGenViewportOverlay testUsdGenFurOcclusion
            testUsdGenSourceColor testUsdGenLookPrimvars
@@ -42,6 +42,8 @@ set_tests_properties(testUsdGenNativeTimePublication PROPERTIES
     LABELS "T1;scheduling;imaging;operators" TIMEOUT 600 RUN_SERIAL TRUE)
 target_compile_definitions(testUsdGenNativeTimePublication PRIVATE
     USDGEN_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+set_tests_properties(testUsdGenRigPlayback PROPERTIES
+    LABELS "T1;scheduling;imaging;playback" TIMEOUT 60)
 set_tests_properties(testUsdGenDormantGroom PROPERTIES
     LABELS "T1;scheduling;imaging;scene-owner" TIMEOUT 60)
 set_tests_properties(testUsdGenInvalidation PROPERTIES LABELS "T1;gate:SI-2")
