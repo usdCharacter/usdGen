@@ -11,6 +11,7 @@ The product introduction is the [repository README](../README.md). This page is 
 - [grow-azimuth.md](grow-azimuth.md) — Grow azimuth
 - [limit-scatter.md](limit-scatter.md) — Scatter limits
 - [feathers.md](feathers.md) — Procedural feathers: rachii, barbs, lamination without interpenetrations, styling, texture stamping, and Storm shading
+- [scales.md](scales.md) — Procedural scales: anatomical profiling, non-interpenetrating roof-shingle lamination, styling/wear, 2D texture stamping, and Storm shading
 - [groom-import.md](groom-import.md) — Operators, modes and data channels for imported grooms (card-grown hair, braids, twist, trim, ...)
 - [groom importer](../tools/sisir/README.md) — Importer for external groom scenes and hair presets
 - [workstation-protocol.md](workstation-protocol.md) — Manual display checks (tier T4). Not run in CI

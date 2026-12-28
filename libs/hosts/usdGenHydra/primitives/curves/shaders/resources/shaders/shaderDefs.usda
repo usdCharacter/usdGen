@@ -504,3 +504,34 @@ def Shader "UsdGenFeatherStrands" (
         sdrMetadata = { string renderType = "terminal surface" }
     )
 }
+
+# Instanced scale surface shader for usdGenScales: preserves instance-rate
+# stamped displayColor, reads scaleRoughness, scaleIridescence, scaleMetallic,
+# scaleWear, scalePattern, and prototype-local st UV for root pocket occlusion,
+# growth-ring / keel micro-relief, clearcoat glaze, and structural iridescence.
+def Shader "UsdGenScaleSurface" (
+    doc = "usdGen instanced scale shader: preserves instance displayColor, adds root pocket occlusion, keel/growth-ring relief, edge wear, metallic/clearcoat specular, and thin-film iridescence."
+    sdrMetadata = { string primvars = "st|displayColor|scaleSurfaceParams" }
+)
+{
+    uniform token info:implementationSource = "sourceAsset"
+    uniform asset info:glslfx:sourceAsset = @./usdGenScaleSurface.glslfx@
+    color3f inputs:baseColor = (0.22, 0.46, 0.30)
+    color3f inputs:colorTint = (1, 1, 1)
+    color3f inputs:edgeColor = (0.78, 0.72, 0.56)
+    float inputs:roughness = 0.28
+    float inputs:metallic = 0.08
+    float inputs:clearcoat = 0.45
+    float inputs:iridescenceGain = 0.55
+    float inputs:iridescenceShift = 0.38
+    color3f inputs:iridescenceColor = (0.14, 0.84, 0.68)
+    float inputs:rootOcclusion = 0.52
+    float inputs:edgeHighlight = 0.22
+    float inputs:ridgeStrength = 0.35
+    float inputs:ringFrequency = 7
+    float inputs:ambientFill = 0.28
+    float inputs:opacity = 1
+    token outputs:surface (
+        sdrMetadata = { string renderType = "terminal surface" }
+    )
+}

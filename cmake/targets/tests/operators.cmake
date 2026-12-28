@@ -145,6 +145,13 @@ target_link_libraries(testUsdGenScaleSparse PRIVATE usdGenTestUtils usdGenScales
 add_test(NAME testUsdGenScaleSparse COMMAND testUsdGenScaleSparse)
 set_tests_properties(testUsdGenScaleSparse PROPERTIES LABELS "T0;scales" TIMEOUT 60)
 
+# Extended scales suite: profile, non-interpenetrating lamination, styling/wear,
+# procedural & 2D image-map stamping, and Hydra instancer extra primvars.
+add_executable(testUsdGenScaleSuite tests/internal/usdGenScales/testUsdGenScaleSuite.cpp)
+target_link_libraries(testUsdGenScaleSuite PRIVATE usdGenTestUtilsHd usdGenScales)
+add_test(NAME testUsdGenScaleSuite COMMAND testUsdGenScaleSuite)
+set_tests_properties(testUsdGenScaleSuite PROPERTIES LABELS "T0;scales" TIMEOUT 60)
+
 # Feathers: rachis, barbs, non-interpenetrating surface lamination, feather styling,
 # procedural patterns and image texture stamping, and Hydra vertex displayColor publication.
 add_executable(testUsdGenFeathers tests/internal/usdGenFeathers/testUsdGenFeathers.cpp)

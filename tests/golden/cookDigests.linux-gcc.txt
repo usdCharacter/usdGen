@@ -13419,6 +13419,403 @@ topology terminal.__scale bytes=2688 d5ecd06c9f7aab38e439d4d7c9c9dd07
 topology terminal.__protoIndex bytes=896 afb03cfb61a3ac95b9cd388267d47646
 topology terminal.__rootUV bytes=1792 00629b3b8414323aec8472cdc58c38eb
 topology terminal.__rootPrim bytes=896 31d4fd87ce2aa2f8380198166e737c5c
+== graph/chain/scales/profile
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=120
+f0 terminal.__px bytes=480 3b42c74011daa1bd76c38d7ad4ab563e
+f0 terminal.__py bytes=480 37dc9a816d0558caf432ec5f23781ea4
+f0 terminal.__pz bytes=480 e74b15e2110b31cefc6de16bdfc4eb42
+f0 terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+f0 terminal.__orientation bytes=1920 e19bac9ec1715c389f0fda89433f71dc
+f0 terminal.__scale bytes=1440 9c4ee72e86e96b9f9a6c8c918ae27739
+f0 terminal.__protoIndex bytes=480 ea6d837d3885be9bd9e280b1b9fa380b
+f0 terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f0 terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+f0 terminal.scaleFlowT bytes=480 879ab573165a9e5b4ef537efee4990c6
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=120
+f1 terminal.__px bytes=480 3b42c74011daa1bd76c38d7ad4ab563e
+f1 terminal.__py bytes=480 37dc9a816d0558caf432ec5f23781ea4
+f1 terminal.__pz bytes=480 e74b15e2110b31cefc6de16bdfc4eb42
+f1 terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+f1 terminal.__orientation bytes=1920 e19bac9ec1715c389f0fda89433f71dc
+f1 terminal.__scale bytes=1440 9c4ee72e86e96b9f9a6c8c918ae27739
+f1 terminal.__protoIndex bytes=480 ea6d837d3885be9bd9e280b1b9fa380b
+f1 terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f1 terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+f1 terminal.scaleFlowT bytes=480 879ab573165a9e5b4ef537efee4990c6
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=120
+f12 terminal.__px bytes=480 3b42c74011daa1bd76c38d7ad4ab563e
+f12 terminal.__py bytes=480 37dc9a816d0558caf432ec5f23781ea4
+f12 terminal.__pz bytes=480 e74b15e2110b31cefc6de16bdfc4eb42
+f12 terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+f12 terminal.__orientation bytes=1920 e19bac9ec1715c389f0fda89433f71dc
+f12 terminal.__scale bytes=1440 9c4ee72e86e96b9f9a6c8c918ae27739
+f12 terminal.__protoIndex bytes=480 ea6d837d3885be9bd9e280b1b9fa380b
+f12 terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f12 terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+f12 terminal.scaleFlowT bytes=480 879ab573165a9e5b4ef537efee4990c6
+value edit op.alignToFlow=0.449999988
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=120
+value terminal.__px bytes=480 3b42c74011daa1bd76c38d7ad4ab563e
+value terminal.__py bytes=480 37dc9a816d0558caf432ec5f23781ea4
+value terminal.__pz bytes=480 e74b15e2110b31cefc6de16bdfc4eb42
+value terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+value terminal.__orientation bytes=1920 6bf3f85d118a375a1e8dfad2366f63b8
+value terminal.__scale bytes=1440 9c4ee72e86e96b9f9a6c8c918ae27739
+value terminal.__protoIndex bytes=480 ea6d837d3885be9bd9e280b1b9fa380b
+value terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+value terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+value terminal.scaleFlowT bytes=480 879ab573165a9e5b4ef537efee4990c6
+topology edit scatter.density=180
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=180
+topology terminal.__px bytes=720 c7224222b294e766a1285babe8fa678c
+topology terminal.__py bytes=720 e00ef1bbfa7de0eb911ec23606ab2fa3
+topology terminal.__pz bytes=720 3e2ea09d710f71b4f27dd4c94ab2ad35
+topology terminal.__scaleId bytes=1440 3baf12a2ba32207b7b9c2a1960c01c56
+topology terminal.__orientation bytes=2880 8a4a6fe69e50cf0447f8e4a774ca06b3
+topology terminal.__scale bytes=2160 bbadbe4534862d509fe4beeec6e45428
+topology terminal.__protoIndex bytes=720 b0e14001351d322af33ad175456468d4
+topology terminal.__rootUV bytes=1440 0f6e348600898b7f13f18fda10265c37
+topology terminal.__rootPrim bytes=720 52e3bf77f4fb4e5fc1071d3db919c4ec
+topology terminal.scaleFlowT bytes=720 ba0790a6b1850b9187faa7267f4f8b0a
+== graph/chain/scales/lay
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=120
+f0 terminal.__px bytes=480 171dca824df3a39be21e8b65cef34a14
+f0 terminal.__py bytes=480 46718c3f25b527e5aa2d089022b9565e
+f0 terminal.__pz bytes=480 141e1d07784c58599677dcce7a9ce581
+f0 terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+f0 terminal.__orientation bytes=1920 f03e3b90e35bd52c59dfcb05a14e4909
+f0 terminal.__scale bytes=1440 6d6929bcf46db483779c0cbf2844c30c
+f0 terminal.__protoIndex bytes=480 c0f1b8ffe6e014145d0b6325110948a9
+f0 terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f0 terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+f0 terminal.scaleLayer bytes=480 fdb6c1ba1d6f16cb86fbb6b42603350e
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=120
+f1 terminal.__px bytes=480 171dca824df3a39be21e8b65cef34a14
+f1 terminal.__py bytes=480 46718c3f25b527e5aa2d089022b9565e
+f1 terminal.__pz bytes=480 141e1d07784c58599677dcce7a9ce581
+f1 terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+f1 terminal.__orientation bytes=1920 f03e3b90e35bd52c59dfcb05a14e4909
+f1 terminal.__scale bytes=1440 6d6929bcf46db483779c0cbf2844c30c
+f1 terminal.__protoIndex bytes=480 c0f1b8ffe6e014145d0b6325110948a9
+f1 terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f1 terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+f1 terminal.scaleLayer bytes=480 fdb6c1ba1d6f16cb86fbb6b42603350e
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=120
+f12 terminal.__px bytes=480 171dca824df3a39be21e8b65cef34a14
+f12 terminal.__py bytes=480 46718c3f25b527e5aa2d089022b9565e
+f12 terminal.__pz bytes=480 141e1d07784c58599677dcce7a9ce581
+f12 terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+f12 terminal.__orientation bytes=1920 f03e3b90e35bd52c59dfcb05a14e4909
+f12 terminal.__scale bytes=1440 6d6929bcf46db483779c0cbf2844c30c
+f12 terminal.__protoIndex bytes=480 c0f1b8ffe6e014145d0b6325110948a9
+f12 terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f12 terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+f12 terminal.scaleLayer bytes=480 fdb6c1ba1d6f16cb86fbb6b42603350e
+value edit op.alignToFlow=0.425000012
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=120
+value terminal.__px bytes=480 ef329eadb907d2dec429f9a651c85e44
+value terminal.__py bytes=480 2f06c52f31ff7ba6543873e52520085a
+value terminal.__pz bytes=480 3de668cb827fdab6b0cf9174066b7afc
+value terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+value terminal.__orientation bytes=1920 cc92c57d8f847a317b875cf1f8264d62
+value terminal.__scale bytes=1440 6d6929bcf46db483779c0cbf2844c30c
+value terminal.__protoIndex bytes=480 c0f1b8ffe6e014145d0b6325110948a9
+value terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+value terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+value terminal.scaleLayer bytes=480 b4dd4671a4f06c96f745ff533cdca1ff
+topology edit scatter.density=180
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=180
+topology terminal.__px bytes=720 9dfee298414f7bf358264e8b36137e16
+topology terminal.__py bytes=720 b551550ba7bb33bfc2bf643b73995d50
+topology terminal.__pz bytes=720 0f6021222c92d643418dd70db7c92a4b
+topology terminal.__scaleId bytes=1440 3baf12a2ba32207b7b9c2a1960c01c56
+topology terminal.__orientation bytes=2880 810308428bab6b7a3cf497da80716183
+topology terminal.__scale bytes=2160 47324e248a0be5436eddc272c05c97d5
+topology terminal.__protoIndex bytes=720 ce1fd9af0ca16b9158a0165ffc5fe6f7
+topology terminal.__rootUV bytes=1440 0f6e348600898b7f13f18fda10265c37
+topology terminal.__rootPrim bytes=720 52e3bf77f4fb4e5fc1071d3db919c4ec
+topology terminal.scaleLayer bytes=720 42ccf1699e2eb8aec041bac2a80511c3
+== graph/chain/scales/style
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=120
+f0 terminal.__px bytes=480 ae6be756254f911c39b05a88906b1864
+f0 terminal.__py bytes=480 398f66e2433da37014447fcee834d4cd
+f0 terminal.__pz bytes=480 e95c4d25938f0b9a9ea6c785ddc8d6e3
+f0 terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+f0 terminal.__orientation bytes=1920 e17b744fd67e4f4f7b4f7e80ea02ce8a
+f0 terminal.__scale bytes=1440 bcc4a2a3692b2924ff8f07eb206756ed
+f0 terminal.__protoIndex bytes=480 c0f1b8ffe6e014145d0b6325110948a9
+f0 terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f0 terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+f0 terminal.scaleWear bytes=480 4b93e5adb70b34c51b80c08a7adfe3f5
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=120
+f1 terminal.__px bytes=480 ae6be756254f911c39b05a88906b1864
+f1 terminal.__py bytes=480 398f66e2433da37014447fcee834d4cd
+f1 terminal.__pz bytes=480 e95c4d25938f0b9a9ea6c785ddc8d6e3
+f1 terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+f1 terminal.__orientation bytes=1920 e17b744fd67e4f4f7b4f7e80ea02ce8a
+f1 terminal.__scale bytes=1440 bcc4a2a3692b2924ff8f07eb206756ed
+f1 terminal.__protoIndex bytes=480 c0f1b8ffe6e014145d0b6325110948a9
+f1 terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f1 terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+f1 terminal.scaleWear bytes=480 4b93e5adb70b34c51b80c08a7adfe3f5
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=120
+f12 terminal.__px bytes=480 ae6be756254f911c39b05a88906b1864
+f12 terminal.__py bytes=480 398f66e2433da37014447fcee834d4cd
+f12 terminal.__pz bytes=480 e95c4d25938f0b9a9ea6c785ddc8d6e3
+f12 terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+f12 terminal.__orientation bytes=1920 e17b744fd67e4f4f7b4f7e80ea02ce8a
+f12 terminal.__scale bytes=1440 bcc4a2a3692b2924ff8f07eb206756ed
+f12 terminal.__protoIndex bytes=480 c0f1b8ffe6e014145d0b6325110948a9
+f12 terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f12 terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+f12 terminal.scaleWear bytes=480 4b93e5adb70b34c51b80c08a7adfe3f5
+value edit op.aspectJitter=0.25
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=120
+value terminal.__px bytes=480 ae6be756254f911c39b05a88906b1864
+value terminal.__py bytes=480 398f66e2433da37014447fcee834d4cd
+value terminal.__pz bytes=480 e95c4d25938f0b9a9ea6c785ddc8d6e3
+value terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+value terminal.__orientation bytes=1920 e17b744fd67e4f4f7b4f7e80ea02ce8a
+value terminal.__scale bytes=1440 171f2a0fb3cfe353d0179e39adf9df72
+value terminal.__protoIndex bytes=480 c0f1b8ffe6e014145d0b6325110948a9
+value terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+value terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+value terminal.scaleWear bytes=480 4b93e5adb70b34c51b80c08a7adfe3f5
+topology edit scatter.density=180
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=180
+topology terminal.__px bytes=720 7dbf1b6e1c84a908173b6497f9c24c6c
+topology terminal.__py bytes=720 97264899d50012117447f819a2d47130
+topology terminal.__pz bytes=720 cae09ff535d55da6583ec7be30425389
+topology terminal.__scaleId bytes=1440 3baf12a2ba32207b7b9c2a1960c01c56
+topology terminal.__orientation bytes=2880 3c2462764de34e4665570e4e3a1947e5
+topology terminal.__scale bytes=2160 5b7490f61e5620f92f7048eb27941fed
+topology terminal.__protoIndex bytes=720 ce1fd9af0ca16b9158a0165ffc5fe6f7
+topology terminal.__rootUV bytes=1440 0f6e348600898b7f13f18fda10265c37
+topology terminal.__rootPrim bytes=720 52e3bf77f4fb4e5fc1071d3db919c4ec
+topology terminal.scaleWear bytes=720 46c815d453d205669fc002a08334943e
+== graph/chain/scales/stamp
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=120
+f0 terminal.__px bytes=480 3b42c74011daa1bd76c38d7ad4ab563e
+f0 terminal.__py bytes=480 37dc9a816d0558caf432ec5f23781ea4
+f0 terminal.__pz bytes=480 e74b15e2110b31cefc6de16bdfc4eb42
+f0 terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+f0 terminal.__orientation bytes=1920 aeaf070380f159eca8a0146f2b0b7edd
+f0 terminal.__scale bytes=1440 6d6929bcf46db483779c0cbf2844c30c
+f0 terminal.__protoIndex bytes=480 c0f1b8ffe6e014145d0b6325110948a9
+f0 terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f0 terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+f0 terminal.displayColor bytes=1440 8fd383433582cac5083bf268b9a73e04
+f0 terminal.scaleIridescence bytes=480 a9b71ab833fb46920288561fe70bf95a
+f0 terminal.scaleMetallic bytes=480 74e20c6718c19df76aefa2f58d9b4bba
+f0 terminal.scalePattern bytes=480 f3b553d03016732b779a39d9160bf72e
+f0 terminal.scaleRootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f0 terminal.scaleRoughness bytes=480 4dc8fecec8ca5410205b4ac7ce5eabe5
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=120
+f1 terminal.__px bytes=480 3b42c74011daa1bd76c38d7ad4ab563e
+f1 terminal.__py bytes=480 37dc9a816d0558caf432ec5f23781ea4
+f1 terminal.__pz bytes=480 e74b15e2110b31cefc6de16bdfc4eb42
+f1 terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+f1 terminal.__orientation bytes=1920 aeaf070380f159eca8a0146f2b0b7edd
+f1 terminal.__scale bytes=1440 6d6929bcf46db483779c0cbf2844c30c
+f1 terminal.__protoIndex bytes=480 c0f1b8ffe6e014145d0b6325110948a9
+f1 terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f1 terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+f1 terminal.displayColor bytes=1440 8fd383433582cac5083bf268b9a73e04
+f1 terminal.scaleIridescence bytes=480 a9b71ab833fb46920288561fe70bf95a
+f1 terminal.scaleMetallic bytes=480 74e20c6718c19df76aefa2f58d9b4bba
+f1 terminal.scalePattern bytes=480 f3b553d03016732b779a39d9160bf72e
+f1 terminal.scaleRootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f1 terminal.scaleRoughness bytes=480 4dc8fecec8ca5410205b4ac7ce5eabe5
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=120
+f12 terminal.__px bytes=480 3b42c74011daa1bd76c38d7ad4ab563e
+f12 terminal.__py bytes=480 37dc9a816d0558caf432ec5f23781ea4
+f12 terminal.__pz bytes=480 e74b15e2110b31cefc6de16bdfc4eb42
+f12 terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+f12 terminal.__orientation bytes=1920 aeaf070380f159eca8a0146f2b0b7edd
+f12 terminal.__scale bytes=1440 6d6929bcf46db483779c0cbf2844c30c
+f12 terminal.__protoIndex bytes=480 c0f1b8ffe6e014145d0b6325110948a9
+f12 terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f12 terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+f12 terminal.displayColor bytes=1440 8fd383433582cac5083bf268b9a73e04
+f12 terminal.scaleIridescence bytes=480 a9b71ab833fb46920288561fe70bf95a
+f12 terminal.scaleMetallic bytes=480 74e20c6718c19df76aefa2f58d9b4bba
+f12 terminal.scalePattern bytes=480 f3b553d03016732b779a39d9160bf72e
+f12 terminal.scaleRootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+f12 terminal.scaleRoughness bytes=480 4dc8fecec8ca5410205b4ac7ce5eabe5
+value edit op.hueJitter=0.00999999978
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=120
+value terminal.__px bytes=480 3b42c74011daa1bd76c38d7ad4ab563e
+value terminal.__py bytes=480 37dc9a816d0558caf432ec5f23781ea4
+value terminal.__pz bytes=480 e74b15e2110b31cefc6de16bdfc4eb42
+value terminal.__scaleId bytes=960 0dfbd508e09aebb2881d9eb83a9fe80a
+value terminal.__orientation bytes=1920 aeaf070380f159eca8a0146f2b0b7edd
+value terminal.__scale bytes=1440 6d6929bcf46db483779c0cbf2844c30c
+value terminal.__protoIndex bytes=480 c0f1b8ffe6e014145d0b6325110948a9
+value terminal.__rootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+value terminal.__rootPrim bytes=480 8574671ad94c43759d6b42b8c7199cba
+value terminal.displayColor bytes=1440 3b2b8a22bf02d0a41d2ad57c2842bea8
+value terminal.scaleIridescence bytes=480 a9b71ab833fb46920288561fe70bf95a
+value terminal.scaleMetallic bytes=480 74e20c6718c19df76aefa2f58d9b4bba
+value terminal.scalePattern bytes=480 f3b553d03016732b779a39d9160bf72e
+value terminal.scaleRootUV bytes=960 1765c7a3ef53fe526a937022d4f66468
+value terminal.scaleRoughness bytes=480 4dc8fecec8ca5410205b4ac7ce5eabe5
+topology edit scatter.density=180
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=180
+topology terminal.__px bytes=720 c7224222b294e766a1285babe8fa678c
+topology terminal.__py bytes=720 e00ef1bbfa7de0eb911ec23606ab2fa3
+topology terminal.__pz bytes=720 3e2ea09d710f71b4f27dd4c94ab2ad35
+topology terminal.__scaleId bytes=1440 3baf12a2ba32207b7b9c2a1960c01c56
+topology terminal.__orientation bytes=2880 d8b9fc29f89283caa0dbfdc9ab78504d
+topology terminal.__scale bytes=2160 47324e248a0be5436eddc272c05c97d5
+topology terminal.__protoIndex bytes=720 ce1fd9af0ca16b9158a0165ffc5fe6f7
+topology terminal.__rootUV bytes=1440 0f6e348600898b7f13f18fda10265c37
+topology terminal.__rootPrim bytes=720 52e3bf77f4fb4e5fc1071d3db919c4ec
+topology terminal.displayColor bytes=2160 88a374480cc00fd60284be00f0027050
+topology terminal.scaleIridescence bytes=720 cd9ad03026a637409c62a7442d7bf4c2
+topology terminal.scaleMetallic bytes=720 7251cca7ba3466b9fafa7c5dc01efd57
+topology terminal.scalePattern bytes=720 9c0675b7065a4440ed364eaa4ca305b0
+topology terminal.scaleRootUV bytes=1440 0f6e348600898b7f13f18fda10265c37
+topology terminal.scaleRoughness bytes=720 21a25836922cdf0c28e98e3cf9d970a1
 == graph/chain/feathers/rachis
 f0 status ok
 f0 tiles n=1 curves=24 cvs=216
@@ -22686,6 +23083,209 @@ topology terminal.rootN n=13483 4d6821ea2b9378fca1f8160410d69ed7
 topology terminal.rootB n=13483 84291e8abf89f7ef5b0e13cfd1cc53da
 topology terminal.extraCv n=4 349db86576b61ca53402c212eb590ec9
 topology terminal.extraCurve n=5 5ddb35530af0ad4129b1fd0a88395d8a
+== example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers
+f0 status ok
+f0 tiles n=60 curves=91377 cvs=641982
+f0 tiles.path 6f6b10eafeb4a39351cbbdfa56748ad9
+f0 tiles.curveVertexCounts 1069ba352f68e0f5b40cd53ab4ea1c82
+f0 tiles.points e1617ea8d120a65af670f69a9fa150a9
+f0 tiles.widths eb075477fe174a61491906f747ea47f4
+f0 tiles.hairT e09bd4735f88339c4e2e6bb82649c04b
+f0 tiles.hairId c8e9955e740c8cefaa79156386d62533
+f0 tiles.st 5786a7c591df4399a068ac8d33a67de6
+f0 tiles.displayColor c79b4b2e0842ae7b4be2f24bc6ef3e52
+f0 tiles.bakeColor 0dbbbf803d07428136e58e42ddadaf4d
+f0 tiles.velocities 0dbbbf803d07428136e58e42ddadaf4d
+f0 tiles.extraUniform 7f4231f1c35b8eaf405b9ecfb4f5fd2c
+f0 tiles.extent 03601f30c71e7abe8af0eb04fa9f9eaa
+f0 tiles.presentation f9784ffcc4ee90f43dbfce33ba2a3a95
+f0 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f0 guides n=0 curves=0 cvs=0
+f0 scalp points=86400 faces=122880
+f0 scalp.geometry 4562d336dfacd6c0899151507114c4b9
+f0 scalp.planes 3ccd69632f8894a76e49a4495cc2ba3a
+f0 scalp.meta 9296f9f7c0f199b07260a0f231998e01
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature d052ac2b21fd70118fdbf6858769d69d
+f0 terminal ok
+f0 terminal.counts curves=91377 cvs=641982
+f0 terminal.px n=641982 1c26a1c288bcc0b59fc07c886b8a2e9e
+f0 terminal.py n=641982 ca1bf5286cac02babd568b452ab11217
+f0 terminal.pz n=641982 0a22e4679ee26065549dd06d66fbed6e
+f0 terminal.width n=641982 082e10308f8cf64dd95c2ad020adf7ee
+f0 terminal.hairT n=641982 dc1f45725a3724fea7cbe69e5091eecd
+f0 terminal.rest n=641982 d2d3e6ee28d2b0043ff5330672571b37
+f0 terminal.curveId n=91377 39c7550f7c37532fd3e8b2a01dcd49b2
+f0 terminal.cvOffsets n=91378 0fb5b637bed4ac92766cc4ea3e087724
+f0 terminal.rootPrim n=91377 990aef76e42282c62155134f108781b2
+f0 terminal.rootUV n=91377 520d017cee706214e0a7bb37126995b3
+f0 terminal.rootT n=91377 61da6ad6d71001f845521054cc44a4dd
+f0 terminal.rootN n=91377 195c5ba98bd963cda0a67adb7519274c
+f0 terminal.rootB n=91377 e0827d2e8a87e1765b1634fead252a66
+f0 terminal.extraCv n=4 e95750c4222ba2a292ea155ca9ed94fc
+f0 terminal.extraCurve n=5 0dbc356f672b526c46a91b9704399865
+f1 status ok
+f1 tiles n=60 curves=91377 cvs=641982
+f1 tiles.path 6f6b10eafeb4a39351cbbdfa56748ad9
+f1 tiles.curveVertexCounts 1069ba352f68e0f5b40cd53ab4ea1c82
+f1 tiles.points e1617ea8d120a65af670f69a9fa150a9
+f1 tiles.widths eb075477fe174a61491906f747ea47f4
+f1 tiles.hairT e09bd4735f88339c4e2e6bb82649c04b
+f1 tiles.hairId c8e9955e740c8cefaa79156386d62533
+f1 tiles.st 5786a7c591df4399a068ac8d33a67de6
+f1 tiles.displayColor c79b4b2e0842ae7b4be2f24bc6ef3e52
+f1 tiles.bakeColor 0dbbbf803d07428136e58e42ddadaf4d
+f1 tiles.velocities 0dbbbf803d07428136e58e42ddadaf4d
+f1 tiles.extraUniform 7f4231f1c35b8eaf405b9ecfb4f5fd2c
+f1 tiles.extent 03601f30c71e7abe8af0eb04fa9f9eaa
+f1 tiles.presentation f9784ffcc4ee90f43dbfce33ba2a3a95
+f1 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f1 guides n=0 curves=0 cvs=0
+f1 scalp points=86400 faces=122880
+f1 scalp.geometry 4562d336dfacd6c0899151507114c4b9
+f1 scalp.planes 3ccd69632f8894a76e49a4495cc2ba3a
+f1 scalp.meta 9296f9f7c0f199b07260a0f231998e01
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature d052ac2b21fd70118fdbf6858769d69d
+f1 terminal ok
+f1 terminal.counts curves=91377 cvs=641982
+f1 terminal.px n=641982 1c26a1c288bcc0b59fc07c886b8a2e9e
+f1 terminal.py n=641982 ca1bf5286cac02babd568b452ab11217
+f1 terminal.pz n=641982 0a22e4679ee26065549dd06d66fbed6e
+f1 terminal.width n=641982 082e10308f8cf64dd95c2ad020adf7ee
+f1 terminal.hairT n=641982 dc1f45725a3724fea7cbe69e5091eecd
+f1 terminal.rest n=641982 d2d3e6ee28d2b0043ff5330672571b37
+f1 terminal.curveId n=91377 39c7550f7c37532fd3e8b2a01dcd49b2
+f1 terminal.cvOffsets n=91378 0fb5b637bed4ac92766cc4ea3e087724
+f1 terminal.rootPrim n=91377 990aef76e42282c62155134f108781b2
+f1 terminal.rootUV n=91377 520d017cee706214e0a7bb37126995b3
+f1 terminal.rootT n=91377 61da6ad6d71001f845521054cc44a4dd
+f1 terminal.rootN n=91377 195c5ba98bd963cda0a67adb7519274c
+f1 terminal.rootB n=91377 e0827d2e8a87e1765b1634fead252a66
+f1 terminal.extraCv n=4 e95750c4222ba2a292ea155ca9ed94fc
+f1 terminal.extraCurve n=5 0dbc356f672b526c46a91b9704399865
+f12 status ok
+f12 tiles n=60 curves=91377 cvs=641982
+f12 tiles.path 6f6b10eafeb4a39351cbbdfa56748ad9
+f12 tiles.curveVertexCounts 1069ba352f68e0f5b40cd53ab4ea1c82
+f12 tiles.points e1617ea8d120a65af670f69a9fa150a9
+f12 tiles.widths eb075477fe174a61491906f747ea47f4
+f12 tiles.hairT e09bd4735f88339c4e2e6bb82649c04b
+f12 tiles.hairId c8e9955e740c8cefaa79156386d62533
+f12 tiles.st 5786a7c591df4399a068ac8d33a67de6
+f12 tiles.displayColor c79b4b2e0842ae7b4be2f24bc6ef3e52
+f12 tiles.bakeColor 0dbbbf803d07428136e58e42ddadaf4d
+f12 tiles.velocities 0dbbbf803d07428136e58e42ddadaf4d
+f12 tiles.extraUniform 7f4231f1c35b8eaf405b9ecfb4f5fd2c
+f12 tiles.extent 03601f30c71e7abe8af0eb04fa9f9eaa
+f12 tiles.presentation f9784ffcc4ee90f43dbfce33ba2a3a95
+f12 tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+f12 guides n=0 curves=0 cvs=0
+f12 scalp points=86400 faces=122880
+f12 scalp.geometry 4562d336dfacd6c0899151507114c4b9
+f12 scalp.planes 3ccd69632f8894a76e49a4495cc2ba3a
+f12 scalp.meta 9296f9f7c0f199b07260a0f231998e01
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature d052ac2b21fd70118fdbf6858769d69d
+f12 terminal ok
+f12 terminal.counts curves=91377 cvs=641982
+f12 terminal.px n=641982 1c26a1c288bcc0b59fc07c886b8a2e9e
+f12 terminal.py n=641982 ca1bf5286cac02babd568b452ab11217
+f12 terminal.pz n=641982 0a22e4679ee26065549dd06d66fbed6e
+f12 terminal.width n=641982 082e10308f8cf64dd95c2ad020adf7ee
+f12 terminal.hairT n=641982 dc1f45725a3724fea7cbe69e5091eecd
+f12 terminal.rest n=641982 d2d3e6ee28d2b0043ff5330672571b37
+f12 terminal.curveId n=91377 39c7550f7c37532fd3e8b2a01dcd49b2
+f12 terminal.cvOffsets n=91378 0fb5b637bed4ac92766cc4ea3e087724
+f12 terminal.rootPrim n=91377 990aef76e42282c62155134f108781b2
+f12 terminal.rootUV n=91377 520d017cee706214e0a7bb37126995b3
+f12 terminal.rootT n=91377 61da6ad6d71001f845521054cc44a4dd
+f12 terminal.rootN n=91377 195c5ba98bd963cda0a67adb7519274c
+f12 terminal.rootB n=91377 e0827d2e8a87e1765b1634fead252a66
+f12 terminal.extraCv n=4 e95750c4222ba2a292ea155ca9ed94fc
+f12 terminal.extraCurve n=5 0dbc356f672b526c46a91b9704399865
+value edit Stamp.barChevron=0.140000001
+value status ok
+value tiles n=60 curves=91377 cvs=641982
+value tiles.path 6f6b10eafeb4a39351cbbdfa56748ad9
+value tiles.curveVertexCounts 1069ba352f68e0f5b40cd53ab4ea1c82
+value tiles.points e1617ea8d120a65af670f69a9fa150a9
+value tiles.widths eb075477fe174a61491906f747ea47f4
+value tiles.hairT e09bd4735f88339c4e2e6bb82649c04b
+value tiles.hairId c8e9955e740c8cefaa79156386d62533
+value tiles.st 5786a7c591df4399a068ac8d33a67de6
+value tiles.displayColor c79b4b2e0842ae7b4be2f24bc6ef3e52
+value tiles.bakeColor 0dbbbf803d07428136e58e42ddadaf4d
+value tiles.velocities 0dbbbf803d07428136e58e42ddadaf4d
+value tiles.extraUniform 7f4231f1c35b8eaf405b9ecfb4f5fd2c
+value tiles.extent 03601f30c71e7abe8af0eb04fa9f9eaa
+value tiles.presentation f9784ffcc4ee90f43dbfce33ba2a3a95
+value tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+value guides n=0 curves=0 cvs=0
+value scalp points=86400 faces=122880
+value scalp.geometry 4562d336dfacd6c0899151507114c4b9
+value scalp.planes 3ccd69632f8894a76e49a4495cc2ba3a
+value scalp.meta 9296f9f7c0f199b07260a0f231998e01
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature d052ac2b21fd70118fdbf6858769d69d
+value terminal ok
+value terminal.counts curves=91377 cvs=641982
+value terminal.px n=641982 1c26a1c288bcc0b59fc07c886b8a2e9e
+value terminal.py n=641982 ca1bf5286cac02babd568b452ab11217
+value terminal.pz n=641982 0a22e4679ee26065549dd06d66fbed6e
+value terminal.width n=641982 082e10308f8cf64dd95c2ad020adf7ee
+value terminal.hairT n=641982 dc1f45725a3724fea7cbe69e5091eecd
+value terminal.rest n=641982 d2d3e6ee28d2b0043ff5330672571b37
+value terminal.curveId n=91377 39c7550f7c37532fd3e8b2a01dcd49b2
+value terminal.cvOffsets n=91378 0fb5b637bed4ac92766cc4ea3e087724
+value terminal.rootPrim n=91377 990aef76e42282c62155134f108781b2
+value terminal.rootUV n=91377 520d017cee706214e0a7bb37126995b3
+value terminal.rootT n=91377 61da6ad6d71001f845521054cc44a4dd
+value terminal.rootN n=91377 195c5ba98bd963cda0a67adb7519274c
+value terminal.rootB n=91377 e0827d2e8a87e1765b1634fead252a66
+value terminal.extraCv n=4 e95750c4222ba2a292ea155ca9ed94fc
+value terminal.extraCurve n=5 0dbc356f672b526c46a91b9704399865
+topology edit Scatter.density=375
+topology status ok
+topology tiles n=54 curves=137124 cvs=963384
+topology tiles.path 02a9adcee0833788f7c53eccdca52bc6
+topology tiles.curveVertexCounts 0d28466fc57ffb63bb8fc0389b45b7f8
+topology tiles.points f1e52662be68606420dd50d5afe76135
+topology tiles.widths dfa1b4ac20e90cd091801c83706fb5e4
+topology tiles.hairT ad021eb540c5252635054d4568f1b5c3
+topology tiles.hairId 8b50a2d3ee4cc00200d21faab8af45f5
+topology tiles.st 2f4153515ebd0eb20dfbba31a916b11d
+topology tiles.displayColor c0511f64bdca594cf38c1510e6c5c7ad
+topology tiles.bakeColor d9232f849d56d6b28f6869db1d80346d
+topology tiles.velocities d9232f849d56d6b28f6869db1d80346d
+topology tiles.extraUniform c981efa7d6a63ad137360cdf53b8c53f
+topology tiles.extent ecfac2500c947e48a2db8a6a37f79096
+topology tiles.presentation f9010a15cd684305447038a46ba29ad1
+topology tiles.extraNames featherId/uniform/int/1,featherIridescence/vertex/float/1,featherLayer/uniform/int/1,featherPart/uniform/int/1,featherRachisT/uniform/float/1,featherRoughness/vertex/float/1,featherSide/uniform/float/1,featherUV/vertex/float/2,furTauN/vertex/float/3,furTauP/vertex/float/3
+topology guides n=0 curves=0 cvs=0
+topology scalp points=86400 faces=122880
+topology scalp.geometry 4562d336dfacd6c0899151507114c4b9
+topology scalp.planes 19f42277c0e497d85570520adf35f37c
+topology scalp.meta d1a393991ef12cff5fe2299a77c5c9c8
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature 45e309785fe5dc40ee7d3b3114984028
+topology terminal ok
+topology terminal.counts curves=137124 cvs=963384
+topology terminal.px n=963384 09d6878e0b5a99776f1d19823d1c06ad
+topology terminal.py n=963384 61972224f2c97300bfc29f26471047eb
+topology terminal.pz n=963384 30d098b4839b9c109f1ec7196c84a431
+topology terminal.width n=963384 a6f01fe7548849f4c95325aa5a862772
+topology terminal.hairT n=963384 f90edee6e0ad55dd1b9d25ea15726411
+topology terminal.rest n=963384 be5f1edf49a90e80895a28cf5559f3ff
+topology terminal.curveId n=137124 d7d64dcc9e50c9413407a05ec5474c88
+topology terminal.cvOffsets n=137125 2a635737b1c9af05c7b967ccfe7ffae4
+topology terminal.rootPrim n=137124 d136ccb2da5fa545558502f7326c34a1
+topology terminal.rootUV n=137124 65ede32bf6b6d1f9ec39fd3cf168f0e3
+topology terminal.rootT n=137124 a7ccabf7591602784667c8107b5d58a7
+topology terminal.rootN n=137124 005b13791980ecedd516987e162618bc
+topology terminal.rootB n=137124 854cd41aad051efbb06ab4ac5621d847
+topology terminal.extraCv n=4 37120bcd2617d8e81fe20403bd1c733a
+topology terminal.extraCurve n=5 e8454de256ba366c73148e0e67a1c913
 == example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage
 f0 status ok
 f0 tiles n=25 curves=12524 cvs=75764
@@ -26644,6 +27244,1183 @@ topology terminal.__scale bytes=7200 50c8296604cadab2cacf39de5118699a
 topology terminal.__protoIndex bytes=2400 86993d8f9d59a0225d41ce489b39d603
 topology terminal.__rootUV bytes=4800 e6ede63eb435a4c5eddcabf499ae02cf
 topology terminal.__rootPrim bytes=2400 d73311820cfacdd66904c59f8f722722
+== example/scales/scale-body-stamping.usda:/World/Groom/BodyScales
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=1720
+f0 terminal.__px bytes=6880 bca22e65a40a7880ca025d5546bcc401
+f0 terminal.__py bytes=6880 7b3e08857705096480d89ba3077c716d
+f0 terminal.__pz bytes=6880 46f4db6e1b61283467c4a397ed249edb
+f0 terminal.__scaleId bytes=13760 4214f608c97c3fd5b1783cbfd7ee28db
+f0 terminal.__orientation bytes=27520 398611bbcb83ff7f9e1f963d745be475
+f0 terminal.__scale bytes=20640 c4301c49860af2a44e6beda6650a680d
+f0 terminal.__protoIndex bytes=6880 ea2a01bf6a23683a10f887535c2c83bf
+f0 terminal.__rootUV bytes=13760 16cb52616846153a95d1753e7a57c699
+f0 terminal.__rootPrim bytes=6880 718b30c63df286f44a0907fbffb0126c
+f0 terminal.displayColor bytes=20640 53a8a19dfd8f32cf1f8ee21b52260970
+f0 terminal.scaleFlowT bytes=6880 09fac51ea2e97bc106531879f61c30da
+f0 terminal.scaleIridescence bytes=6880 14018f3625708cfbdf7007182786c89f
+f0 terminal.scaleLayer bytes=6880 b6d032833863d65425663d354d8f9f96
+f0 terminal.scaleMetallic bytes=6880 20083d1ac46c4e6a3e83881e66d3828f
+f0 terminal.scalePattern bytes=6880 ce5d480a693941762786bb1832b85719
+f0 terminal.scaleRootUV bytes=13760 16cb52616846153a95d1753e7a57c699
+f0 terminal.scaleRoughness bytes=6880 356bfceee584d221bb6723267d169dd0
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=1720
+f1 terminal.__px bytes=6880 bca22e65a40a7880ca025d5546bcc401
+f1 terminal.__py bytes=6880 7b3e08857705096480d89ba3077c716d
+f1 terminal.__pz bytes=6880 46f4db6e1b61283467c4a397ed249edb
+f1 terminal.__scaleId bytes=13760 4214f608c97c3fd5b1783cbfd7ee28db
+f1 terminal.__orientation bytes=27520 398611bbcb83ff7f9e1f963d745be475
+f1 terminal.__scale bytes=20640 c4301c49860af2a44e6beda6650a680d
+f1 terminal.__protoIndex bytes=6880 ea2a01bf6a23683a10f887535c2c83bf
+f1 terminal.__rootUV bytes=13760 16cb52616846153a95d1753e7a57c699
+f1 terminal.__rootPrim bytes=6880 718b30c63df286f44a0907fbffb0126c
+f1 terminal.displayColor bytes=20640 53a8a19dfd8f32cf1f8ee21b52260970
+f1 terminal.scaleFlowT bytes=6880 09fac51ea2e97bc106531879f61c30da
+f1 terminal.scaleIridescence bytes=6880 14018f3625708cfbdf7007182786c89f
+f1 terminal.scaleLayer bytes=6880 b6d032833863d65425663d354d8f9f96
+f1 terminal.scaleMetallic bytes=6880 20083d1ac46c4e6a3e83881e66d3828f
+f1 terminal.scalePattern bytes=6880 ce5d480a693941762786bb1832b85719
+f1 terminal.scaleRootUV bytes=13760 16cb52616846153a95d1753e7a57c699
+f1 terminal.scaleRoughness bytes=6880 356bfceee584d221bb6723267d169dd0
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=1720
+f12 terminal.__px bytes=6880 bca22e65a40a7880ca025d5546bcc401
+f12 terminal.__py bytes=6880 7b3e08857705096480d89ba3077c716d
+f12 terminal.__pz bytes=6880 46f4db6e1b61283467c4a397ed249edb
+f12 terminal.__scaleId bytes=13760 4214f608c97c3fd5b1783cbfd7ee28db
+f12 terminal.__orientation bytes=27520 398611bbcb83ff7f9e1f963d745be475
+f12 terminal.__scale bytes=20640 c4301c49860af2a44e6beda6650a680d
+f12 terminal.__protoIndex bytes=6880 ea2a01bf6a23683a10f887535c2c83bf
+f12 terminal.__rootUV bytes=13760 16cb52616846153a95d1753e7a57c699
+f12 terminal.__rootPrim bytes=6880 718b30c63df286f44a0907fbffb0126c
+f12 terminal.displayColor bytes=20640 53a8a19dfd8f32cf1f8ee21b52260970
+f12 terminal.scaleFlowT bytes=6880 09fac51ea2e97bc106531879f61c30da
+f12 terminal.scaleIridescence bytes=6880 14018f3625708cfbdf7007182786c89f
+f12 terminal.scaleLayer bytes=6880 b6d032833863d65425663d354d8f9f96
+f12 terminal.scaleMetallic bytes=6880 20083d1ac46c4e6a3e83881e66d3828f
+f12 terminal.scalePattern bytes=6880 ce5d480a693941762786bb1832b85719
+f12 terminal.scaleRootUV bytes=13760 16cb52616846153a95d1753e7a57c699
+f12 terminal.scaleRoughness bytes=6880 356bfceee584d221bb6723267d169dd0
+value edit Stamp.hueJitter=0.00600000005
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=1720
+value terminal.__px bytes=6880 bca22e65a40a7880ca025d5546bcc401
+value terminal.__py bytes=6880 7b3e08857705096480d89ba3077c716d
+value terminal.__pz bytes=6880 46f4db6e1b61283467c4a397ed249edb
+value terminal.__scaleId bytes=13760 4214f608c97c3fd5b1783cbfd7ee28db
+value terminal.__orientation bytes=27520 398611bbcb83ff7f9e1f963d745be475
+value terminal.__scale bytes=20640 c4301c49860af2a44e6beda6650a680d
+value terminal.__protoIndex bytes=6880 ea2a01bf6a23683a10f887535c2c83bf
+value terminal.__rootUV bytes=13760 16cb52616846153a95d1753e7a57c699
+value terminal.__rootPrim bytes=6880 718b30c63df286f44a0907fbffb0126c
+value terminal.displayColor bytes=20640 fa565635ad80635acdb57b2664fcfee3
+value terminal.scaleFlowT bytes=6880 09fac51ea2e97bc106531879f61c30da
+value terminal.scaleIridescence bytes=6880 14018f3625708cfbdf7007182786c89f
+value terminal.scaleLayer bytes=6880 b6d032833863d65425663d354d8f9f96
+value terminal.scaleMetallic bytes=6880 20083d1ac46c4e6a3e83881e66d3828f
+value terminal.scalePattern bytes=6880 ce5d480a693941762786bb1832b85719
+value terminal.scaleRootUV bytes=13760 16cb52616846153a95d1753e7a57c699
+value terminal.scaleRoughness bytes=6880 356bfceee584d221bb6723267d169dd0
+topology edit Scatter.density=2025
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=2580
+topology terminal.__px bytes=10320 df373895077332a936d3ab06cae59e3e
+topology terminal.__py bytes=10320 ce4c1f4c9a8d17b1580c0824cd8ac58a
+topology terminal.__pz bytes=10320 a353ce4d71cdd966352407d1f241578d
+topology terminal.__scaleId bytes=20640 f6f934d506395e6ec24eeacd167e52a1
+topology terminal.__orientation bytes=41280 ed32a6d76539a66eea2efadc51808f54
+topology terminal.__scale bytes=30960 1d8bbdb5f6f2b24d3e2fae2abefdfc32
+topology terminal.__protoIndex bytes=10320 955757970228fe0535c6ebf8be9c1d64
+topology terminal.__rootUV bytes=20640 1536eaf594c9e047d2c88f8c1642e139
+topology terminal.__rootPrim bytes=10320 fa8743c1cd94be3de941bcf82f575c4b
+topology terminal.displayColor bytes=30960 88b7bbc3c4dd3eb12422dcb55ebcea8f
+topology terminal.scaleFlowT bytes=10320 72fb1ddaabecbbfe7eb7df030a1e901d
+topology terminal.scaleIridescence bytes=10320 53186ce762507853d9a055eb02b48775
+topology terminal.scaleLayer bytes=10320 e2b471f7d7330530637d58afbafc459c
+topology terminal.scaleMetallic bytes=10320 932c6c5ba69bf1f208e5e7ace7ab020d
+topology terminal.scalePattern bytes=10320 5bbede1f1f00232fe3903eda925bbc7f
+topology terminal.scaleRootUV bytes=20640 1536eaf594c9e047d2c88f8c1642e139
+topology terminal.scaleRoughness bytes=10320 3224d2c1a946285082161d4d3a70a651
+== example/scales/scale-hero-types.usda:/World/Groom/Scales_0
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=298
+f0 terminal.__px bytes=1192 a9210077ae4936a4023133f95af2789a
+f0 terminal.__py bytes=1192 c40c813b988fca7cda911c74c09c8591
+f0 terminal.__pz bytes=1192 793ce6cf5b79a1044b572aeee9a2ec5d
+f0 terminal.__scaleId bytes=2384 97254bfed1a67262f031dd71b59b6abb
+f0 terminal.__orientation bytes=4768 4dd3004fe888ea7f00884311ecf1fbc5
+f0 terminal.__scale bytes=3576 79874c94bc7ecab69d5cbfca71a23bee
+f0 terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+f0 terminal.__rootUV bytes=2384 643222fb434a5da843ce7ff64c944b80
+f0 terminal.__rootPrim bytes=1192 a4ede628525a70b62ec5ecf1fbc2e4ba
+f0 terminal.displayColor bytes=3576 10414132605014a80ba7046bfbcfe536
+f0 terminal.scaleFlowT bytes=1192 85c46e882e3b25ad8292fb70875a8e4e
+f0 terminal.scaleIridescence bytes=1192 4811a38ce8c4cee8c83d5f64a46f600e
+f0 terminal.scaleLayer bytes=1192 2e48ef57f67921679ffe5883ec808510
+f0 terminal.scaleMetallic bytes=1192 14b396a45393da54d14d26aea7b7e85d
+f0 terminal.scalePattern bytes=1192 55827e65b147b5cc3ff287aa0a9169da
+f0 terminal.scaleRootUV bytes=2384 643222fb434a5da843ce7ff64c944b80
+f0 terminal.scaleRoughness bytes=1192 baa8a7a2f309dea26642dd5943e921c8
+f0 terminal.scaleWear bytes=1192 6d290eec31e6f866d4667def62ce3499
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=298
+f1 terminal.__px bytes=1192 a9210077ae4936a4023133f95af2789a
+f1 terminal.__py bytes=1192 c40c813b988fca7cda911c74c09c8591
+f1 terminal.__pz bytes=1192 793ce6cf5b79a1044b572aeee9a2ec5d
+f1 terminal.__scaleId bytes=2384 97254bfed1a67262f031dd71b59b6abb
+f1 terminal.__orientation bytes=4768 4dd3004fe888ea7f00884311ecf1fbc5
+f1 terminal.__scale bytes=3576 79874c94bc7ecab69d5cbfca71a23bee
+f1 terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+f1 terminal.__rootUV bytes=2384 643222fb434a5da843ce7ff64c944b80
+f1 terminal.__rootPrim bytes=1192 a4ede628525a70b62ec5ecf1fbc2e4ba
+f1 terminal.displayColor bytes=3576 10414132605014a80ba7046bfbcfe536
+f1 terminal.scaleFlowT bytes=1192 85c46e882e3b25ad8292fb70875a8e4e
+f1 terminal.scaleIridescence bytes=1192 4811a38ce8c4cee8c83d5f64a46f600e
+f1 terminal.scaleLayer bytes=1192 2e48ef57f67921679ffe5883ec808510
+f1 terminal.scaleMetallic bytes=1192 14b396a45393da54d14d26aea7b7e85d
+f1 terminal.scalePattern bytes=1192 55827e65b147b5cc3ff287aa0a9169da
+f1 terminal.scaleRootUV bytes=2384 643222fb434a5da843ce7ff64c944b80
+f1 terminal.scaleRoughness bytes=1192 baa8a7a2f309dea26642dd5943e921c8
+f1 terminal.scaleWear bytes=1192 6d290eec31e6f866d4667def62ce3499
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=298
+f12 terminal.__px bytes=1192 a9210077ae4936a4023133f95af2789a
+f12 terminal.__py bytes=1192 c40c813b988fca7cda911c74c09c8591
+f12 terminal.__pz bytes=1192 793ce6cf5b79a1044b572aeee9a2ec5d
+f12 terminal.__scaleId bytes=2384 97254bfed1a67262f031dd71b59b6abb
+f12 terminal.__orientation bytes=4768 4dd3004fe888ea7f00884311ecf1fbc5
+f12 terminal.__scale bytes=3576 79874c94bc7ecab69d5cbfca71a23bee
+f12 terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+f12 terminal.__rootUV bytes=2384 643222fb434a5da843ce7ff64c944b80
+f12 terminal.__rootPrim bytes=1192 a4ede628525a70b62ec5ecf1fbc2e4ba
+f12 terminal.displayColor bytes=3576 10414132605014a80ba7046bfbcfe536
+f12 terminal.scaleFlowT bytes=1192 85c46e882e3b25ad8292fb70875a8e4e
+f12 terminal.scaleIridescence bytes=1192 4811a38ce8c4cee8c83d5f64a46f600e
+f12 terminal.scaleLayer bytes=1192 2e48ef57f67921679ffe5883ec808510
+f12 terminal.scaleMetallic bytes=1192 14b396a45393da54d14d26aea7b7e85d
+f12 terminal.scalePattern bytes=1192 55827e65b147b5cc3ff287aa0a9169da
+f12 terminal.scaleRootUV bytes=2384 643222fb434a5da843ce7ff64c944b80
+f12 terminal.scaleRoughness bytes=1192 baa8a7a2f309dea26642dd5943e921c8
+f12 terminal.scaleWear bytes=1192 6d290eec31e6f866d4667def62ce3499
+value edit Stamp.hueJitter=0.00899999961
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=298
+value terminal.__px bytes=1192 a9210077ae4936a4023133f95af2789a
+value terminal.__py bytes=1192 c40c813b988fca7cda911c74c09c8591
+value terminal.__pz bytes=1192 793ce6cf5b79a1044b572aeee9a2ec5d
+value terminal.__scaleId bytes=2384 97254bfed1a67262f031dd71b59b6abb
+value terminal.__orientation bytes=4768 4dd3004fe888ea7f00884311ecf1fbc5
+value terminal.__scale bytes=3576 79874c94bc7ecab69d5cbfca71a23bee
+value terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+value terminal.__rootUV bytes=2384 643222fb434a5da843ce7ff64c944b80
+value terminal.__rootPrim bytes=1192 a4ede628525a70b62ec5ecf1fbc2e4ba
+value terminal.displayColor bytes=3576 7f18a8bcb5a8481fe3d86d2d726caa9f
+value terminal.scaleFlowT bytes=1192 85c46e882e3b25ad8292fb70875a8e4e
+value terminal.scaleIridescence bytes=1192 4811a38ce8c4cee8c83d5f64a46f600e
+value terminal.scaleLayer bytes=1192 2e48ef57f67921679ffe5883ec808510
+value terminal.scaleMetallic bytes=1192 14b396a45393da54d14d26aea7b7e85d
+value terminal.scalePattern bytes=1192 55827e65b147b5cc3ff287aa0a9169da
+value terminal.scaleRootUV bytes=2384 643222fb434a5da843ce7ff64c944b80
+value terminal.scaleRoughness bytes=1192 baa8a7a2f309dea26642dd5943e921c8
+value terminal.scaleWear bytes=1192 6d290eec31e6f866d4667def62ce3499
+topology edit Scatter.density=1725
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=447
+topology terminal.__px bytes=1788 f475d69b9e15dc5d00021ee05e2963ff
+topology terminal.__py bytes=1788 ec26a7a4e10f4786376d55995683af4c
+topology terminal.__pz bytes=1788 20ee468041c3d8810f8bb5e17c4d6598
+topology terminal.__scaleId bytes=3576 4f03d2e5431725bc6f79a34a6b2429a7
+topology terminal.__orientation bytes=7152 e58274568e7a713ec8ac410690df4473
+topology terminal.__scale bytes=5364 9f5176e5219b2800c9656d726787ca82
+topology terminal.__protoIndex bytes=1788 f9d5175d5272329326f86a40b9435e67
+topology terminal.__rootUV bytes=3576 9e2efac2773ea293a38b95f9937290b2
+topology terminal.__rootPrim bytes=1788 8e20bd93b7fd27640fa0ae7b84b489d9
+topology terminal.displayColor bytes=5364 0bab5552d88d7e75b4821b7caf6cdce9
+topology terminal.scaleFlowT bytes=1788 e8bcfe2e5790df1ac0cc4baa00b36521
+topology terminal.scaleIridescence bytes=1788 204ed4c1ca832580a9196fad2b95b431
+topology terminal.scaleLayer bytes=1788 54b4b2cb2e66dca96012974d83ad0439
+topology terminal.scaleMetallic bytes=1788 b5f5417c4968cdcfd11b643e43243c39
+topology terminal.scalePattern bytes=1788 c1a00a523686d997f9a3cf31c233a896
+topology terminal.scaleRootUV bytes=3576 9e2efac2773ea293a38b95f9937290b2
+topology terminal.scaleRoughness bytes=1788 566799e717882113ef7e9d4a03f7afd1
+topology terminal.scaleWear bytes=1788 f9d5175d5272329326f86a40b9435e67
+== example/scales/scale-hero-types.usda:/World/Groom/Scales_1
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=298
+f0 terminal.__px bytes=1192 49b429316b1c04a2f1335c46a017b221
+f0 terminal.__py bytes=1192 c430034922a751b6f27f49474a38df97
+f0 terminal.__pz bytes=1192 002a2320ec22374ebb2b923b491642e8
+f0 terminal.__scaleId bytes=2384 474807cacf13b551bdb52ce1164b65e7
+f0 terminal.__orientation bytes=4768 faf593acae15bb8acac3e45b720b870a
+f0 terminal.__scale bytes=3576 25f4820dbf8d9bfd2bbaf5be8e4080d0
+f0 terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+f0 terminal.__rootUV bytes=2384 f1047bbf0e28276c6cbac05995d613e8
+f0 terminal.__rootPrim bytes=1192 65f78d821f24efb4a7ff8398363d3a15
+f0 terminal.displayColor bytes=3576 8f185ccd11be41977d369ddcfce8e70e
+f0 terminal.scaleFlowT bytes=1192 87642ff351151b810269b7335d20d402
+f0 terminal.scaleIridescence bytes=1192 01c7b47332986712a7fc161ca6eda779
+f0 terminal.scaleLayer bytes=1192 cff2a453f5b6ba4dc53505e354f0fff1
+f0 terminal.scaleMetallic bytes=1192 9ee5493be20cf053d0a8fcd25804aa41
+f0 terminal.scalePattern bytes=1192 206050a5d6dcc278524608a2f105423c
+f0 terminal.scaleRootUV bytes=2384 f1047bbf0e28276c6cbac05995d613e8
+f0 terminal.scaleRoughness bytes=1192 eede48e1c30764afd15ba6f6346cc28d
+f0 terminal.scaleWear bytes=1192 6d290eec31e6f866d4667def62ce3499
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=298
+f1 terminal.__px bytes=1192 49b429316b1c04a2f1335c46a017b221
+f1 terminal.__py bytes=1192 c430034922a751b6f27f49474a38df97
+f1 terminal.__pz bytes=1192 002a2320ec22374ebb2b923b491642e8
+f1 terminal.__scaleId bytes=2384 474807cacf13b551bdb52ce1164b65e7
+f1 terminal.__orientation bytes=4768 faf593acae15bb8acac3e45b720b870a
+f1 terminal.__scale bytes=3576 25f4820dbf8d9bfd2bbaf5be8e4080d0
+f1 terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+f1 terminal.__rootUV bytes=2384 f1047bbf0e28276c6cbac05995d613e8
+f1 terminal.__rootPrim bytes=1192 65f78d821f24efb4a7ff8398363d3a15
+f1 terminal.displayColor bytes=3576 8f185ccd11be41977d369ddcfce8e70e
+f1 terminal.scaleFlowT bytes=1192 87642ff351151b810269b7335d20d402
+f1 terminal.scaleIridescence bytes=1192 01c7b47332986712a7fc161ca6eda779
+f1 terminal.scaleLayer bytes=1192 cff2a453f5b6ba4dc53505e354f0fff1
+f1 terminal.scaleMetallic bytes=1192 9ee5493be20cf053d0a8fcd25804aa41
+f1 terminal.scalePattern bytes=1192 206050a5d6dcc278524608a2f105423c
+f1 terminal.scaleRootUV bytes=2384 f1047bbf0e28276c6cbac05995d613e8
+f1 terminal.scaleRoughness bytes=1192 eede48e1c30764afd15ba6f6346cc28d
+f1 terminal.scaleWear bytes=1192 6d290eec31e6f866d4667def62ce3499
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=298
+f12 terminal.__px bytes=1192 49b429316b1c04a2f1335c46a017b221
+f12 terminal.__py bytes=1192 c430034922a751b6f27f49474a38df97
+f12 terminal.__pz bytes=1192 002a2320ec22374ebb2b923b491642e8
+f12 terminal.__scaleId bytes=2384 474807cacf13b551bdb52ce1164b65e7
+f12 terminal.__orientation bytes=4768 faf593acae15bb8acac3e45b720b870a
+f12 terminal.__scale bytes=3576 25f4820dbf8d9bfd2bbaf5be8e4080d0
+f12 terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+f12 terminal.__rootUV bytes=2384 f1047bbf0e28276c6cbac05995d613e8
+f12 terminal.__rootPrim bytes=1192 65f78d821f24efb4a7ff8398363d3a15
+f12 terminal.displayColor bytes=3576 8f185ccd11be41977d369ddcfce8e70e
+f12 terminal.scaleFlowT bytes=1192 87642ff351151b810269b7335d20d402
+f12 terminal.scaleIridescence bytes=1192 01c7b47332986712a7fc161ca6eda779
+f12 terminal.scaleLayer bytes=1192 cff2a453f5b6ba4dc53505e354f0fff1
+f12 terminal.scaleMetallic bytes=1192 9ee5493be20cf053d0a8fcd25804aa41
+f12 terminal.scalePattern bytes=1192 206050a5d6dcc278524608a2f105423c
+f12 terminal.scaleRootUV bytes=2384 f1047bbf0e28276c6cbac05995d613e8
+f12 terminal.scaleRoughness bytes=1192 eede48e1c30764afd15ba6f6346cc28d
+f12 terminal.scaleWear bytes=1192 6d290eec31e6f866d4667def62ce3499
+value edit Stamp.hueJitter=0.00899999961
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=298
+value terminal.__px bytes=1192 49b429316b1c04a2f1335c46a017b221
+value terminal.__py bytes=1192 c430034922a751b6f27f49474a38df97
+value terminal.__pz bytes=1192 002a2320ec22374ebb2b923b491642e8
+value terminal.__scaleId bytes=2384 474807cacf13b551bdb52ce1164b65e7
+value terminal.__orientation bytes=4768 faf593acae15bb8acac3e45b720b870a
+value terminal.__scale bytes=3576 25f4820dbf8d9bfd2bbaf5be8e4080d0
+value terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+value terminal.__rootUV bytes=2384 f1047bbf0e28276c6cbac05995d613e8
+value terminal.__rootPrim bytes=1192 65f78d821f24efb4a7ff8398363d3a15
+value terminal.displayColor bytes=3576 ef8419253a594ba0f5025c678fa90f67
+value terminal.scaleFlowT bytes=1192 87642ff351151b810269b7335d20d402
+value terminal.scaleIridescence bytes=1192 01c7b47332986712a7fc161ca6eda779
+value terminal.scaleLayer bytes=1192 cff2a453f5b6ba4dc53505e354f0fff1
+value terminal.scaleMetallic bytes=1192 9ee5493be20cf053d0a8fcd25804aa41
+value terminal.scalePattern bytes=1192 206050a5d6dcc278524608a2f105423c
+value terminal.scaleRootUV bytes=2384 f1047bbf0e28276c6cbac05995d613e8
+value terminal.scaleRoughness bytes=1192 eede48e1c30764afd15ba6f6346cc28d
+value terminal.scaleWear bytes=1192 6d290eec31e6f866d4667def62ce3499
+topology edit Scatter.density=1725
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=447
+topology terminal.__px bytes=1788 fde0b5811367be5a782a8f2b2a5e16ab
+topology terminal.__py bytes=1788 4fadd4b6220b2398cd189c0155810fe1
+topology terminal.__pz bytes=1788 568ee415bf45e5dec2869c029b50c6e0
+topology terminal.__scaleId bytes=3576 5ae39fdf3f500a3880f9fedd2520024e
+topology terminal.__orientation bytes=7152 36dd5d2254b8e0d005a75c204b6fdeb9
+topology terminal.__scale bytes=5364 a19f5697487b7b8f948be4efa27f54ea
+topology terminal.__protoIndex bytes=1788 f9d5175d5272329326f86a40b9435e67
+topology terminal.__rootUV bytes=3576 a0777d8a56786e789ffbbd19ec5d01fd
+topology terminal.__rootPrim bytes=1788 bab707b220c5471435e1f5bda0cd7407
+topology terminal.displayColor bytes=5364 7aa09d531579bbfc38287680d10a1926
+topology terminal.scaleFlowT bytes=1788 fe9a6fc061cd726644a388dcf3538dd4
+topology terminal.scaleIridescence bytes=1788 cdd55a6e3ecab92dc36215a27f919fd5
+topology terminal.scaleLayer bytes=1788 939726e5d6fe797814b2819deafa3e24
+topology terminal.scaleMetallic bytes=1788 762da57ab35050677ca81de70618f205
+topology terminal.scalePattern bytes=1788 17fb69678ae50a28fdc7c9e00515af55
+topology terminal.scaleRootUV bytes=3576 a0777d8a56786e789ffbbd19ec5d01fd
+topology terminal.scaleRoughness bytes=1788 bb00250cd3a1c70e07a0feee0284bd1a
+topology terminal.scaleWear bytes=1788 f9d5175d5272329326f86a40b9435e67
+== example/scales/scale-hero-types.usda:/World/Groom/Scales_2
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=298
+f0 terminal.__px bytes=1192 2865f3c17444695a4cbbb2b22971b21b
+f0 terminal.__py bytes=1192 0018462983936059b64f91f9e92e831d
+f0 terminal.__pz bytes=1192 fdf67a50b4eaf0daafb77df91b54eea7
+f0 terminal.__scaleId bytes=2384 a1d976e82d026539b8b7af086605b4ff
+f0 terminal.__orientation bytes=4768 1c03109eca3bedd7ba55225b1c25581a
+f0 terminal.__scale bytes=3576 80169e1cb5a0759e524e364e48626335
+f0 terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+f0 terminal.__rootUV bytes=2384 a010d60981b7fd8bb2af495675e2a3d3
+f0 terminal.__rootPrim bytes=1192 8136bf5483e497e07721c3a30478b7bd
+f0 terminal.displayColor bytes=3576 0618c3f1d7835be8a9ac3538d9755753
+f0 terminal.scaleFlowT bytes=1192 c2e94e07878c6496f62e7ad0c196161b
+f0 terminal.scaleIridescence bytes=1192 e13db5f5557242e9e14c37d1ba16dc09
+f0 terminal.scaleLayer bytes=1192 0eaac17094de53b7a73fac128ea8e752
+f0 terminal.scaleMetallic bytes=1192 ef8469480bfde6c1ee55799094afcf75
+f0 terminal.scalePattern bytes=1192 9ad412282560b1a073c2d034ca4969d7
+f0 terminal.scaleRootUV bytes=2384 a010d60981b7fd8bb2af495675e2a3d3
+f0 terminal.scaleRoughness bytes=1192 6d178c3221b5d8997304ac7108f23d28
+f0 terminal.scaleWear bytes=1192 6d290eec31e6f866d4667def62ce3499
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=298
+f1 terminal.__px bytes=1192 2865f3c17444695a4cbbb2b22971b21b
+f1 terminal.__py bytes=1192 0018462983936059b64f91f9e92e831d
+f1 terminal.__pz bytes=1192 fdf67a50b4eaf0daafb77df91b54eea7
+f1 terminal.__scaleId bytes=2384 a1d976e82d026539b8b7af086605b4ff
+f1 terminal.__orientation bytes=4768 1c03109eca3bedd7ba55225b1c25581a
+f1 terminal.__scale bytes=3576 80169e1cb5a0759e524e364e48626335
+f1 terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+f1 terminal.__rootUV bytes=2384 a010d60981b7fd8bb2af495675e2a3d3
+f1 terminal.__rootPrim bytes=1192 8136bf5483e497e07721c3a30478b7bd
+f1 terminal.displayColor bytes=3576 0618c3f1d7835be8a9ac3538d9755753
+f1 terminal.scaleFlowT bytes=1192 c2e94e07878c6496f62e7ad0c196161b
+f1 terminal.scaleIridescence bytes=1192 e13db5f5557242e9e14c37d1ba16dc09
+f1 terminal.scaleLayer bytes=1192 0eaac17094de53b7a73fac128ea8e752
+f1 terminal.scaleMetallic bytes=1192 ef8469480bfde6c1ee55799094afcf75
+f1 terminal.scalePattern bytes=1192 9ad412282560b1a073c2d034ca4969d7
+f1 terminal.scaleRootUV bytes=2384 a010d60981b7fd8bb2af495675e2a3d3
+f1 terminal.scaleRoughness bytes=1192 6d178c3221b5d8997304ac7108f23d28
+f1 terminal.scaleWear bytes=1192 6d290eec31e6f866d4667def62ce3499
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=298
+f12 terminal.__px bytes=1192 2865f3c17444695a4cbbb2b22971b21b
+f12 terminal.__py bytes=1192 0018462983936059b64f91f9e92e831d
+f12 terminal.__pz bytes=1192 fdf67a50b4eaf0daafb77df91b54eea7
+f12 terminal.__scaleId bytes=2384 a1d976e82d026539b8b7af086605b4ff
+f12 terminal.__orientation bytes=4768 1c03109eca3bedd7ba55225b1c25581a
+f12 terminal.__scale bytes=3576 80169e1cb5a0759e524e364e48626335
+f12 terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+f12 terminal.__rootUV bytes=2384 a010d60981b7fd8bb2af495675e2a3d3
+f12 terminal.__rootPrim bytes=1192 8136bf5483e497e07721c3a30478b7bd
+f12 terminal.displayColor bytes=3576 0618c3f1d7835be8a9ac3538d9755753
+f12 terminal.scaleFlowT bytes=1192 c2e94e07878c6496f62e7ad0c196161b
+f12 terminal.scaleIridescence bytes=1192 e13db5f5557242e9e14c37d1ba16dc09
+f12 terminal.scaleLayer bytes=1192 0eaac17094de53b7a73fac128ea8e752
+f12 terminal.scaleMetallic bytes=1192 ef8469480bfde6c1ee55799094afcf75
+f12 terminal.scalePattern bytes=1192 9ad412282560b1a073c2d034ca4969d7
+f12 terminal.scaleRootUV bytes=2384 a010d60981b7fd8bb2af495675e2a3d3
+f12 terminal.scaleRoughness bytes=1192 6d178c3221b5d8997304ac7108f23d28
+f12 terminal.scaleWear bytes=1192 6d290eec31e6f866d4667def62ce3499
+value edit Stamp.hueJitter=0.00899999961
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=298
+value terminal.__px bytes=1192 2865f3c17444695a4cbbb2b22971b21b
+value terminal.__py bytes=1192 0018462983936059b64f91f9e92e831d
+value terminal.__pz bytes=1192 fdf67a50b4eaf0daafb77df91b54eea7
+value terminal.__scaleId bytes=2384 a1d976e82d026539b8b7af086605b4ff
+value terminal.__orientation bytes=4768 1c03109eca3bedd7ba55225b1c25581a
+value terminal.__scale bytes=3576 80169e1cb5a0759e524e364e48626335
+value terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+value terminal.__rootUV bytes=2384 a010d60981b7fd8bb2af495675e2a3d3
+value terminal.__rootPrim bytes=1192 8136bf5483e497e07721c3a30478b7bd
+value terminal.displayColor bytes=3576 09978d16406fefa4a7100aeaf3e089d7
+value terminal.scaleFlowT bytes=1192 c2e94e07878c6496f62e7ad0c196161b
+value terminal.scaleIridescence bytes=1192 e13db5f5557242e9e14c37d1ba16dc09
+value terminal.scaleLayer bytes=1192 0eaac17094de53b7a73fac128ea8e752
+value terminal.scaleMetallic bytes=1192 ef8469480bfde6c1ee55799094afcf75
+value terminal.scalePattern bytes=1192 9ad412282560b1a073c2d034ca4969d7
+value terminal.scaleRootUV bytes=2384 a010d60981b7fd8bb2af495675e2a3d3
+value terminal.scaleRoughness bytes=1192 6d178c3221b5d8997304ac7108f23d28
+value terminal.scaleWear bytes=1192 6d290eec31e6f866d4667def62ce3499
+topology edit Scatter.density=1725
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=447
+topology terminal.__px bytes=1788 6aa7f762d34f3abfb5ffda43386d2279
+topology terminal.__py bytes=1788 7968c5d387f2738c5f0fb40e289bf7bc
+topology terminal.__pz bytes=1788 0f9cea861b99708a3f62727d8b2b26e0
+topology terminal.__scaleId bytes=3576 28866edcd1dc825cb48d284c9409a2d4
+topology terminal.__orientation bytes=7152 88861ab10d672f795b74ad5ed938a7f6
+topology terminal.__scale bytes=5364 5fa21d52c993d05149ff0460831d9f12
+topology terminal.__protoIndex bytes=1788 f9d5175d5272329326f86a40b9435e67
+topology terminal.__rootUV bytes=3576 727afae2d6458ee6227af0299abc0863
+topology terminal.__rootPrim bytes=1788 491eb66d195a4aa7908d052c93b109df
+topology terminal.displayColor bytes=5364 0bc9cbb06b4d9d6fb403200506abb167
+topology terminal.scaleFlowT bytes=1788 13b6eae1c5ebe0afce5c534edda15642
+topology terminal.scaleIridescence bytes=1788 65916522451ed22a5f1a47a29a758cfb
+topology terminal.scaleLayer bytes=1788 bebecd6ef9b8eb091b0a6b5274a6f75b
+topology terminal.scaleMetallic bytes=1788 61980276f0bd7cf956d28e5d2b5190e8
+topology terminal.scalePattern bytes=1788 a24024c8784885aa81735f19a696490e
+topology terminal.scaleRootUV bytes=3576 727afae2d6458ee6227af0299abc0863
+topology terminal.scaleRoughness bytes=1788 19cf4c4be673b36e2c87800fa2ffa39a
+topology terminal.scaleWear bytes=1788 f9d5175d5272329326f86a40b9435e67
+== example/scales/scale-hero-types.usda:/World/Groom/Scales_3
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=298
+f0 terminal.__px bytes=1192 f0bf5c1c3fcb2104dd792121b9541944
+f0 terminal.__py bytes=1192 94ffaf86cf85afb0fe2a321d2976fcfa
+f0 terminal.__pz bytes=1192 971c3c0dd2fd5b636d1896c5b49fc48e
+f0 terminal.__scaleId bytes=2384 f6d1bf00392aca7410288b76828f828b
+f0 terminal.__orientation bytes=4768 256f0e6deea184ac84bdc492e97338bf
+f0 terminal.__scale bytes=3576 5dc556f98e7cd79c704aaf08fd82d05b
+f0 terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+f0 terminal.__rootUV bytes=2384 31c1ca86c82d61d8cb1498174e761972
+f0 terminal.__rootPrim bytes=1192 c89555fae990c86a9daeaaedbe1042c5
+f0 terminal.displayColor bytes=3576 1d73cea42c9720bb038eec58f8d7c0bf
+f0 terminal.scaleFlowT bytes=1192 d3cd794ddfdeec1c24cf15de0ae2ce0a
+f0 terminal.scaleIridescence bytes=1192 0df981af4445eec4811ea45ce3f35c9c
+f0 terminal.scaleLayer bytes=1192 e101d3c2cb5ca39827cb33cdda3f6491
+f0 terminal.scaleMetallic bytes=1192 42cf3134f48852681e8e482077233699
+f0 terminal.scalePattern bytes=1192 326d48934bee6e4ce9de19108e555cfb
+f0 terminal.scaleRootUV bytes=2384 31c1ca86c82d61d8cb1498174e761972
+f0 terminal.scaleRoughness bytes=1192 e8be0956359f276b1e2d21f868e41d6b
+f0 terminal.scaleWear bytes=1192 e91948dab0f51bf4f558f4955d0cdcc5
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=298
+f1 terminal.__px bytes=1192 f0bf5c1c3fcb2104dd792121b9541944
+f1 terminal.__py bytes=1192 94ffaf86cf85afb0fe2a321d2976fcfa
+f1 terminal.__pz bytes=1192 971c3c0dd2fd5b636d1896c5b49fc48e
+f1 terminal.__scaleId bytes=2384 f6d1bf00392aca7410288b76828f828b
+f1 terminal.__orientation bytes=4768 256f0e6deea184ac84bdc492e97338bf
+f1 terminal.__scale bytes=3576 5dc556f98e7cd79c704aaf08fd82d05b
+f1 terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+f1 terminal.__rootUV bytes=2384 31c1ca86c82d61d8cb1498174e761972
+f1 terminal.__rootPrim bytes=1192 c89555fae990c86a9daeaaedbe1042c5
+f1 terminal.displayColor bytes=3576 1d73cea42c9720bb038eec58f8d7c0bf
+f1 terminal.scaleFlowT bytes=1192 d3cd794ddfdeec1c24cf15de0ae2ce0a
+f1 terminal.scaleIridescence bytes=1192 0df981af4445eec4811ea45ce3f35c9c
+f1 terminal.scaleLayer bytes=1192 e101d3c2cb5ca39827cb33cdda3f6491
+f1 terminal.scaleMetallic bytes=1192 42cf3134f48852681e8e482077233699
+f1 terminal.scalePattern bytes=1192 326d48934bee6e4ce9de19108e555cfb
+f1 terminal.scaleRootUV bytes=2384 31c1ca86c82d61d8cb1498174e761972
+f1 terminal.scaleRoughness bytes=1192 e8be0956359f276b1e2d21f868e41d6b
+f1 terminal.scaleWear bytes=1192 e91948dab0f51bf4f558f4955d0cdcc5
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=298
+f12 terminal.__px bytes=1192 f0bf5c1c3fcb2104dd792121b9541944
+f12 terminal.__py bytes=1192 94ffaf86cf85afb0fe2a321d2976fcfa
+f12 terminal.__pz bytes=1192 971c3c0dd2fd5b636d1896c5b49fc48e
+f12 terminal.__scaleId bytes=2384 f6d1bf00392aca7410288b76828f828b
+f12 terminal.__orientation bytes=4768 256f0e6deea184ac84bdc492e97338bf
+f12 terminal.__scale bytes=3576 5dc556f98e7cd79c704aaf08fd82d05b
+f12 terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+f12 terminal.__rootUV bytes=2384 31c1ca86c82d61d8cb1498174e761972
+f12 terminal.__rootPrim bytes=1192 c89555fae990c86a9daeaaedbe1042c5
+f12 terminal.displayColor bytes=3576 1d73cea42c9720bb038eec58f8d7c0bf
+f12 terminal.scaleFlowT bytes=1192 d3cd794ddfdeec1c24cf15de0ae2ce0a
+f12 terminal.scaleIridescence bytes=1192 0df981af4445eec4811ea45ce3f35c9c
+f12 terminal.scaleLayer bytes=1192 e101d3c2cb5ca39827cb33cdda3f6491
+f12 terminal.scaleMetallic bytes=1192 42cf3134f48852681e8e482077233699
+f12 terminal.scalePattern bytes=1192 326d48934bee6e4ce9de19108e555cfb
+f12 terminal.scaleRootUV bytes=2384 31c1ca86c82d61d8cb1498174e761972
+f12 terminal.scaleRoughness bytes=1192 e8be0956359f276b1e2d21f868e41d6b
+f12 terminal.scaleWear bytes=1192 e91948dab0f51bf4f558f4955d0cdcc5
+value edit Stamp.hueJitter=0.00899999961
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=298
+value terminal.__px bytes=1192 f0bf5c1c3fcb2104dd792121b9541944
+value terminal.__py bytes=1192 94ffaf86cf85afb0fe2a321d2976fcfa
+value terminal.__pz bytes=1192 971c3c0dd2fd5b636d1896c5b49fc48e
+value terminal.__scaleId bytes=2384 f6d1bf00392aca7410288b76828f828b
+value terminal.__orientation bytes=4768 256f0e6deea184ac84bdc492e97338bf
+value terminal.__scale bytes=3576 5dc556f98e7cd79c704aaf08fd82d05b
+value terminal.__protoIndex bytes=1192 6d290eec31e6f866d4667def62ce3499
+value terminal.__rootUV bytes=2384 31c1ca86c82d61d8cb1498174e761972
+value terminal.__rootPrim bytes=1192 c89555fae990c86a9daeaaedbe1042c5
+value terminal.displayColor bytes=3576 8bff4e540def47fecf920ce9e64d2210
+value terminal.scaleFlowT bytes=1192 d3cd794ddfdeec1c24cf15de0ae2ce0a
+value terminal.scaleIridescence bytes=1192 0df981af4445eec4811ea45ce3f35c9c
+value terminal.scaleLayer bytes=1192 e101d3c2cb5ca39827cb33cdda3f6491
+value terminal.scaleMetallic bytes=1192 42cf3134f48852681e8e482077233699
+value terminal.scalePattern bytes=1192 326d48934bee6e4ce9de19108e555cfb
+value terminal.scaleRootUV bytes=2384 31c1ca86c82d61d8cb1498174e761972
+value terminal.scaleRoughness bytes=1192 e8be0956359f276b1e2d21f868e41d6b
+value terminal.scaleWear bytes=1192 e91948dab0f51bf4f558f4955d0cdcc5
+topology edit Scatter.density=1725
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=447
+topology terminal.__px bytes=1788 1c40831392da9f848796fbc3c13c8df8
+topology terminal.__py bytes=1788 b80f993614eb85f86ffd26006452a605
+topology terminal.__pz bytes=1788 2b5dbbd89ea4cd8e5b67e8b63b5734c3
+topology terminal.__scaleId bytes=3576 d53bd73fb7c95bf5fd0a892ebaf4ecd5
+topology terminal.__orientation bytes=7152 6ddb1e30c754bb588d398ce0703dfe94
+topology terminal.__scale bytes=5364 dd34170c1ab241311301246d8ec72dab
+topology terminal.__protoIndex bytes=1788 f9d5175d5272329326f86a40b9435e67
+topology terminal.__rootUV bytes=3576 01a43faabf11279575afd52d6c6a894f
+topology terminal.__rootPrim bytes=1788 9054d4a183557a2fc2965ae5e8e9864b
+topology terminal.displayColor bytes=5364 5899ab50c396a66360886e8677a33b77
+topology terminal.scaleFlowT bytes=1788 d2f454d3efbb952a98f9a427df19dec6
+topology terminal.scaleIridescence bytes=1788 3530426570a0e572a2595bc2a8bbcd1a
+topology terminal.scaleLayer bytes=1788 142a996f50dab474d3952ff1173a6253
+topology terminal.scaleMetallic bytes=1788 94c2abd6d9d5b4dff64ada516f7a6f8e
+topology terminal.scalePattern bytes=1788 7d988f969037577e222be85a24a82f7f
+topology terminal.scaleRootUV bytes=3576 01a43faabf11279575afd52d6c6a894f
+topology terminal.scaleRoughness bytes=1788 ae62050ea932f8ff49fbe6fe22ef7393
+topology terminal.scaleWear bytes=1788 e76527603bc2491d1033bfc26fb4fd12
+== example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=680
+f0 terminal.__px bytes=2720 c261eeb25d77046536649b83202cb75d
+f0 terminal.__py bytes=2720 a66e6b7cae60a894e2b24acbd3412941
+f0 terminal.__pz bytes=2720 835ae362d0aaa518733da173a91ff07c
+f0 terminal.__scaleId bytes=5440 70dc61d8f18d2c8c9fbb5d128af09fe4
+f0 terminal.__orientation bytes=10880 50434365abfe9d077d62b57756dd1e14
+f0 terminal.__scale bytes=8160 a129e6a979d00e042ae0b4251687616f
+f0 terminal.__protoIndex bytes=2720 4f148838a53dec4b316d513c1b9d164f
+f0 terminal.__rootUV bytes=5440 fa641842d5f5db5762e25c5cf1be33ce
+f0 terminal.__rootPrim bytes=2720 06bfed2ed1d01bd101d5ca30ff36dc7c
+f0 terminal.displayColor bytes=8160 8c6f1999c7ad176208b56686dae0c8d9
+f0 terminal.scaleFlowT bytes=2720 2a2e9f260c1223fd207024606b96faef
+f0 terminal.scaleIridescence bytes=2720 42c7012be43ba4f38b6cc87420ed9b62
+f0 terminal.scaleLayer bytes=2720 4e31b25f158877a905ec5fd688e574fa
+f0 terminal.scaleMetallic bytes=2720 8fda597ceb9dec5f13a25faeda13cadf
+f0 terminal.scalePattern bytes=2720 259a88fad57e9255ea3061878e498ed5
+f0 terminal.scaleRootUV bytes=5440 fa641842d5f5db5762e25c5cf1be33ce
+f0 terminal.scaleRoughness bytes=2720 27943f67948b104f13f0266d4b4ae8fd
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=680
+f1 terminal.__px bytes=2720 c261eeb25d77046536649b83202cb75d
+f1 terminal.__py bytes=2720 a66e6b7cae60a894e2b24acbd3412941
+f1 terminal.__pz bytes=2720 835ae362d0aaa518733da173a91ff07c
+f1 terminal.__scaleId bytes=5440 70dc61d8f18d2c8c9fbb5d128af09fe4
+f1 terminal.__orientation bytes=10880 50434365abfe9d077d62b57756dd1e14
+f1 terminal.__scale bytes=8160 a129e6a979d00e042ae0b4251687616f
+f1 terminal.__protoIndex bytes=2720 4f148838a53dec4b316d513c1b9d164f
+f1 terminal.__rootUV bytes=5440 fa641842d5f5db5762e25c5cf1be33ce
+f1 terminal.__rootPrim bytes=2720 06bfed2ed1d01bd101d5ca30ff36dc7c
+f1 terminal.displayColor bytes=8160 8c6f1999c7ad176208b56686dae0c8d9
+f1 terminal.scaleFlowT bytes=2720 2a2e9f260c1223fd207024606b96faef
+f1 terminal.scaleIridescence bytes=2720 42c7012be43ba4f38b6cc87420ed9b62
+f1 terminal.scaleLayer bytes=2720 4e31b25f158877a905ec5fd688e574fa
+f1 terminal.scaleMetallic bytes=2720 8fda597ceb9dec5f13a25faeda13cadf
+f1 terminal.scalePattern bytes=2720 259a88fad57e9255ea3061878e498ed5
+f1 terminal.scaleRootUV bytes=5440 fa641842d5f5db5762e25c5cf1be33ce
+f1 terminal.scaleRoughness bytes=2720 27943f67948b104f13f0266d4b4ae8fd
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=680
+f12 terminal.__px bytes=2720 c261eeb25d77046536649b83202cb75d
+f12 terminal.__py bytes=2720 a66e6b7cae60a894e2b24acbd3412941
+f12 terminal.__pz bytes=2720 835ae362d0aaa518733da173a91ff07c
+f12 terminal.__scaleId bytes=5440 70dc61d8f18d2c8c9fbb5d128af09fe4
+f12 terminal.__orientation bytes=10880 50434365abfe9d077d62b57756dd1e14
+f12 terminal.__scale bytes=8160 a129e6a979d00e042ae0b4251687616f
+f12 terminal.__protoIndex bytes=2720 4f148838a53dec4b316d513c1b9d164f
+f12 terminal.__rootUV bytes=5440 fa641842d5f5db5762e25c5cf1be33ce
+f12 terminal.__rootPrim bytes=2720 06bfed2ed1d01bd101d5ca30ff36dc7c
+f12 terminal.displayColor bytes=8160 8c6f1999c7ad176208b56686dae0c8d9
+f12 terminal.scaleFlowT bytes=2720 2a2e9f260c1223fd207024606b96faef
+f12 terminal.scaleIridescence bytes=2720 42c7012be43ba4f38b6cc87420ed9b62
+f12 terminal.scaleLayer bytes=2720 4e31b25f158877a905ec5fd688e574fa
+f12 terminal.scaleMetallic bytes=2720 8fda597ceb9dec5f13a25faeda13cadf
+f12 terminal.scalePattern bytes=2720 259a88fad57e9255ea3061878e498ed5
+f12 terminal.scaleRootUV bytes=5440 fa641842d5f5db5762e25c5cf1be33ce
+f12 terminal.scaleRoughness bytes=2720 27943f67948b104f13f0266d4b4ae8fd
+value edit Stamp.hueJitter=0.00999999978
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=680
+value terminal.__px bytes=2720 c261eeb25d77046536649b83202cb75d
+value terminal.__py bytes=2720 a66e6b7cae60a894e2b24acbd3412941
+value terminal.__pz bytes=2720 835ae362d0aaa518733da173a91ff07c
+value terminal.__scaleId bytes=5440 70dc61d8f18d2c8c9fbb5d128af09fe4
+value terminal.__orientation bytes=10880 50434365abfe9d077d62b57756dd1e14
+value terminal.__scale bytes=8160 a129e6a979d00e042ae0b4251687616f
+value terminal.__protoIndex bytes=2720 4f148838a53dec4b316d513c1b9d164f
+value terminal.__rootUV bytes=5440 fa641842d5f5db5762e25c5cf1be33ce
+value terminal.__rootPrim bytes=2720 06bfed2ed1d01bd101d5ca30ff36dc7c
+value terminal.displayColor bytes=8160 9f521cae04b4c4e98c28dc57b0bf1315
+value terminal.scaleFlowT bytes=2720 2a2e9f260c1223fd207024606b96faef
+value terminal.scaleIridescence bytes=2720 42c7012be43ba4f38b6cc87420ed9b62
+value terminal.scaleLayer bytes=2720 4e31b25f158877a905ec5fd688e574fa
+value terminal.scaleMetallic bytes=2720 8fda597ceb9dec5f13a25faeda13cadf
+value terminal.scalePattern bytes=2720 259a88fad57e9255ea3061878e498ed5
+value terminal.scaleRootUV bytes=5440 fa641842d5f5db5762e25c5cf1be33ce
+value terminal.scaleRoughness bytes=2720 27943f67948b104f13f0266d4b4ae8fd
+topology edit Scatter.density=1680
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=1021
+topology terminal.__px bytes=4084 eb0fa1656bf110ccaa829a8c085abcef
+topology terminal.__py bytes=4084 e52e3c01a2b0643d66eb622803e726b1
+topology terminal.__pz bytes=4084 6d0b5202058dc0580e503d7218995377
+topology terminal.__scaleId bytes=8168 6ff203ff5818f8809ef1cfcc76a816cf
+topology terminal.__orientation bytes=16336 312272376bd4db3a188f4c9b92a6c214
+topology terminal.__scale bytes=12252 759bc585b8b2b133f1825074987fd57b
+topology terminal.__protoIndex bytes=4084 ee9c56573595d2704f7641c586fd0344
+topology terminal.__rootUV bytes=8168 765a518b15e2ad4dd88e617330df568f
+topology terminal.__rootPrim bytes=4084 2aec67d73944c9c5b5edc67e7607d2d1
+topology terminal.displayColor bytes=12252 8e0fdafc935c1ecfeb54561bda700bd5
+topology terminal.scaleFlowT bytes=4084 5fdcc78c560442b26b813af3ed91affa
+topology terminal.scaleIridescence bytes=4084 d9f5bd4b260077eb0a13daa5fa466958
+topology terminal.scaleLayer bytes=4084 925346185b38c2551aad63ef8059110c
+topology terminal.scaleMetallic bytes=4084 c0db7e760a129abfdfcf575571174706
+topology terminal.scalePattern bytes=4084 636395533480bbd214842e40656e1ca1
+topology terminal.scaleRootUV bytes=8168 765a518b15e2ad4dd88e617330df568f
+topology terminal.scaleRoughness bytes=4084 d2d3ba740541cae77fe91e095d65cad6
+== example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=680
+f0 terminal.__px bytes=2720 b849818febb6e5c871b4446aa4092ada
+f0 terminal.__py bytes=2720 a6d4b0b69bede8077be9adcfe3f86006
+f0 terminal.__pz bytes=2720 f5202e7bdb7dbfe045576014635eb13d
+f0 terminal.__scaleId bytes=5440 7a007bd8c9b454f240961f399a3fdc60
+f0 terminal.__orientation bytes=10880 3d9cf9661e022a26a0722e46844a7450
+f0 terminal.__scale bytes=8160 ce48efa0bdfead8a3284d95398f3c3b4
+f0 terminal.__protoIndex bytes=2720 4f148838a53dec4b316d513c1b9d164f
+f0 terminal.__rootUV bytes=5440 2f570e7c69936f62380ee6bd960acbbe
+f0 terminal.__rootPrim bytes=2720 cfe23a6c030c58d4663ef528aa9e713c
+f0 terminal.displayColor bytes=8160 16f89d2606171d40f9e5c89367256be4
+f0 terminal.scaleFlowT bytes=2720 851d5c129c8d887bd8b6397a60597287
+f0 terminal.scaleIridescence bytes=2720 489d73e74ca5a3a5df50c592a091e8a6
+f0 terminal.scaleMetallic bytes=2720 8fda597ceb9dec5f13a25faeda13cadf
+f0 terminal.scalePattern bytes=2720 d773d71d6ba90c930675e317ab208b55
+f0 terminal.scaleRootUV bytes=5440 2f570e7c69936f62380ee6bd960acbbe
+f0 terminal.scaleRoughness bytes=2720 93bdaec74bfd77bdb859e64c122f4da1
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=680
+f1 terminal.__px bytes=2720 b849818febb6e5c871b4446aa4092ada
+f1 terminal.__py bytes=2720 a6d4b0b69bede8077be9adcfe3f86006
+f1 terminal.__pz bytes=2720 f5202e7bdb7dbfe045576014635eb13d
+f1 terminal.__scaleId bytes=5440 7a007bd8c9b454f240961f399a3fdc60
+f1 terminal.__orientation bytes=10880 3d9cf9661e022a26a0722e46844a7450
+f1 terminal.__scale bytes=8160 ce48efa0bdfead8a3284d95398f3c3b4
+f1 terminal.__protoIndex bytes=2720 4f148838a53dec4b316d513c1b9d164f
+f1 terminal.__rootUV bytes=5440 2f570e7c69936f62380ee6bd960acbbe
+f1 terminal.__rootPrim bytes=2720 cfe23a6c030c58d4663ef528aa9e713c
+f1 terminal.displayColor bytes=8160 16f89d2606171d40f9e5c89367256be4
+f1 terminal.scaleFlowT bytes=2720 851d5c129c8d887bd8b6397a60597287
+f1 terminal.scaleIridescence bytes=2720 489d73e74ca5a3a5df50c592a091e8a6
+f1 terminal.scaleMetallic bytes=2720 8fda597ceb9dec5f13a25faeda13cadf
+f1 terminal.scalePattern bytes=2720 d773d71d6ba90c930675e317ab208b55
+f1 terminal.scaleRootUV bytes=5440 2f570e7c69936f62380ee6bd960acbbe
+f1 terminal.scaleRoughness bytes=2720 93bdaec74bfd77bdb859e64c122f4da1
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=680
+f12 terminal.__px bytes=2720 b849818febb6e5c871b4446aa4092ada
+f12 terminal.__py bytes=2720 a6d4b0b69bede8077be9adcfe3f86006
+f12 terminal.__pz bytes=2720 f5202e7bdb7dbfe045576014635eb13d
+f12 terminal.__scaleId bytes=5440 7a007bd8c9b454f240961f399a3fdc60
+f12 terminal.__orientation bytes=10880 3d9cf9661e022a26a0722e46844a7450
+f12 terminal.__scale bytes=8160 ce48efa0bdfead8a3284d95398f3c3b4
+f12 terminal.__protoIndex bytes=2720 4f148838a53dec4b316d513c1b9d164f
+f12 terminal.__rootUV bytes=5440 2f570e7c69936f62380ee6bd960acbbe
+f12 terminal.__rootPrim bytes=2720 cfe23a6c030c58d4663ef528aa9e713c
+f12 terminal.displayColor bytes=8160 16f89d2606171d40f9e5c89367256be4
+f12 terminal.scaleFlowT bytes=2720 851d5c129c8d887bd8b6397a60597287
+f12 terminal.scaleIridescence bytes=2720 489d73e74ca5a3a5df50c592a091e8a6
+f12 terminal.scaleMetallic bytes=2720 8fda597ceb9dec5f13a25faeda13cadf
+f12 terminal.scalePattern bytes=2720 d773d71d6ba90c930675e317ab208b55
+f12 terminal.scaleRootUV bytes=5440 2f570e7c69936f62380ee6bd960acbbe
+f12 terminal.scaleRoughness bytes=2720 93bdaec74bfd77bdb859e64c122f4da1
+value edit Stamp.hueJitter=0.00999999978
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=680
+value terminal.__px bytes=2720 b849818febb6e5c871b4446aa4092ada
+value terminal.__py bytes=2720 a6d4b0b69bede8077be9adcfe3f86006
+value terminal.__pz bytes=2720 f5202e7bdb7dbfe045576014635eb13d
+value terminal.__scaleId bytes=5440 7a007bd8c9b454f240961f399a3fdc60
+value terminal.__orientation bytes=10880 3d9cf9661e022a26a0722e46844a7450
+value terminal.__scale bytes=8160 ce48efa0bdfead8a3284d95398f3c3b4
+value terminal.__protoIndex bytes=2720 4f148838a53dec4b316d513c1b9d164f
+value terminal.__rootUV bytes=5440 2f570e7c69936f62380ee6bd960acbbe
+value terminal.__rootPrim bytes=2720 cfe23a6c030c58d4663ef528aa9e713c
+value terminal.displayColor bytes=8160 ddd03760501acb70d645a141669a6b43
+value terminal.scaleFlowT bytes=2720 851d5c129c8d887bd8b6397a60597287
+value terminal.scaleIridescence bytes=2720 489d73e74ca5a3a5df50c592a091e8a6
+value terminal.scaleMetallic bytes=2720 8fda597ceb9dec5f13a25faeda13cadf
+value terminal.scalePattern bytes=2720 d773d71d6ba90c930675e317ab208b55
+value terminal.scaleRootUV bytes=5440 2f570e7c69936f62380ee6bd960acbbe
+value terminal.scaleRoughness bytes=2720 93bdaec74bfd77bdb859e64c122f4da1
+topology edit Scatter.density=1680
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=1021
+topology terminal.__px bytes=4084 310822e12d099d3b80b0000a4a83c541
+topology terminal.__py bytes=4084 206ebf2e67e554be963d180195944ac0
+topology terminal.__pz bytes=4084 218d2c6e6c2f00172f15e9406c75456d
+topology terminal.__scaleId bytes=8168 cdd9caedd7ac8607177ce10612297953
+topology terminal.__orientation bytes=16336 0374308d618a4bb0120407df59c8b93e
+topology terminal.__scale bytes=12252 a783f6c6bc11838cd3d0b182df9438e6
+topology terminal.__protoIndex bytes=4084 ee9c56573595d2704f7641c586fd0344
+topology terminal.__rootUV bytes=8168 38987401adc1a93d147b2d1c93f3d0f7
+topology terminal.__rootPrim bytes=4084 9adf9707c8109157c0e6f27b883bf179
+topology terminal.displayColor bytes=12252 45b334383089b159b68214f1be12c79b
+topology terminal.scaleFlowT bytes=4084 3766a3ca7abe84418c0941e7dca652c7
+topology terminal.scaleIridescence bytes=4084 8cbaf3565dd639039723d1148d69e11d
+topology terminal.scaleMetallic bytes=4084 c0db7e760a129abfdfcf575571174706
+topology terminal.scalePattern bytes=4084 07d5543d4d0ed814338a17b8001dfdd9
+topology terminal.scaleRootUV bytes=8168 38987401adc1a93d147b2d1c93f3d0f7
+topology terminal.scaleRoughness bytes=4084 162e7376bc7a8349d46980e8679f1a5a
+== example/scales/scale-sphere.usda:/World/Groom/SphereScales
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=2125
+f0 terminal.__px bytes=8500 c171223abf0af0cdf24a4769f6eef44e
+f0 terminal.__py bytes=8500 173336ccb8f37159cbd6ae1279a06357
+f0 terminal.__pz bytes=8500 0074591b3651578f02143c68a537e3b1
+f0 terminal.__scaleId bytes=17000 fb53f1fc746808f662697e7a93daba76
+f0 terminal.__orientation bytes=34000 c78bf7419b4c3ee1eb3499cbf18421c9
+f0 terminal.__scale bytes=25500 c28019e2efdbf5c445ce3887cbaccdf6
+f0 terminal.__protoIndex bytes=8500 8b1ebc39c4470f4d23b8a5d2575feb47
+f0 terminal.__rootUV bytes=17000 826e394ef4aa3d11da87aac77e5751d6
+f0 terminal.__rootPrim bytes=8500 2394c6ddbeff1789a8b3eeb5d36fd5cf
+f0 terminal.displayColor bytes=25500 9b65180524119fba3933a5858514edf0
+f0 terminal.scaleFlowT bytes=8500 dea3fcdfadb54593a805721bf416f25c
+f0 terminal.scaleIridescence bytes=8500 b833ccf05c2b5708e07cc2d293587e6d
+f0 terminal.scaleLayer bytes=8500 c7b6ee9ebb990d37f05416934dcecd24
+f0 terminal.scaleMetallic bytes=8500 10e4db4e59e00328991f70844863d03b
+f0 terminal.scalePattern bytes=8500 2150cd6e046276deaa81b95dc782564a
+f0 terminal.scaleRootUV bytes=17000 826e394ef4aa3d11da87aac77e5751d6
+f0 terminal.scaleRoughness bytes=8500 a5e53031f964f44171bdc741ddb51471
+f0 terminal.scaleWear bytes=8500 248614c7057cc10df37612fa30e81556
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=2125
+f1 terminal.__px bytes=8500 c171223abf0af0cdf24a4769f6eef44e
+f1 terminal.__py bytes=8500 173336ccb8f37159cbd6ae1279a06357
+f1 terminal.__pz bytes=8500 0074591b3651578f02143c68a537e3b1
+f1 terminal.__scaleId bytes=17000 fb53f1fc746808f662697e7a93daba76
+f1 terminal.__orientation bytes=34000 c78bf7419b4c3ee1eb3499cbf18421c9
+f1 terminal.__scale bytes=25500 c28019e2efdbf5c445ce3887cbaccdf6
+f1 terminal.__protoIndex bytes=8500 8b1ebc39c4470f4d23b8a5d2575feb47
+f1 terminal.__rootUV bytes=17000 826e394ef4aa3d11da87aac77e5751d6
+f1 terminal.__rootPrim bytes=8500 2394c6ddbeff1789a8b3eeb5d36fd5cf
+f1 terminal.displayColor bytes=25500 9b65180524119fba3933a5858514edf0
+f1 terminal.scaleFlowT bytes=8500 dea3fcdfadb54593a805721bf416f25c
+f1 terminal.scaleIridescence bytes=8500 b833ccf05c2b5708e07cc2d293587e6d
+f1 terminal.scaleLayer bytes=8500 c7b6ee9ebb990d37f05416934dcecd24
+f1 terminal.scaleMetallic bytes=8500 10e4db4e59e00328991f70844863d03b
+f1 terminal.scalePattern bytes=8500 2150cd6e046276deaa81b95dc782564a
+f1 terminal.scaleRootUV bytes=17000 826e394ef4aa3d11da87aac77e5751d6
+f1 terminal.scaleRoughness bytes=8500 a5e53031f964f44171bdc741ddb51471
+f1 terminal.scaleWear bytes=8500 248614c7057cc10df37612fa30e81556
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=2125
+f12 terminal.__px bytes=8500 c171223abf0af0cdf24a4769f6eef44e
+f12 terminal.__py bytes=8500 173336ccb8f37159cbd6ae1279a06357
+f12 terminal.__pz bytes=8500 0074591b3651578f02143c68a537e3b1
+f12 terminal.__scaleId bytes=17000 fb53f1fc746808f662697e7a93daba76
+f12 terminal.__orientation bytes=34000 c78bf7419b4c3ee1eb3499cbf18421c9
+f12 terminal.__scale bytes=25500 c28019e2efdbf5c445ce3887cbaccdf6
+f12 terminal.__protoIndex bytes=8500 8b1ebc39c4470f4d23b8a5d2575feb47
+f12 terminal.__rootUV bytes=17000 826e394ef4aa3d11da87aac77e5751d6
+f12 terminal.__rootPrim bytes=8500 2394c6ddbeff1789a8b3eeb5d36fd5cf
+f12 terminal.displayColor bytes=25500 9b65180524119fba3933a5858514edf0
+f12 terminal.scaleFlowT bytes=8500 dea3fcdfadb54593a805721bf416f25c
+f12 terminal.scaleIridescence bytes=8500 b833ccf05c2b5708e07cc2d293587e6d
+f12 terminal.scaleLayer bytes=8500 c7b6ee9ebb990d37f05416934dcecd24
+f12 terminal.scaleMetallic bytes=8500 10e4db4e59e00328991f70844863d03b
+f12 terminal.scalePattern bytes=8500 2150cd6e046276deaa81b95dc782564a
+f12 terminal.scaleRootUV bytes=17000 826e394ef4aa3d11da87aac77e5751d6
+f12 terminal.scaleRoughness bytes=8500 a5e53031f964f44171bdc741ddb51471
+f12 terminal.scaleWear bytes=8500 248614c7057cc10df37612fa30e81556
+value edit Stamp.hueJitter=0.00999999978
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=2125
+value terminal.__px bytes=8500 c171223abf0af0cdf24a4769f6eef44e
+value terminal.__py bytes=8500 173336ccb8f37159cbd6ae1279a06357
+value terminal.__pz bytes=8500 0074591b3651578f02143c68a537e3b1
+value terminal.__scaleId bytes=17000 fb53f1fc746808f662697e7a93daba76
+value terminal.__orientation bytes=34000 c78bf7419b4c3ee1eb3499cbf18421c9
+value terminal.__scale bytes=25500 c28019e2efdbf5c445ce3887cbaccdf6
+value terminal.__protoIndex bytes=8500 8b1ebc39c4470f4d23b8a5d2575feb47
+value terminal.__rootUV bytes=17000 826e394ef4aa3d11da87aac77e5751d6
+value terminal.__rootPrim bytes=8500 2394c6ddbeff1789a8b3eeb5d36fd5cf
+value terminal.displayColor bytes=25500 e735781f02bbddd11d48ca8a3f736d5d
+value terminal.scaleFlowT bytes=8500 dea3fcdfadb54593a805721bf416f25c
+value terminal.scaleIridescence bytes=8500 b833ccf05c2b5708e07cc2d293587e6d
+value terminal.scaleLayer bytes=8500 c7b6ee9ebb990d37f05416934dcecd24
+value terminal.scaleMetallic bytes=8500 10e4db4e59e00328991f70844863d03b
+value terminal.scalePattern bytes=8500 2150cd6e046276deaa81b95dc782564a
+value terminal.scaleRootUV bytes=17000 826e394ef4aa3d11da87aac77e5751d6
+value terminal.scaleRoughness bytes=8500 a5e53031f964f44171bdc741ddb51471
+value terminal.scaleWear bytes=8500 248614c7057cc10df37612fa30e81556
+topology edit Scatter.density=1020
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=3188
+topology terminal.__px bytes=12752 a1c5173708bc8dbbe67ca03327152ffd
+topology terminal.__py bytes=12752 080229fbb403573c8b5b49b0a32a28dc
+topology terminal.__pz bytes=12752 60b44c8d7be69f755c76414057f1308c
+topology terminal.__scaleId bytes=25504 0efda0569d55bc1706e66e98ec381abd
+topology terminal.__orientation bytes=51008 3b255907b0e31b12594244f2ab1f3a08
+topology terminal.__scale bytes=38256 b500113a5a5c3256fe9df3566cf30251
+topology terminal.__protoIndex bytes=12752 c2ad144243a657a9c72b1b59209686ca
+topology terminal.__rootUV bytes=25504 6978f3e7c200524b5e10577348d219f0
+topology terminal.__rootPrim bytes=12752 fc03bbd9288e7970a3e66eb40a757387
+topology terminal.displayColor bytes=38256 32093822b2920b0551d5f9537611951c
+topology terminal.scaleFlowT bytes=12752 1e4f88a9ea3577844710db9c76e84181
+topology terminal.scaleIridescence bytes=12752 50f1f3fb60947aadeeee5fc1b8c56ed2
+topology terminal.scaleLayer bytes=12752 809620f04de5d2557460439305fb3e52
+topology terminal.scaleMetallic bytes=12752 77ce0b69e8a255161819d7deeffe3e21
+topology terminal.scalePattern bytes=12752 bd0f1bed51173e6283be2651f64085d6
+topology terminal.scaleRootUV bytes=25504 6978f3e7c200524b5e10577348d219f0
+topology terminal.scaleRoughness bytes=12752 c1c73af69bfb2b8d2576d601eab9aa52
+topology terminal.scaleWear bytes=12752 3d63c64ded991a35589ea6c55babbf5d
+== example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor
+f0 status ok
+f0 tiles n=0 curves=0 cvs=0
+f0 guides n=0 curves=0 cvs=0
+f0 scalp empty
+f0 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f0 signature f1f90b7bf705b5ef1517163834145e4d
+f0 terminal ok
+f0 terminal.counts elements=1044
+f0 terminal.__px bytes=4176 749eda41de1747b6e19da223d0801c79
+f0 terminal.__py bytes=4176 17217e54ced07e8a27f7498b17ad59c2
+f0 terminal.__pz bytes=4176 b1cbfe11afd83f43031387c3aeb882ee
+f0 terminal.__scaleId bytes=8352 135796c6d3230c62f10ae8dd3b54808d
+f0 terminal.__orientation bytes=16704 ba3f8325bf3c47e678fd68763975a965
+f0 terminal.__scale bytes=12528 ad27be9a20d291d1ba4cb8f5f97a371b
+f0 terminal.__protoIndex bytes=4176 7d0c3e6a65b0894026d8f6e3e1cde31c
+f0 terminal.__rootUV bytes=8352 beb6938e5c616084d5836a62bced8611
+f0 terminal.__rootPrim bytes=4176 8e188d7e861eabc483f58e071f186893
+f0 terminal.displayColor bytes=12528 209c426be5aa28c49744cdee84c021b7
+f0 terminal.scaleFlowT bytes=4176 c28a5aa02e4ad0f10fda8f1dedf4289d
+f0 terminal.scaleIridescence bytes=4176 95fa84a6baa0440b308529c9a1b534d4
+f0 terminal.scaleLayer bytes=4176 1f78e41e989d58ddf559b74d66be177f
+f0 terminal.scaleMetallic bytes=4176 a50303fe4ea18a4faa68b2e959a751f6
+f0 terminal.scalePattern bytes=4176 7bd2297290d0aa3a0e48f5aa7c9fa140
+f0 terminal.scaleRootUV bytes=8352 beb6938e5c616084d5836a62bced8611
+f0 terminal.scaleRoughness bytes=4176 72357dab85ebb06925de3f1ef6813b67
+f0 terminal.scaleWear bytes=4176 32a40d5868c6a9afc513727306fb1688
+f1 status ok
+f1 tiles n=0 curves=0 cvs=0
+f1 guides n=0 curves=0 cvs=0
+f1 scalp empty
+f1 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f1 signature f1f90b7bf705b5ef1517163834145e4d
+f1 terminal ok
+f1 terminal.counts elements=1044
+f1 terminal.__px bytes=4176 749eda41de1747b6e19da223d0801c79
+f1 terminal.__py bytes=4176 17217e54ced07e8a27f7498b17ad59c2
+f1 terminal.__pz bytes=4176 b1cbfe11afd83f43031387c3aeb882ee
+f1 terminal.__scaleId bytes=8352 135796c6d3230c62f10ae8dd3b54808d
+f1 terminal.__orientation bytes=16704 ba3f8325bf3c47e678fd68763975a965
+f1 terminal.__scale bytes=12528 ad27be9a20d291d1ba4cb8f5f97a371b
+f1 terminal.__protoIndex bytes=4176 7d0c3e6a65b0894026d8f6e3e1cde31c
+f1 terminal.__rootUV bytes=8352 beb6938e5c616084d5836a62bced8611
+f1 terminal.__rootPrim bytes=4176 8e188d7e861eabc483f58e071f186893
+f1 terminal.displayColor bytes=12528 209c426be5aa28c49744cdee84c021b7
+f1 terminal.scaleFlowT bytes=4176 c28a5aa02e4ad0f10fda8f1dedf4289d
+f1 terminal.scaleIridescence bytes=4176 95fa84a6baa0440b308529c9a1b534d4
+f1 terminal.scaleLayer bytes=4176 1f78e41e989d58ddf559b74d66be177f
+f1 terminal.scaleMetallic bytes=4176 a50303fe4ea18a4faa68b2e959a751f6
+f1 terminal.scalePattern bytes=4176 7bd2297290d0aa3a0e48f5aa7c9fa140
+f1 terminal.scaleRootUV bytes=8352 beb6938e5c616084d5836a62bced8611
+f1 terminal.scaleRoughness bytes=4176 72357dab85ebb06925de3f1ef6813b67
+f1 terminal.scaleWear bytes=4176 32a40d5868c6a9afc513727306fb1688
+f12 status ok
+f12 tiles n=0 curves=0 cvs=0
+f12 guides n=0 curves=0 cvs=0
+f12 scalp empty
+f12 instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+f12 signature f1f90b7bf705b5ef1517163834145e4d
+f12 terminal ok
+f12 terminal.counts elements=1044
+f12 terminal.__px bytes=4176 749eda41de1747b6e19da223d0801c79
+f12 terminal.__py bytes=4176 17217e54ced07e8a27f7498b17ad59c2
+f12 terminal.__pz bytes=4176 b1cbfe11afd83f43031387c3aeb882ee
+f12 terminal.__scaleId bytes=8352 135796c6d3230c62f10ae8dd3b54808d
+f12 terminal.__orientation bytes=16704 ba3f8325bf3c47e678fd68763975a965
+f12 terminal.__scale bytes=12528 ad27be9a20d291d1ba4cb8f5f97a371b
+f12 terminal.__protoIndex bytes=4176 7d0c3e6a65b0894026d8f6e3e1cde31c
+f12 terminal.__rootUV bytes=8352 beb6938e5c616084d5836a62bced8611
+f12 terminal.__rootPrim bytes=4176 8e188d7e861eabc483f58e071f186893
+f12 terminal.displayColor bytes=12528 209c426be5aa28c49744cdee84c021b7
+f12 terminal.scaleFlowT bytes=4176 c28a5aa02e4ad0f10fda8f1dedf4289d
+f12 terminal.scaleIridescence bytes=4176 95fa84a6baa0440b308529c9a1b534d4
+f12 terminal.scaleLayer bytes=4176 1f78e41e989d58ddf559b74d66be177f
+f12 terminal.scaleMetallic bytes=4176 a50303fe4ea18a4faa68b2e959a751f6
+f12 terminal.scalePattern bytes=4176 7bd2297290d0aa3a0e48f5aa7c9fa140
+f12 terminal.scaleRootUV bytes=8352 beb6938e5c616084d5836a62bced8611
+f12 terminal.scaleRoughness bytes=4176 72357dab85ebb06925de3f1ef6813b67
+f12 terminal.scaleWear bytes=4176 32a40d5868c6a9afc513727306fb1688
+value edit Stamp.hueJitter=0.0125000002
+value status ok
+value tiles n=0 curves=0 cvs=0
+value guides n=0 curves=0 cvs=0
+value scalp empty
+value instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+value signature f1f90b7bf705b5ef1517163834145e4d
+value terminal ok
+value terminal.counts elements=1044
+value terminal.__px bytes=4176 749eda41de1747b6e19da223d0801c79
+value terminal.__py bytes=4176 17217e54ced07e8a27f7498b17ad59c2
+value terminal.__pz bytes=4176 b1cbfe11afd83f43031387c3aeb882ee
+value terminal.__scaleId bytes=8352 135796c6d3230c62f10ae8dd3b54808d
+value terminal.__orientation bytes=16704 ba3f8325bf3c47e678fd68763975a965
+value terminal.__scale bytes=12528 ad27be9a20d291d1ba4cb8f5f97a371b
+value terminal.__protoIndex bytes=4176 7d0c3e6a65b0894026d8f6e3e1cde31c
+value terminal.__rootUV bytes=8352 beb6938e5c616084d5836a62bced8611
+value terminal.__rootPrim bytes=4176 8e188d7e861eabc483f58e071f186893
+value terminal.displayColor bytes=12528 a6eae40516a874bd279e1e3aa4b56cdf
+value terminal.scaleFlowT bytes=4176 c28a5aa02e4ad0f10fda8f1dedf4289d
+value terminal.scaleIridescence bytes=4176 95fa84a6baa0440b308529c9a1b534d4
+value terminal.scaleLayer bytes=4176 1f78e41e989d58ddf559b74d66be177f
+value terminal.scaleMetallic bytes=4176 a50303fe4ea18a4faa68b2e959a751f6
+value terminal.scalePattern bytes=4176 7bd2297290d0aa3a0e48f5aa7c9fa140
+value terminal.scaleRootUV bytes=8352 beb6938e5c616084d5836a62bced8611
+value terminal.scaleRoughness bytes=4176 72357dab85ebb06925de3f1ef6813b67
+value terminal.scaleWear bytes=4176 32a40d5868c6a9afc513727306fb1688
+topology edit Scatter.density=1440
+topology status ok
+topology tiles n=0 curves=0 cvs=0
+topology guides n=0 curves=0 cvs=0
+topology scalp empty
+topology instancers n=0 9d30c1f78465995be47dda5e4e4e77ed
+topology signature f1f90b7bf705b5ef1517163834145e4d
+topology terminal ok
+topology terminal.counts elements=1566
+topology terminal.__px bytes=6264 146305eeef5ca72e4e3bb1d2920b96ff
+topology terminal.__py bytes=6264 98a704da7dc3fc822776368ad61ca872
+topology terminal.__pz bytes=6264 28bba7a9b907303034873d7d23f564ee
+topology terminal.__scaleId bytes=12528 6d34fdba34c6ac2b383898c7e803d254
+topology terminal.__orientation bytes=25056 2e317669b699215252a4a70bd0816f50
+topology terminal.__scale bytes=18792 cc57c48a2fc9d8b0a89090938c8f3703
+topology terminal.__protoIndex bytes=6264 6805c7951a7b7fee61649daadc8c00be
+topology terminal.__rootUV bytes=12528 d26e8fdbeff808b310bbceaad3da10cf
+topology terminal.__rootPrim bytes=6264 3175231a5eb5ba252aad0e1a038b0c2a
+topology terminal.displayColor bytes=18792 acb6439c0043feb84d9476c4c6dd60bf
+topology terminal.scaleFlowT bytes=6264 942e62131d7db1a1c607b1812d8901d1
+topology terminal.scaleIridescence bytes=6264 1469b6fbb502239876c91ba07be96fe7
+topology terminal.scaleLayer bytes=6264 308fa1bec2dd54b53e9300e20d316432
+topology terminal.scaleMetallic bytes=6264 563d7c82102f5c5a45865e9f85db6b9b
+topology terminal.scalePattern bytes=6264 8f2bec47accff7bee37c33d39fa410fc
+topology terminal.scaleRootUV bytes=12528 d26e8fdbeff808b310bbceaad3da10cf
+topology terminal.scaleRoughness bytes=6264 ccc59e4d8b51baa0fa44dd2411f95a9b
+topology terminal.scaleWear bytes=6264 0aad5df83cf9bdc877c596ed9b591001
 == example/scatter-grow-plane.usda:/World/Groom/Fur
 f0 status ok
 f0 tiles n=2 curves=600 cvs=3000

@@ -830,6 +830,138 @@ UsdGenScaleJitter expr rotateJitter bool=--- int=--- float=G-- float2=--- vector
 UsdGenScaleJitter expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
 UsdGenScaleJitter expr sizeJitter bool=--- int=--- float=G-- float2=--- vector3f=---
 UsdGenScaleJitter expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleLay static topoFx=None role=Curves arity=1 ordered=0 generator=0 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
+UsdGenScaleLay referenceInputs -
+UsdGenScaleLay inputPlanes -
+UsdGenScaleLay routedType UsdGenScaleLay
+UsdGenScaleLay topologyParameters input,surface,seed,layAngle,surfaceOffset,conformStrength,flowDirection,alignToFlow,overlapOrder,footprintLength,footprintWidth,layerThickness,maxPitchLift,iterations
+UsdGenScaleLay valueParameters enabled,mask
+UsdGenScaleLay routing input=0x80,surface=0x80,seed=0x2,enabled=0x1,mask=0x1,layAngle=0x2,surfaceOffset=0x2,conformStrength=0x2,flowDirection=0x2,alignToFlow=0x2,overlapOrder=0x2,footprintLength=0x2,footprintWidth=0x2,layerThickness=0x2,maxPitchLift=0x2,iterations=0x2
+UsdGenScaleLay digest -
+UsdGenScaleLay configure[fallbacks] scaleLayer planes=0x3
+UsdGenScaleLay configure[overlapOrder=upstreamOver] scaleLayer planes=0x3
+UsdGenScaleLay configure[overlapOrder=downstreamOver] scaleLayer planes=0x3
+UsdGenScaleLay configure[overlapOrder=bySize] scaleLayer planes=0x3
+UsdGenScaleLay configure[overlapOrder=byId] scaleLayer planes=0x3
+UsdGenScaleLay expr input bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleLay expr surface bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleLay expr seed bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleLay expr layAngle bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleLay expr surfaceOffset bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleLay expr conformStrength bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleLay expr flowDirection bool=--- int=--- float=--- float2=--- vector3f=G--
+UsdGenScaleLay expr alignToFlow bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleLay expr overlapOrder bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleLay expr footprintLength bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleLay expr footprintWidth bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleLay expr layerThickness bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleLay expr maxPitchLift bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleLay expr iterations bool=--- int=G-- float=--- float2=--- vector3f=---
+UsdGenScaleLay expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleLay expr mask bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenScaleLay expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleProfile static topoFx=None role=Curves arity=1 ordered=0 generator=0 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
+UsdGenScaleProfile referenceInputs -
+UsdGenScaleProfile inputPlanes -
+UsdGenScaleProfile routedType UsdGenScaleProfile
+UsdGenScaleProfile topologyParameters input,surface,seed,sizeScale,sizeMin,sizeMax,sizeRamp:knots,aspectRatio,flowDirection,alignToFlow,flowTwist,pitch,pitchRamp:knots,prototypeMode,prototypeCount,sizeMap,prototypeMap
+UsdGenScaleProfile valueParameters enabled,mask
+UsdGenScaleProfile routing input=0x80,surface=0x80,seed=0x2,enabled=0x1,mask=0x1,sizeScale=0x2,sizeMin=0x2,sizeMax=0x2,sizeRamp:knots=0x2,aspectRatio=0x2,flowDirection=0x2,alignToFlow=0x2,flowTwist=0x2,pitch=0x2,pitchRamp:knots=0x2,prototypeMode=0x2,prototypeCount=0x2,sizeMap=0x2,prototypeMap=0x2
+UsdGenScaleProfile digest -
+UsdGenScaleProfile configure[fallbacks] scaleFlowT planes=0x3
+UsdGenScaleProfile configure[prototypeMode=keep] scaleFlowT planes=0x3
+UsdGenScaleProfile configure[prototypeMode=bySize] scaleFlowT planes=0x3
+UsdGenScaleProfile configure[prototypeMode=byFlow] scaleFlowT planes=0x3
+UsdGenScaleProfile configure[prototypeMode=map] scaleFlowT planes=0x3
+UsdGenScaleProfile configure[prototypeMode=random] scaleFlowT planes=0x3
+UsdGenScaleProfile expr input bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleProfile expr surface bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleProfile expr seed bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleProfile expr sizeScale bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleProfile expr sizeMin bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleProfile expr sizeMax bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleProfile expr sizeRamp:knots bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleProfile expr aspectRatio bool=--- int=--- float=--- float2=--- vector3f=G--
+UsdGenScaleProfile expr flowDirection bool=--- int=--- float=--- float2=--- vector3f=G--
+UsdGenScaleProfile expr alignToFlow bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleProfile expr flowTwist bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleProfile expr pitch bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleProfile expr pitchRamp:knots bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleProfile expr prototypeMode bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleProfile expr prototypeCount bool=--- int=G-- float=--- float2=--- vector3f=---
+UsdGenScaleProfile expr sizeMap bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleProfile expr prototypeMap bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleProfile expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleProfile expr mask bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenScaleProfile expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleStamp static topoFx=None role=Curves arity=1 ordered=0 generator=0 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
+UsdGenScaleStamp referenceInputs -
+UsdGenScaleStamp inputPlanes -
+UsdGenScaleStamp routedType UsdGenScaleStamp
+UsdGenScaleStamp topologyParameters input,seed,stampMode,pattern,baseColor,secondaryColor,accentColor,patternFrequency,patternContrast,surfaceBlend,layerShading,roughness,roughnessJitter,metallic,iridescence,hueJitter,saturationJitter,valueJitter,surfaceColorMap
+UsdGenScaleStamp valueParameters enabled,mask
+UsdGenScaleStamp routing input=0x80,seed=0x2,enabled=0x1,mask=0x1,stampMode=0x2,pattern=0x2,baseColor=0x2,secondaryColor=0x2,accentColor=0x2,patternFrequency=0x2,patternContrast=0x2,surfaceBlend=0x2,layerShading=0x2,roughness=0x2,roughnessJitter=0x2,metallic=0x2,iridescence=0x2,hueJitter=0x2,saturationJitter=0x2,valueJitter=0x2,surfaceColorMap=0x2
+UsdGenScaleStamp digest -
+UsdGenScaleStamp configure[fallbacks] displayColor,scaleRoughness,scaleIridescence,scaleMetallic,scalePattern,scaleRootUV planes=0x0
+UsdGenScaleStamp configure[pattern=gradient] displayColor,scaleRoughness,scaleIridescence,scaleMetallic,scalePattern,scaleRootUV planes=0x0
+UsdGenScaleStamp configure[pattern=banded] displayColor,scaleRoughness,scaleIridescence,scaleMetallic,scalePattern,scaleRootUV planes=0x0
+UsdGenScaleStamp configure[pattern=diamond] displayColor,scaleRoughness,scaleIridescence,scaleMetallic,scalePattern,scaleRootUV planes=0x0
+UsdGenScaleStamp configure[pattern=spotted] displayColor,scaleRoughness,scaleIridescence,scaleMetallic,scalePattern,scaleRootUV planes=0x0
+UsdGenScaleStamp configure[pattern=mottled] displayColor,scaleRoughness,scaleIridescence,scaleMetallic,scalePattern,scaleRootUV planes=0x0
+UsdGenScaleStamp configure[pattern=iridescent] displayColor,scaleRoughness,scaleIridescence,scaleMetallic,scalePattern,scaleRootUV planes=0x0
+UsdGenScaleStamp configure[stampMode=procedural] displayColor,scaleRoughness,scaleIridescence,scaleMetallic,scalePattern,scaleRootUV planes=0x0
+UsdGenScaleStamp configure[stampMode=surfaceMap] displayColor,scaleRoughness,scaleIridescence,scaleMetallic,scalePattern,scaleRootUV planes=0x0
+UsdGenScaleStamp configure[stampMode=blend] displayColor,scaleRoughness,scaleIridescence,scaleMetallic,scalePattern,scaleRootUV planes=0x0
+UsdGenScaleStamp expr input bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleStamp expr seed bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleStamp expr stampMode bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleStamp expr pattern bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleStamp expr baseColor bool=--- int=--- float=--- float2=--- vector3f=G--
+UsdGenScaleStamp expr secondaryColor bool=--- int=--- float=--- float2=--- vector3f=G--
+UsdGenScaleStamp expr accentColor bool=--- int=--- float=--- float2=--- vector3f=G--
+UsdGenScaleStamp expr patternFrequency bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStamp expr patternContrast bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStamp expr surfaceBlend bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStamp expr layerShading bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStamp expr roughness bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStamp expr roughnessJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStamp expr metallic bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStamp expr iridescence bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStamp expr hueJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStamp expr saturationJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStamp expr valueJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStamp expr surfaceColorMap bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleStamp expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleStamp expr mask bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenScaleStamp expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleStyle static topoFx=None role=Curves arity=1 ordered=0 generator=0 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
+UsdGenScaleStyle referenceInputs -
+UsdGenScaleStyle inputPlanes -
+UsdGenScaleStyle routedType UsdGenScaleStyle
+UsdGenScaleStyle topologyParameters input,seed,flare,flare:knots,rollWave,waveFrequency,pitchJitter,yawJitter,rollJitter,sizeJitter,aspectJitter,liftNoise,noiseFrequency,rowShift,edgeWear,chippedFraction
+UsdGenScaleStyle valueParameters enabled,mask
+UsdGenScaleStyle routing input=0x80,seed=0x2,enabled=0x1,mask=0x1,flare=0x2,flare:knots=0x2,rollWave=0x2,waveFrequency=0x2,pitchJitter=0x2,yawJitter=0x2,rollJitter=0x2,sizeJitter=0x2,aspectJitter=0x2,liftNoise=0x2,noiseFrequency=0x2,rowShift=0x2,edgeWear=0x2,chippedFraction=0x2
+UsdGenScaleStyle digest -
+UsdGenScaleStyle configure[fallbacks] scaleWear planes=0x3
+UsdGenScaleStyle expr input bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleStyle expr seed bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleStyle expr flare bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr flare:knots bool=--- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleStyle expr rollWave bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr waveFrequency bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr pitchJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr yawJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr rollJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr sizeJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr aspectJitter bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr liftNoise bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr noiseFrequency bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr rowShift bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr edgeWear bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr chippedFraction bool=--- int=--- float=G-- float2=--- vector3f=---
+UsdGenScaleStyle expr enabled bool=G-- int=--- float=--- float2=--- vector3f=---
+UsdGenScaleStyle expr mask bool=--- int=--- float=GP- float2=--- vector3f=---
+UsdGenScaleStyle expr bogus bool=--- int=--- float=--- float2=--- vector3f=---
 UsdGenScatter static topoFx=CurveCount role=Curves arity=0 ordered=0 generator=1 readsTime=0 samplesFrameInputs=0 captureDigestComplete=0 remapsVertexPlanes=0
 UsdGenScatter referenceInputs guides
 UsdGenScatter inputPlanes -

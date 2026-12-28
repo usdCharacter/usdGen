@@ -1756,6 +1756,75 @@ chain/scales/jitter tiles n=0 curves=0 cvs=0
 chain/scales/jitter tiles.counts cbf29ce484222325
 chain/scales/jitter tiles.points cbf29ce484222325
 chain/scales/jitter tiles.widths cbf29ce484222325
+chain/scales/profile status ok
+chain/scales/profile counts elements=120
+chain/scales/profile channel:__px bytes=480 c34eb6b5a9dce341
+chain/scales/profile channel:__py bytes=480 c3e4035be4a2bbf7
+chain/scales/profile channel:__pz bytes=480 844457fa692d49ad
+chain/scales/profile channel:__scaleId bytes=960 14c732e92f4e825f
+chain/scales/profile channel:__orientation bytes=1920 5043f48da90ffd99
+chain/scales/profile channel:__scale bytes=1440 c3c2235d8a7e79ea
+chain/scales/profile channel:__protoIndex bytes=480 15639e92a1521974
+chain/scales/profile channel:__rootUV bytes=960 7433a95830374485
+chain/scales/profile channel:__rootPrim bytes=480 5cd0d3666ae7e265
+chain/scales/profile channel:scaleFlowT bytes=480 6977cb32360485f9
+chain/scales/profile tiles n=0 curves=0 cvs=0
+chain/scales/profile tiles.counts cbf29ce484222325
+chain/scales/profile tiles.points cbf29ce484222325
+chain/scales/profile tiles.widths cbf29ce484222325
+chain/scales/lay status ok
+chain/scales/lay counts elements=120
+chain/scales/lay channel:__px bytes=480 b919846be260abcb
+chain/scales/lay channel:__py bytes=480 1fa4fb07d8759795
+chain/scales/lay channel:__pz bytes=480 df28c6d5862b1156
+chain/scales/lay channel:__scaleId bytes=960 14c732e92f4e825f
+chain/scales/lay channel:__orientation bytes=1920 f5c809273b5ddae0
+chain/scales/lay channel:__scale bytes=1440 f39046f9fb06145b
+chain/scales/lay channel:__protoIndex bytes=480 b2e1b336a4d43816
+chain/scales/lay channel:__rootUV bytes=960 7433a95830374485
+chain/scales/lay channel:__rootPrim bytes=480 5cd0d3666ae7e265
+chain/scales/lay channel:scaleLayer bytes=480 b9244e829eb0d671
+chain/scales/lay tiles n=0 curves=0 cvs=0
+chain/scales/lay tiles.counts cbf29ce484222325
+chain/scales/lay tiles.points cbf29ce484222325
+chain/scales/lay tiles.widths cbf29ce484222325
+chain/scales/style status ok
+chain/scales/style counts elements=120
+chain/scales/style channel:__px bytes=480 41a49374d270e3ef
+chain/scales/style channel:__py bytes=480 191d6e08e5a7d8ca
+chain/scales/style channel:__pz bytes=480 c3f727192118804c
+chain/scales/style channel:__scaleId bytes=960 14c732e92f4e825f
+chain/scales/style channel:__orientation bytes=1920 b98528ac1a25c367
+chain/scales/style channel:__scale bytes=1440 d7a101bf4de1cd92
+chain/scales/style channel:__protoIndex bytes=480 b2e1b336a4d43816
+chain/scales/style channel:__rootUV bytes=960 7433a95830374485
+chain/scales/style channel:__rootPrim bytes=480 5cd0d3666ae7e265
+chain/scales/style channel:scaleWear bytes=480 7e793d7ba6ec0f2a
+chain/scales/style tiles n=0 curves=0 cvs=0
+chain/scales/style tiles.counts cbf29ce484222325
+chain/scales/style tiles.points cbf29ce484222325
+chain/scales/style tiles.widths cbf29ce484222325
+chain/scales/stamp status ok
+chain/scales/stamp counts elements=120
+chain/scales/stamp channel:__px bytes=480 c34eb6b5a9dce341
+chain/scales/stamp channel:__py bytes=480 c3e4035be4a2bbf7
+chain/scales/stamp channel:__pz bytes=480 844457fa692d49ad
+chain/scales/stamp channel:__scaleId bytes=960 14c732e92f4e825f
+chain/scales/stamp channel:__orientation bytes=1920 b26ca24ed1c63c4c
+chain/scales/stamp channel:__scale bytes=1440 f39046f9fb06145b
+chain/scales/stamp channel:__protoIndex bytes=480 b2e1b336a4d43816
+chain/scales/stamp channel:__rootUV bytes=960 7433a95830374485
+chain/scales/stamp channel:__rootPrim bytes=480 5cd0d3666ae7e265
+chain/scales/stamp channel:displayColor bytes=1440 92f7744c93a7c6b7
+chain/scales/stamp channel:scaleIridescence bytes=480 4de31834d2a254a9
+chain/scales/stamp channel:scaleMetallic bytes=480 5d2e1869c80f08a5
+chain/scales/stamp channel:scalePattern bytes=480 e5d6daa7b7153581
+chain/scales/stamp channel:scaleRootUV bytes=960 7433a95830374485
+chain/scales/stamp channel:scaleRoughness bytes=480 41a35389a28ae422
+chain/scales/stamp tiles n=0 curves=0 cvs=0
+chain/scales/stamp tiles.counts cbf29ce484222325
+chain/scales/stamp tiles.points cbf29ce484222325
+chain/scales/stamp tiles.widths cbf29ce484222325
 chain/feathers/rachis status ok
 chain/feathers/rachis counts curves=24 cvs=216
 chain/feathers/rachis px n=216 813f33aa60274fb5
@@ -3650,6 +3719,34 @@ example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage 
 example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage tiles.counts af7722d86ecd72af
 example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage tiles.points d6e3804f09e2bfc1
 example/feathers/feather-laminated-surface.usda:/World/Groom/UnlaminatedPlumage tiles.widths c22b069e9394105c
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers status ok
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers counts curves=91377 cvs=641982
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers px n=641982 e61dc08aad144ea4
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers py n=641982 c5a98871ed3b4f61
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers pz n=641982 da5dcec4caebbca4
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers width n=641982 9457e24b02be3498
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers hairT n=641982 150fda936f085093
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers rest n=641982 64484f872b7103f5
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers curveId n=91377 7e951098aae28386
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers cvOffsets n=91378 a869acbe944af03f
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers rootPrim n=91377 6ecaf9ff14df421e
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers rootUV n=91377 56fd911b983bc3a7
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers rootT n=91377 56f6dd4d33bb6d19
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers rootN n=91377 de47b6bcc3c503a0
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers rootB n=91377 de9225c0f6e12e62
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers cv:displayColor float/vertex/3 n=1925946 7a4bf574d879a40e
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers cv:featherIridescence float/vertex/1 n=641982 0d53a4afb2e04fb0
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers cv:featherRoughness float/vertex/1 n=641982 56e2a96d259477e0
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers cv:featherUV float/vertex/2 n=1283964 80bb2eb19f886732
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers curve:featherId int/uniform/1 n=91377 fe745503dd85c7d4
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers curve:featherLayer int/uniform/1 n=91377 68372ee23b25d562
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers curve:featherPart int/uniform/1 n=91377 6aa2f098fdedaea7
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers curve:featherRachisT float/uniform/1 n=91377 f6226b88f6f122d0
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers curve:featherSide float/uniform/1 n=91377 d9c5725ed0001255
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers tiles n=60 curves=91377 cvs=641982
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers tiles.counts 939911b35ed63d6f
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers tiles.points 246e719c8c7d0189
+example/feathers/feather-sphere.usda:/World/Groom/SphereFeathers tiles.widths fc8d77a265b67984
 example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage status ok
 example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage counts curves=12524 cvs=75764
 example/feathers/feather-styled-plumage.usda:/World/Groom/StyledPlumage px n=75764 35c204774e8bd039
@@ -4124,6 +4221,218 @@ example/scales-plane.usda:/World/Groom/Scales tiles n=0 curves=0 cvs=0
 example/scales-plane.usda:/World/Groom/Scales tiles.counts cbf29ce484222325
 example/scales-plane.usda:/World/Groom/Scales tiles.points cbf29ce484222325
 example/scales-plane.usda:/World/Groom/Scales tiles.widths cbf29ce484222325
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales status ok
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales counts elements=1720
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:__px bytes=6880 9fb7802537a1184f
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:__py bytes=6880 b41b7a8fda039257
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:__pz bytes=6880 88e2b1a6048b490d
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:__scaleId bytes=13760 01013a6a0d0135fc
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:__orientation bytes=27520 44bfed02a3d9f27c
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:__scale bytes=20640 b5c71bb661b9accd
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:__protoIndex bytes=6880 3df71e204b6e0b45
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:__rootUV bytes=13760 db7139885c33db06
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:__rootPrim bytes=6880 9a99fdeca9708c2e
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:displayColor bytes=20640 b4a90414770e5cc0
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:scaleFlowT bytes=6880 7adcf45f60d33ee0
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:scaleIridescence bytes=6880 16e6cb4bb1b2e0c5
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:scaleLayer bytes=6880 433634cd05de63b4
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:scaleMetallic bytes=6880 b3327c6e44108df5
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:scalePattern bytes=6880 492f5ccb848b6447
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:scaleRootUV bytes=13760 db7139885c33db06
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales channel:scaleRoughness bytes=6880 2b0c7427a42d1cf2
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales tiles n=0 curves=0 cvs=0
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales tiles.counts cbf29ce484222325
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales tiles.points cbf29ce484222325
+example/scales/scale-body-stamping.usda:/World/Groom/BodyScales tiles.widths cbf29ce484222325
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 status ok
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 counts elements=298
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:__px bytes=1192 aa08acf4a5684a7e
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:__py bytes=1192 74f511ba09907b35
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:__pz bytes=1192 565221534ca6afa1
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:__scaleId bytes=2384 eb022eea72c11698
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:__orientation bytes=4768 e5e9f49b4bbbcbcb
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:__scale bytes=3576 5beaf0d0921105b5
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:__protoIndex bytes=1192 6ef6b8f2874bb645
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:__rootUV bytes=2384 53ae8c488b44d643
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:__rootPrim bytes=1192 2b860575c3595706
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:displayColor bytes=3576 ce1ec79b57e73965
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:scaleFlowT bytes=1192 7ee9b0a2289d9172
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:scaleIridescence bytes=1192 7dc5cfdeebbfa112
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:scaleLayer bytes=1192 cbf56d3151a7970c
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:scaleMetallic bytes=1192 e30b94f5f074f6b9
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:scalePattern bytes=1192 d3a2820fc4b01ac6
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:scaleRootUV bytes=2384 53ae8c488b44d643
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:scaleRoughness bytes=1192 fbf4b361e90fd314
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 channel:scaleWear bytes=1192 6ef6b8f2874bb645
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 tiles n=0 curves=0 cvs=0
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 tiles.counts cbf29ce484222325
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 tiles.points cbf29ce484222325
+example/scales/scale-hero-types.usda:/World/Groom/Scales_0 tiles.widths cbf29ce484222325
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 status ok
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 counts elements=298
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:__px bytes=1192 88bc7502ea44e115
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:__py bytes=1192 20b5b7719f185133
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:__pz bytes=1192 c3655a48ea1b24f4
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:__scaleId bytes=2384 92682d799f0905dc
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:__orientation bytes=4768 b9da59947f15c5a8
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:__scale bytes=3576 a2e927c571e4533b
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:__protoIndex bytes=1192 6ef6b8f2874bb645
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:__rootUV bytes=2384 5a5beb9bccb94617
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:__rootPrim bytes=1192 8290abe71f85f231
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:displayColor bytes=3576 fc47d959dee7f225
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:scaleFlowT bytes=1192 77eaf108978b00d6
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:scaleIridescence bytes=1192 53507de3534f19f5
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:scaleLayer bytes=1192 2e6261eff921f9ad
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:scaleMetallic bytes=1192 6c33526aa9f9273d
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:scalePattern bytes=1192 6c5425496b601778
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:scaleRootUV bytes=2384 5a5beb9bccb94617
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:scaleRoughness bytes=1192 97a9878315491f19
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 channel:scaleWear bytes=1192 6ef6b8f2874bb645
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 tiles n=0 curves=0 cvs=0
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 tiles.counts cbf29ce484222325
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 tiles.points cbf29ce484222325
+example/scales/scale-hero-types.usda:/World/Groom/Scales_1 tiles.widths cbf29ce484222325
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 status ok
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 counts elements=298
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:__px bytes=1192 343a515c4e2d2677
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:__py bytes=1192 66da10b9a2649111
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:__pz bytes=1192 923134c4a8a6a02b
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:__scaleId bytes=2384 9938d108e90e97f0
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:__orientation bytes=4768 33e413af7a02cb50
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:__scale bytes=3576 c69edc068172c0fa
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:__protoIndex bytes=1192 6ef6b8f2874bb645
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:__rootUV bytes=2384 3f445c04043f7670
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:__rootPrim bytes=1192 c6b7b023d2559be1
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:displayColor bytes=3576 a41418c1f8571984
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:scaleFlowT bytes=1192 e301e11d67207eff
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:scaleIridescence bytes=1192 8bde127f6c27a755
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:scaleLayer bytes=1192 66929cd3aa0c100e
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:scaleMetallic bytes=1192 88a37bee4cef7491
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:scalePattern bytes=1192 92774d273a6c74d3
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:scaleRootUV bytes=2384 3f445c04043f7670
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:scaleRoughness bytes=1192 77d515a585d2db9c
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 channel:scaleWear bytes=1192 6ef6b8f2874bb645
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 tiles n=0 curves=0 cvs=0
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 tiles.counts cbf29ce484222325
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 tiles.points cbf29ce484222325
+example/scales/scale-hero-types.usda:/World/Groom/Scales_2 tiles.widths cbf29ce484222325
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 status ok
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 counts elements=298
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:__px bytes=1192 cb27b120675bce68
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:__py bytes=1192 bd1f96b94f1896de
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:__pz bytes=1192 f2063250c169abda
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:__scaleId bytes=2384 287620f3125f0d10
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:__orientation bytes=4768 63747aad46457475
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:__scale bytes=3576 df7bddf53cddbee8
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:__protoIndex bytes=1192 6ef6b8f2874bb645
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:__rootUV bytes=2384 04101c57f2295391
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:__rootPrim bytes=1192 f8a57f12cfda4301
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:displayColor bytes=3576 aebec02a8fde4e5c
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:scaleFlowT bytes=1192 f005a331d6fc72e6
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:scaleIridescence bytes=1192 8b6e64fd2929a558
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:scaleLayer bytes=1192 6529eb223c381a0d
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:scaleMetallic bytes=1192 53fbcf642e009245
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:scalePattern bytes=1192 5f9a95ff0a9045d7
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:scaleRootUV bytes=2384 04101c57f2295391
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:scaleRoughness bytes=1192 2376d1f076015f0f
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 channel:scaleWear bytes=1192 51f13f171adde321
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 tiles n=0 curves=0 cvs=0
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 tiles.counts cbf29ce484222325
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 tiles.points cbf29ce484222325
+example/scales/scale-hero-types.usda:/World/Groom/Scales_3 tiles.widths cbf29ce484222325
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales status ok
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales counts elements=680
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:__px bytes=2720 a4151a6305707b0f
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:__py bytes=2720 9ac689789931e853
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:__pz bytes=2720 6f0c6d6a1deb7792
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:__scaleId bytes=5440 619fa6c4b02df3b3
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:__orientation bytes=10880 73f9a217f4ec26ee
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:__scale bytes=8160 9e2b529f980f82ba
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:__protoIndex bytes=2720 bd541e30a02e87a5
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:__rootUV bytes=5440 0e7ff063932344ad
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:__rootPrim bytes=2720 d363f14409e48dd2
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:displayColor bytes=8160 457777cc452dfe38
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:scaleFlowT bytes=2720 c79ad8a6bf523449
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:scaleIridescence bytes=2720 4e12aaf23ddde70c
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:scaleLayer bytes=2720 9988e6a9e9df4af0
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:scaleMetallic bytes=2720 ddbb4e142b1a44f5
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:scalePattern bytes=2720 e39fbbb1e3ce2af7
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:scaleRootUV bytes=5440 0e7ff063932344ad
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales channel:scaleRoughness bytes=2720 f4f56dda55cda8db
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales tiles n=0 curves=0 cvs=0
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales tiles.counts cbf29ce484222325
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales tiles.points cbf29ce484222325
+example/scales/scale-laminated-comparison.usda:/World/Groom/LaminatedScales tiles.widths cbf29ce484222325
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales status ok
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales counts elements=680
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:__px bytes=2720 0ab1b81f89b103d0
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:__py bytes=2720 644e67729956a630
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:__pz bytes=2720 f5fe96c6a76c57eb
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:__scaleId bytes=5440 14fb4c116ce1542f
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:__orientation bytes=10880 1ae36f665eb781a2
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:__scale bytes=8160 12a538fc98f992d9
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:__protoIndex bytes=2720 bd541e30a02e87a5
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:__rootUV bytes=5440 b961967eb7c1fa65
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:__rootPrim bytes=2720 3c901444c132ea52
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:displayColor bytes=8160 ddeb1737a37328a1
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:scaleFlowT bytes=2720 61643bc0a136f5d9
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:scaleIridescence bytes=2720 49adbac7b14cdfe8
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:scaleMetallic bytes=2720 ddbb4e142b1a44f5
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:scalePattern bytes=2720 63b7d197974aaaff
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:scaleRootUV bytes=5440 b961967eb7c1fa65
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales channel:scaleRoughness bytes=2720 42a3ce6d8a2a6cb7
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales tiles n=0 curves=0 cvs=0
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales tiles.counts cbf29ce484222325
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales tiles.points cbf29ce484222325
+example/scales/scale-laminated-comparison.usda:/World/Groom/UnlaminatedScales tiles.widths cbf29ce484222325
+example/scales/scale-sphere.usda:/World/Groom/SphereScales status ok
+example/scales/scale-sphere.usda:/World/Groom/SphereScales counts elements=2125
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:__px bytes=8500 11e769ef6aa4c085
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:__py bytes=8500 afbf9f9c5422de4c
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:__pz bytes=8500 68b22748bee566da
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:__scaleId bytes=17000 97779458f4e4eed0
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:__orientation bytes=34000 df7b64dbc139e5b5
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:__scale bytes=25500 357617090f5db88b
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:__protoIndex bytes=8500 70a3082cb2d05034
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:__rootUV bytes=17000 896bbb1747aa9bac
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:__rootPrim bytes=8500 37f8fdd530b2b130
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:displayColor bytes=25500 6f58d28c18be37f1
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:scaleFlowT bytes=8500 19a8c2012b81671b
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:scaleIridescence bytes=8500 e46c055b694ac286
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:scaleLayer bytes=8500 4cfc117a73ae44b7
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:scaleMetallic bytes=8500 53deb6c4aa2e9004
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:scalePattern bytes=8500 7841fc1124ce374d
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:scaleRootUV bytes=17000 896bbb1747aa9bac
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:scaleRoughness bytes=8500 5ae169074643ff66
+example/scales/scale-sphere.usda:/World/Groom/SphereScales channel:scaleWear bytes=8500 37c955576c7f76ed
+example/scales/scale-sphere.usda:/World/Groom/SphereScales tiles n=0 curves=0 cvs=0
+example/scales/scale-sphere.usda:/World/Groom/SphereScales tiles.counts cbf29ce484222325
+example/scales/scale-sphere.usda:/World/Groom/SphereScales tiles.points cbf29ce484222325
+example/scales/scale-sphere.usda:/World/Groom/SphereScales tiles.widths cbf29ce484222325
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor status ok
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor counts elements=1044
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:__px bytes=4176 a2fa5b2288d54a59
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:__py bytes=4176 f7791b7bf9ff790a
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:__pz bytes=4176 379522ead2f93876
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:__scaleId bytes=8352 5be9fe7b145633f5
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:__orientation bytes=16704 e8d1eed41dea0156
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:__scale bytes=12528 9677e0be3bc86f33
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:__protoIndex bytes=4176 c42b5efac69a8174
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:__rootUV bytes=8352 11ccf68ee40ef951
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:__rootPrim bytes=4176 f7d65ce86e8eae2b
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:displayColor bytes=12528 417e283d5cb9f72f
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:scaleFlowT bytes=4176 a090f48800a6f10d
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:scaleIridescence bytes=4176 6c7f6c25f27b42cc
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:scaleLayer bytes=4176 630097d1de4c2637
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:scaleMetallic bytes=4176 a4c420c96aa6c9ee
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:scalePattern bytes=4176 5c96279ad09cb628
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:scaleRootUV bytes=8352 11ccf68ee40ef951
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:scaleRoughness bytes=4176 639e50453a1c77f7
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor channel:scaleWear bytes=4176 3b57a7095ce5ecb0
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor tiles n=0 curves=0 cvs=0
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor tiles.counts cbf29ce484222325
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor tiles.points cbf29ce484222325
+example/scales/scale-styled-armor.usda:/World/Groom/StyledArmor tiles.widths cbf29ce484222325
 example/scatter-grow-plane.usda:/World/Groom/Fur status ok
 example/scatter-grow-plane.usda:/World/Groom/Fur counts curves=600 cvs=3000
 example/scatter-grow-plane.usda:/World/Groom/Fur px n=3000 4635fb976a39340f

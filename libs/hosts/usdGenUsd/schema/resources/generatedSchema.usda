@@ -3868,6 +3868,617 @@ class UsdGenScaleJitter "UsdGenScaleJitter"
     )
 }
 
+class UsdGenScaleProfile "UsdGenScaleProfile"
+{
+    float usdGen:alignToFlow = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Blend in [0, 1] rotating each scale's +X axis toward the projected flowDirection."
+        }
+        doc = "Blend in [0, 1] rotating each scale's +X axis toward the projected flowDirection. Expression evaluation: groom (once per operator)."
+    )
+    vector3f usdGen:aspectRatio = (1, 1, 1) (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Non-uniform local prototype (length X, thickness Y, width Z) multiplier."
+        }
+        doc = "Non-uniform local prototype (length X, thickness Y, width Z) multiplier. Expression evaluation: groom (once per operator)."
+    )
+    bool usdGen:enabled = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Mute for this operator."
+        }
+        doc = "Mute for this operator. A disabled styler or deformer passes its upstream through unchanged; a disabled generator (Scatter, Grow, CurveSource, ReferenceSource) produces an empty curve set, so the description publishes no curves. Expression evaluation: groom (once per operator)."
+    )
+    vector3f usdGen:flowDirection = (0, 0, 1) (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Body flow direction projected onto each scale's local tangent plane."
+        }
+        doc = "Body flow direction projected onto each scale's local tangent plane. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:flowTwist = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Additional yaw rotation in degrees about the scale's local normal (+Y)."
+        }
+        doc = "Additional yaw rotation in degrees about the scale's local normal (+Y). Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:mask = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "primitive"
+            }
+            string userDocBrief = "Per-operator effect weight in [0, 1]."
+        }
+        doc = "Per-operator effect weight in [0, 1]. 1 applies the operator fully, 0 leaves the upstream curves bit-for-bit untouched. Author a literal for a uniform weight, or connect this attribute to a UsdGenExpression (to the prim, or to its outputs:result) to drive it per curve. Expression evaluation: primitive (once per curve root); override the attribute's customData usdGen:evaluation to \"point\" for a per-CV weight (use $t for the root-to-tip parameter)."
+    )
+    float usdGen:pitch = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Tip elevation pitch in degrees about local lateral axis (+Z), lifting +X toward +Y."
+        }
+        doc = "Tip elevation pitch in degrees about local lateral axis (+Z), lifting +X toward +Y. Expression evaluation: groom (once per operator)."
+    )
+    float2[] usdGen:pitchRamp:knots = [(0, 1), (1, 1)] (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "(position, value) multiplier ramp applied to pitch along flow progress (scaleFlowT)."
+        }
+        doc = "(position, value) multiplier ramp applied to pitch along flow progress (scaleFlowT). Expression evaluation: groom (once per operator)."
+    )
+    int usdGen:prototypeCount = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Prototype bucket count used when prototypeMode is not keep (0 inherits upstream prototype range)."
+        }
+        doc = "Prototype bucket count used when prototypeMode is not keep (0 inherits upstream prototype range). Expression evaluation: groom (once per operator)."
+    )
+    rel usdGen:prototypeMap (
+        customData = {
+            string userDocBrief = "Optional 2D image map sampled at rootUV whose luminance selects prototype index when prototypeMode is map."
+        }
+        doc = "Optional 2D image map sampled at rootUV whose luminance selects prototype index when prototypeMode is map."
+    )
+    uniform token usdGen:prototypeMode = "keep" (
+        allowedTokens = ["keep", "bySize", "byFlow", "map", "random"]
+        customData = {
+            string userDocBrief = "Prototype index selection mode: keep (preserve upstream), bySize (quantized by relative scale size), byFlow (quantized along flow progress), map (sampled from usdGen:prototypeMap), or random."
+        }
+        doc = "Prototype index selection mode: keep (preserve upstream), bySize (quantized by relative scale size), byFlow (quantized along flow progress), map (sampled from usdGen:prototypeMap), or random. Expression evaluation: groom (once per operator)."
+    )
+    uniform int usdGen:seed = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Randomisation seed for this operator."
+        }
+        doc = "Randomisation seed for this operator. Every per-curve draw is keyed by (seed, curveId, salt), so the same seed reproduces the same groom exactly. Expression evaluation: groom (once per operator)."
+    )
+    rel usdGen:sizeMap (
+        customData = {
+            string userDocBrief = "Optional 2D image map sampled at rootUV whose luminance modulates scale size."
+        }
+        doc = "Optional 2D image map sampled at rootUV whose luminance modulates scale size."
+    )
+    float usdGen:sizeMax = 100 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Upper clamp for uniform scale magnitude in scene units."
+        }
+        doc = "Upper clamp for uniform scale magnitude in scene units. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:sizeMin = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Lower clamp for uniform scale magnitude in scene units."
+        }
+        doc = "Lower clamp for uniform scale magnitude in scene units. Expression evaluation: groom (once per operator)."
+    )
+    float2[] usdGen:sizeRamp:knots = [(0, 1), (1, 1)] (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "(position, value) size multiplier ramp evaluated along flow progress (scaleFlowT)."
+        }
+        doc = "(position, value) size multiplier ramp evaluated along flow progress (scaleFlowT). Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:sizeScale = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Global multiplier applied to each scale's upstream size."
+        }
+        doc = "Global multiplier applied to each scale's upstream size. Expression evaluation: groom (once per operator)."
+    )
+}
+
+class UsdGenScaleLay "UsdGenScaleLay"
+{
+    float usdGen:alignToFlow = 0.85 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Blend in [0, 1] aligning scale +X heading toward the projected flowDirection."
+        }
+        doc = "Blend in [0, 1] aligning scale +X heading toward the projected flowDirection. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:conformStrength = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Strength in [0, 1] with which scales conform to the bound surface normal and curvature."
+        }
+        doc = "Strength in [0, 1] with which scales conform to the bound surface normal and curvature. Expression evaluation: groom (once per operator)."
+    )
+    bool usdGen:enabled = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Mute for this operator."
+        }
+        doc = "Mute for this operator. A disabled styler or deformer passes its upstream through unchanged; a disabled generator (Scatter, Grow, CurveSource, ReferenceSource) produces an empty curve set, so the description publishes no curves. Expression evaluation: groom (once per operator)."
+    )
+    vector3f usdGen:flowDirection = (0, 0, 1) (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Scale flow direction used for tangent alignment and imbrication shingle ranking."
+        }
+        doc = "Scale flow direction used for tangent alignment and imbrication shingle ranking. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:footprintLength = 0.9 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Effective scale length along prototype +X used for overlap detection (multiplied by scale.x)."
+        }
+        doc = "Effective scale length along prototype +X used for overlap detection (multiplied by scale.x). Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:footprintWidth = 0.48 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Effective scale half-width along prototype +/-Z used for overlap detection (multiplied by scale.z)."
+        }
+        doc = "Effective scale half-width along prototype +/-Z used for overlap detection (multiplied by scale.z). Expression evaluation: groom (once per operator)."
+    )
+    int usdGen:iterations = 6 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Number of relaxation passes resolving scale-to-scale and scale-to-surface penetrations."
+        }
+        doc = "Number of relaxation passes resolving scale-to-scale and scale-to-surface penetrations. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:layAngle = 10 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Target resting pitch elevation in degrees above the local surface tangent plane."
+        }
+        doc = "Target resting pitch elevation in degrees above the local surface tangent plane. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:layerThickness = 0.003 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Minimum normal separation in scene units maintained between overlapping scale plates."
+        }
+        doc = "Minimum normal separation in scene units maintained between overlapping scale plates. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:mask = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "primitive"
+            }
+            string userDocBrief = "Per-operator effect weight in [0, 1]."
+        }
+        doc = "Per-operator effect weight in [0, 1]. 1 applies the operator fully, 0 leaves the upstream curves bit-for-bit untouched. Author a literal for a uniform weight, or connect this attribute to a UsdGenExpression (to the prim, or to its outputs:result) to drive it per curve. Expression evaluation: primitive (once per curve root); override the attribute's customData usdGen:evaluation to \"point\" for a per-CV weight (use $t for the root-to-tip parameter)."
+    )
+    float usdGen:maxPitchLift = 18 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Maximum additional pitch lift in degrees used to shingle a scale over downstream neighbors."
+        }
+        doc = "Maximum additional pitch lift in degrees used to shingle a scale over downstream neighbors. Expression evaluation: groom (once per operator)."
+    )
+    uniform token usdGen:overlapOrder = "upstreamOver" (
+        allowedTokens = ["upstreamOver", "downstreamOver", "bySize", "byId"]
+        customData = {
+            string userDocBrief = "Imbrication stacking order: upstreamOver (shingle roof overlap), downstreamOver, bySize (larger on top), or byId."
+        }
+        doc = "Imbrication stacking order: upstreamOver (shingle roof overlap), downstreamOver, bySize (larger on top), or byId. Expression evaluation: groom (once per operator)."
+    )
+    uniform int usdGen:seed = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Randomisation seed for this operator."
+        }
+        doc = "Randomisation seed for this operator. Every per-curve draw is keyed by (seed, curveId, salt), so the same seed reproduces the same groom exactly. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:surfaceOffset = 0.002 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Minimum guaranteed clearance in scene units above the bound surface mesh."
+        }
+        doc = "Minimum guaranteed clearance in scene units above the bound surface mesh. Expression evaluation: groom (once per operator)."
+    )
+}
+
+class UsdGenScaleStyle "UsdGenScaleStyle"
+{
+    float usdGen:aspectJitter = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Deterministic fractional length-vs-width aspect variation in [0, 0.8]."
+        }
+        doc = "Deterministic fractional length-vs-width aspect variation in [0, 0.8]. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:chippedFraction = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Fraction in [0, 1] of scales receiving heavy battle-chipped wear spikes and slight size notches."
+        }
+        doc = "Fraction in [0, 1] of scales receiving heavy battle-chipped wear spikes and slight size notches. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:edgeWear = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Baseline surface wear and edge abrasion intensity in [0, 1] written into scaleWear."
+        }
+        doc = "Baseline surface wear and edge abrasion intensity in [0, 1] written into scaleWear. Expression evaluation: groom (once per operator)."
+    )
+    bool usdGen:enabled = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Mute for this operator."
+        }
+        doc = "Mute for this operator. A disabled styler or deformer passes its upstream through unchanged; a disabled generator (Scatter, Grow, CurveSource, ReferenceSource) produces an empty curve set, so the description publishes no curves. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:flare = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Additional tip flare pitch in degrees modulated by usdGen:flare:knots along flow progress."
+        }
+        doc = "Additional tip flare pitch in degrees modulated by usdGen:flare:knots along flow progress. Expression evaluation: groom (once per operator)."
+    )
+    float2[] usdGen:flare:knots = [(0, 1), (1, 1)] (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "(position, value) ramp modulating flare along flow progress (scaleFlowT)."
+        }
+        doc = "(position, value) ramp modulating flare along flow progress (scaleFlowT). Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:liftNoise = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Coherent 2D fBm pitch ruffle amplitude in degrees sampled in rootUV."
+        }
+        doc = "Coherent 2D fBm pitch ruffle amplitude in degrees sampled in rootUV. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:mask = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "primitive"
+            }
+            string userDocBrief = "Per-operator effect weight in [0, 1]."
+        }
+        doc = "Per-operator effect weight in [0, 1]. 1 applies the operator fully, 0 leaves the upstream curves bit-for-bit untouched. Author a literal for a uniform weight, or connect this attribute to a UsdGenExpression (to the prim, or to its outputs:result) to drive it per curve. Expression evaluation: primitive (once per curve root); override the attribute's customData usdGen:evaluation to \"point\" for a per-CV weight (use $t for the root-to-tip parameter)."
+    )
+    float usdGen:noiseFrequency = 4 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Spatial frequency of the coherent 2D liftNoise field in rootUV."
+        }
+        doc = "Spatial frequency of the coherent 2D liftNoise field in rootUV. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:pitchJitter = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Maximum deterministic per-scale pitch variation in degrees."
+        }
+        doc = "Maximum deterministic per-scale pitch variation in degrees. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:rollJitter = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Maximum deterministic per-scale roll variation in degrees."
+        }
+        doc = "Maximum deterministic per-scale roll variation in degrees. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:rollWave = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Sinusoidal lateral roll wave amplitude in degrees across rootUV."
+        }
+        doc = "Sinusoidal lateral roll wave amplitude in degrees across rootUV. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:rowShift = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Lateral brick-course stagger offset along local +Z proportional to scale width."
+        }
+        doc = "Lateral brick-course stagger offset along local +Z proportional to scale width. Expression evaluation: groom (once per operator)."
+    )
+    uniform int usdGen:seed = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Randomisation seed for this operator."
+        }
+        doc = "Randomisation seed for this operator. Every per-curve draw is keyed by (seed, curveId, salt), so the same seed reproduces the same groom exactly. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:sizeJitter = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Deterministic fractional uniform size variation in [0, 0.9]."
+        }
+        doc = "Deterministic fractional uniform size variation in [0, 0.9]. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:waveFrequency = 4 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Spatial frequency of the lateral roll wave in rootUV cycles."
+        }
+        doc = "Spatial frequency of the lateral roll wave in rootUV cycles. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:yawJitter = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Maximum deterministic per-scale yaw variation in degrees."
+        }
+        doc = "Maximum deterministic per-scale yaw variation in degrees. Expression evaluation: groom (once per operator)."
+    )
+}
+
+class UsdGenScaleStamp "UsdGenScaleStamp"
+{
+    color3f usdGen:accentColor = (0.78, 0.68, 0.28) (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Accent highlight / band / metallic rim color in linear RGB."
+        }
+        doc = "Accent highlight / band / metallic rim color in linear RGB. Expression evaluation: groom (once per operator)."
+    )
+    color3f usdGen:baseColor = (0.18, 0.44, 0.28) (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Primary scale body color in linear RGB."
+        }
+        doc = "Primary scale body color in linear RGB. Expression evaluation: groom (once per operator)."
+    )
+    bool usdGen:enabled = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Mute for this operator."
+        }
+        doc = "Mute for this operator. A disabled styler or deformer passes its upstream through unchanged; a disabled generator (Scatter, Grow, CurveSource, ReferenceSource) produces an empty curve set, so the description publishes no curves. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:hueJitter = 0.02 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Coherent per-scale HSV hue variation in [0, 0.5]."
+        }
+        doc = "Coherent per-scale HSV hue variation in [0, 0.5]. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:iridescence = 0.25 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Thin-film iridescence strength in [0, 1] emitted into scaleIridescence."
+        }
+        doc = "Thin-film iridescence strength in [0, 1] emitted into scaleIridescence. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:layerShading = 0.12 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Per-layer brightness/occlusion modulation driven by UsdGenScaleLay's scaleLayer channel."
+        }
+        doc = "Per-layer brightness/occlusion modulation driven by UsdGenScaleLay's scaleLayer channel. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:mask = 1 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "primitive"
+            }
+            string userDocBrief = "Per-operator effect weight in [0, 1]."
+        }
+        doc = "Per-operator effect weight in [0, 1]. 1 applies the operator fully, 0 leaves the upstream curves bit-for-bit untouched. Author a literal for a uniform weight, or connect this attribute to a UsdGenExpression (to the prim, or to its outputs:result) to drive it per curve. Expression evaluation: primitive (once per curve root); override the attribute's customData usdGen:evaluation to \"point\" for a per-CV weight (use $t for the root-to-tip parameter)."
+    )
+    float usdGen:metallic = 0.05 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Base metallic response in [0, 1] emitted into scaleMetallic."
+        }
+        doc = "Base metallic response in [0, 1] emitted into scaleMetallic. Expression evaluation: groom (once per operator)."
+    )
+    uniform token usdGen:pattern = "diamond" (
+        allowedTokens = ["gradient", "banded", "diamond", "spotted", "mottled", "iridescent"]
+        customData = {
+            string userDocBrief = "Procedural scale pattern: gradient, banded, diamond, spotted, mottled, or iridescent."
+        }
+        doc = "Procedural scale pattern: gradient, banded, diamond, spotted, mottled, or iridescent. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:patternContrast = 0.85 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Pattern contrast in [0, 1] blending secondary and accent markings over baseColor."
+        }
+        doc = "Pattern contrast in [0, 1] blending secondary and accent markings over baseColor. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:patternFrequency = 4.5 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Spatial frequency of procedural patterns across rootUV."
+        }
+        doc = "Spatial frequency of procedural patterns across rootUV. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:roughness = 0.28 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Base specular roughness in [0.02, 1] emitted into scaleRoughness."
+        }
+        doc = "Base specular roughness in [0.02, 1] emitted into scaleRoughness. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:roughnessJitter = 0.08 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Per-scale roughness variation in [0, 0.5]."
+        }
+        doc = "Per-scale roughness variation in [0, 0.5]. Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:saturationJitter = 0.06 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Coherent per-scale HSV saturation variation in [0, 0.5]."
+        }
+        doc = "Coherent per-scale HSV saturation variation in [0, 0.5]. Expression evaluation: groom (once per operator)."
+    )
+    color3f usdGen:secondaryColor = (0.06, 0.12, 0.08) (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Secondary pattern / dark saddle / border color in linear RGB."
+        }
+        doc = "Secondary pattern / dark saddle / border color in linear RGB. Expression evaluation: groom (once per operator)."
+    )
+    uniform int usdGen:seed = 0 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Randomisation seed for this operator."
+        }
+        doc = "Randomisation seed for this operator. Every per-curve draw is keyed by (seed, curveId, salt), so the same seed reproduces the same groom exactly. Expression evaluation: groom (once per operator)."
+    )
+    uniform token usdGen:stampMode = "procedural" (
+        allowedTokens = ["procedural", "surfaceMap", "blend"]
+        customData = {
+            string userDocBrief = "Color stamping mode: procedural (built-in pattern), surfaceMap (2D body map sampled at rootUV), or blend (surfaceMap modulated by procedural pattern)."
+        }
+        doc = "Color stamping mode: procedural (built-in pattern), surfaceMap (2D body map sampled at rootUV), or blend (surfaceMap modulated by procedural pattern). Expression evaluation: groom (once per operator)."
+    )
+    float usdGen:surfaceBlend = 0.85 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Blend factor in [0, 1] for surfaceColorMap when stampMode is blend."
+        }
+        doc = "Blend factor in [0, 1] for surfaceColorMap when stampMode is blend. Expression evaluation: groom (once per operator)."
+    )
+    rel usdGen:surfaceColorMap (
+        customData = {
+            string userDocBrief = "Optional 2D macro body-pattern image map sampled at rootUV when stampMode is surfaceMap or blend."
+        }
+        doc = "Optional 2D macro body-pattern image map sampled at rootUV when stampMode is surfaceMap or blend."
+    )
+    float usdGen:valueJitter = 0.08 (
+        customData = {
+            dictionary usdGen = {
+                string evaluation = "groom"
+            }
+            string userDocBrief = "Coherent per-scale HSV value variation in [0, 0.5]."
+        }
+        doc = "Coherent per-scale HSV value variation in [0, 0.5]. Expression evaluation: groom (once per operator)."
+    )
+}
+
 class UsdGenFeatherRachis "UsdGenFeatherRachis"
 {
     float usdGen:arch = 18 (

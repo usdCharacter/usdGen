@@ -5,9 +5,11 @@
 //
 // usdGenFeatherStrands.glslfx — Storm (HdSt) surface shader for feather barbs
 // and rachii on BasisCurves prims. Preserves per-CV stamped displayColor
-// (textures and procedural feather patterns), adds anisotropic Kajiya-Kay
-// barb sheen, glossy keratin rachis specular via featherRoughness, view-angle
-// structural iridescence via featherIridescence, and backlit translucency.
+// (textures and procedural feather patterns), applies root-to-tip feather
+// pocket self-occlusion via featherUV for crisp overlapping plumage depth,
+// anisotropic Kajiya-Kay barb ribbon specular sheen, glossy keratin rachis
+// highlights via featherRoughness, angle-dependent structural iridescence via
+// featherIridescence, and backlit rim translucency.
 
 -- configuration
 {
@@ -124,7 +126,7 @@ vec3 UsdGenFeatherDomeIrradiance(vec3 N, mat4 worldToLightTransform)
     return HdGet_domeLightIrradiance(
         UsdGenFeatherSafeNorm((domeXf * vec4(N, 0.0)).xyz, N)).rgb;
 #else
-    return vec3(0.55, 0.58, 0.64);
+    return vec3(0.42, 0.46, 0.54);
 #endif
 }
 
@@ -133,14 +135,45 @@ vec4 surfaceShader(vec4 Peye, vec3 Neye, vec4 color, vec4 patchCoord)
     vec3 P = Peye.xyz / (abs(Peye.w) > 1e-8 ? Peye.w : 1.0);
     vec3 V = UsdGenFeatherSafeNorm(-P, vec3(0.0, 0.0, 1.0));
     vec3 T = UsdGenFeatherSafeNorm(inData.Neye, vec3(0.0, 1.0, 0.0));
-    // Reconstruct a view-facing strand normal perpendicular to the tangent T.
-    vec3 N = UsdGenFeatherSafeNorm(V - T * dot(V, T), UsdGenFeatherSafeNorm(Neye, vec3(0.0, 0.0, 1.0)));
+
+    // Preserve macro geometric shading normal Neye for true 3D form volume
+    // across curved bodies/spheres, while using the tangent T for anisotropic
+    // barb sheen. Fall back to view-facing strand normal only if Neye is degenerate.
+    vec3 Nview = UsdGenFeatherSafeNorm(V - T * dot(V, T), vec3(0.0, 0.0, 1.0));
+    float nLen2 = dot(Neye, Neye);
+    vec3 Ngeom = nLen2 > 1e-8 ? Neye * inversesqrt(nLen2) : Nview;
+    if (dot(Ngeom, V) < 0.0) Ngeom = -Ngeom;
+    // Slight cylinder wrap toward V while preserving 3D directional curvature.
+    vec3 N = UsdGenFeatherSafeNorm(mix(Ngeom, Nview, 0.28), Nview);
+
+    vec2 fuv = vec2(0.5, 0.65);
+#ifdef HD_HAS_featherUV
+    fuv = clamp(HdGet_featherUV(), vec2(0.0), vec2(1.0));
+#endif
+    float du = abs(fuv.x - 0.5) * 2.0;    // 0 at central rachis, 1 at outer vane edge
+    float vAlong = fuv.y;                  // 0 at tucked base, 1 at exposed feather tip
+
+    // Crisp feather-overlap pocket AO: tucked lower half of each feather sits in
+    // rich shadow underneath upstream neighbors; exposed tip & outer vane emerge cleanly.
+    float pocketAO = mix(0.24, 1.0, smoothstep(0.05, 0.68, vAlong));
+    // Subtle central rachis groove depth + delicate silky vane-crown highlight.
+    float rachisGroove = 1.0 - 0.18 * exp(-du * du * 42.0) * smoothstep(0.10, 0.45, vAlong);
+    float outerRimMask = smoothstep(0.58, 0.98, max(du, vAlong * 0.92));
+
+    // Per-strand micro-variation breaks up flat uniform shading across neighboring barbs.
+    float strandVar = 0.0;
+#ifdef HD_HAS_hairId
+    float hid = HdGet_hairId();
+    strandVar = fract(sin(hid * 12.9898 + 78.233) * 43758.5453) - 0.5;
+#endif
 
     vec3 albedo = HdGet_baseColor().rgb;
 #ifdef HD_HAS_displayColor
     albedo = color.rgb;
 #endif
     albedo *= HdGet_colorTint().rgb;
+    albedo *= (1.0 + strandVar * 0.08);
+    albedo *= rachisGroove;
 
     float rough = clamp(HdGet_roughness(), 0.08, 1.0);
 #ifdef HD_HAS_featherRoughness
@@ -160,15 +193,18 @@ vec4 surfaceShader(vec4 Peye, vec3 Neye, vec4 color, vec4 patchCoord)
     float wrap = clamp(HdGet_diffuseWrap(), 0.0, 1.0);
     float amb = max(0.0, HdGet_ambientFill());
     float selfShadow = max(0.0, HdGet_selfShadow());
-    float specExp = mix(64.0, 10.0, rough * rough);
-    float sheenExp = mix(22.0, 6.0, rough);
+    float specExp = mix(72.0, 12.0, rough * rough);
+    float sheenExp = mix(24.0, 6.0, rough);
 
-    // Linearize authored sRGB-like displayColor slightly so stamped patterns keep rich saturation in Storm sRGB output.
-    vec3 linAlbedo = pow(clamp(albedo, vec3(0.0), vec3(1.0)), vec3(1.65));
+    // Rich sRGB->linear curve preserves deep jewel saturation and shadow contrast.
+    vec3 linAlbedo = pow(clamp(albedo, vec3(0.0), vec3(1.0)), vec3(1.85));
 
     mat3 viewToWorld3 = mat3(GetWorldToViewInverseMatrix());
     vec3 radiance = vec3(0.0);
     bool hasDome = false;
+
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float fresnelRim = pow(1.0 - ndv, 2.8);
 
 #if NUM_LIGHTS > 0
     int lightCount = int(GetLightCount());
@@ -176,13 +212,12 @@ vec4 surfaceShader(vec4 Peye, vec3 Neye, vec4 color, vec4 patchCoord)
         LightSource ls = GetLightSource(i);
         if (ls.isIndirectLight) {
             hasDome = true;
-            vec3 irr = 0.5 * (UsdGenFeatherDomeIrradiance(N, ls.worldToLightTransform) +
-                              UsdGenFeatherDomeIrradiance(-N, ls.worldToLightTransform));
-            vec3 dome = clamp(irr, vec3(0.08), vec3(1.1)) * ls.diffuse.rgb;
-            radiance += linAlbedo * dome * (amb * 0.45);
+            vec3 irr = UsdGenFeatherDomeIrradiance(N, ls.worldToLightTransform);
+            vec3 dome = clamp(irr, vec3(0.04), vec3(0.95)) * ls.diffuse.rgb;
+            radiance += linAlbedo * dome * (amb * 0.34 * pocketAO);
             if (iriGain > 1e-4) {
-                float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.0);
-                radiance += UsdGenFeatherHueShift(iriBase, fresnel * iriShift) * dome * iriGain * 0.12;
+                vec3 iriAmb = UsdGenFeatherHueShift(iriBase, (fresnelRim + vAlong * 0.25) * iriShift);
+                radiance += iriAmb * dome * iriGain * (0.04 + 0.16 * fresnelRim) * pocketAO;
             }
             continue;
         }
@@ -192,52 +227,61 @@ vec4 surfaceShader(vec4 Peye, vec3 Neye, vec4 color, vec4 patchCoord)
 
         vec3 Lworld = UsdGenFeatherSafeNorm(viewToWorld3 * L, vec3(0.0, 1.0, 0.0));
         float tau = UsdGenFeatherOpticalDepth(Lworld);
-        float shadow = exp(-selfShadow * tau * 0.45);
+        float shadow = exp(-selfShadow * tau * 0.55);
 
-        // Energy-conserving Kajiya-Kay cylinder diffuse blended with wrapped normal diffuse.
+        // Combine macro directional shading (3D volume!) with Kajiya-Kay cylinder diffuse.
         float TdotL = dot(T, L);
         float sinTL = sqrt(max(0.0, 1.0 - TdotL * TdotL));
-        float ndl = clamp((dot(N, L) + wrap) / (1.0 + wrap), 0.0, 1.0);
-        float diff = mix(sinTL, ndl, 0.50) * 0.26;
+        float rawNdl = dot(N, L);
+        float ndl = clamp((rawNdl + wrap * 0.45) / (1.0 + wrap * 0.45), 0.0, 1.0);
+        float diff = (ndl * mix(0.35, 1.0, sinTL)) * 0.30 * pocketAO;
 
-        // Anisotropic primary specular along the barb/rachis tangent.
+        // Primary glossy keratin specular ribbon perpendicular to barb tangent T.
         vec3 H = UsdGenFeatherSafeNorm(L + V, N);
         float TdotH = dot(T, H);
         float sinTH = sqrt(max(0.0, 1.0 - TdotH * TdotH));
-        float spec1 = pow(sinTH, specExp) * specGain * (0.20 - 0.10 * rough);
-        // Secondary tinted barbule sheen shifted slightly along the tangent.
-        float th2 = clamp(TdotH + 0.14, -1.0, 1.0);
+        float frontFacing = smoothstep(-0.15, 0.45, rawNdl);
+        float spec1 = pow(sinTH, specExp) * specGain * (0.28 - 0.12 * rough) * frontFacing * pocketAO;
+
+        // Secondary silky barbule sheen band shifted along the barb tangent.
+        float th2 = clamp(TdotH + 0.16, -1.0, 1.0);
         float sinTH2 = sqrt(max(0.0, 1.0 - th2 * th2));
-        float spec2 = pow(sinTH2, sheenExp) * specGain * 0.09;
+        float spec2 = pow(sinTH2, sheenExp) * specGain * 0.14 * frontFacing * pocketAO;
 
-        // Backlit subsurface transmission through thin barbs.
-        float back = pow(clamp(dot(-V, L) * 0.5 + 0.5, 0.0, 1.0), 2.5) * sinTL;
-        vec3 trans = linAlbedo * sqrt(max(linAlbedo, vec3(0.02))) * back * (transGain * 0.18);
+        // Backlit edge translucency through thin outer feather barbs.
+        float back = pow(clamp(dot(-V, L) * 0.5 + 0.5, 0.0, 1.0), 3.0) * sinTL;
+        vec3 trans = linAlbedo * sqrt(max(linAlbedo, vec3(0.03))) * back *
+                     (transGain * (0.14 + 0.24 * outerRimMask)) * pocketAO;
 
-        // Thin-film structural iridescence shifts hue with angle between H, T, and V.
+        // Angle-dependent structural iridescence concentrated along specular sheen & grazing rims
+        // (never a flat uniform diffuse wash).
         vec3 iriContrib = vec3(0.0);
         if (iriGain > 1e-4) {
-            float angleFactor = clamp(1.0 - abs(dot(V, H)), 0.0, 1.0);
-            vec3 shifted = UsdGenFeatherHueShift(iriBase, (angleFactor - 0.35) * iriShift + abs(TdotH) * iriShift * 0.5);
-            iriContrib = shifted * (0.08 * sinTL + 0.22 * pow(sinTH, sheenExp * 0.8)) * iriGain;
+            float vdh = clamp(abs(dot(V, H)), 0.0, 1.0);
+            float angleFactor = clamp(1.0 - vdh, 0.0, 1.0);
+            vec3 shifted = UsdGenFeatherHueShift(
+                iriBase, (angleFactor - 0.22 + vAlong * 0.30 + abs(TdotH) * 0.35) * iriShift);
+            float iriLobe = pow(sinTH, sheenExp * 0.72) * (0.34 + 0.28 * fresnelRim) * frontFacing;
+            iriContrib = shifted * iriLobe * iriGain * pocketAO;
         }
 
-        vec3 contrib = linAlbedo * diff + vec3(spec1) + mix(linAlbedo, vec3(1.0), 0.30) * spec2 + trans + iriContrib;
+        vec3 contrib = linAlbedo * diff + vec3(spec1) +
+                       mix(linAlbedo, vec3(1.0), 0.38) * spec2 + trans + iriContrib;
         radiance += Li * contrib * shadow;
     }
 #endif
 
     if (!hasDome) {
-        vec3 sky = vec3(0.45, 0.48, 0.54);
-        radiance += linAlbedo * sky * (amb * 0.55);
+        vec3 sky = vec3(0.36, 0.40, 0.48);
+        radiance += linAlbedo * sky * (amb * 0.40 * pocketAO);
         if (iriGain > 1e-4) {
-            float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.0);
-            radiance += UsdGenFeatherHueShift(iriBase, fresnel * iriShift) * sky * iriGain * 0.10;
+            radiance += UsdGenFeatherHueShift(iriBase, fresnelRim * iriShift) * sky * iriGain *
+                        (0.04 + 0.12 * fresnelRim) * pocketAO;
         }
     }
 
-    // Gentle highlight shoulder to prevent harsh specular clipping in Storm viewport.
-    radiance = radiance / (vec3(1.0) + max(radiance, vec3(0.0)) * 0.35);
+    // Filmic highlight shoulder keeps specular ribbons luminous without clipping to white.
+    radiance = radiance / (vec3(1.0) + max(radiance, vec3(0.0)) * 0.32);
 
     float alpha = clamp(HdGet_opacity(), 0.0, 1.0);
 #ifdef HD_HAS_displayOpacity

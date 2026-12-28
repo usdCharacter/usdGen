@@ -166,6 +166,100 @@ UsdGenRef<const UsdGenPublication> Build(UsdGenPublishContext const &ctx)
     }
     if (ids.size()) pub->ids.assign(ids.data(), ids.data() + n);
 
+    // Harvest dynamic level-1 channels as instance-interpolated primvars for
+    // Hydra/Storm. To stay well within OpenGL/Storm's per-stage SSBO budget
+    // (16 vertex storage blocks on software/desktop GL), pack the four scalar
+    // scale surface look channels into a single vec4 `scaleSurfaceParams`
+    // (roughness, iridescence, metallic, wear) and omit internal intermediate
+    // channels (`scaleFlowT`, `scaleLayer`, `scalePattern`, `scaleRootUV`) from
+    // the GPU SSBO binding table.
+    UsdGenSpan<const float> sRough, sIrid, sMetal, sWear;
+    for (UsdGenSlot s = table.StaticCount(); s < table.Size(); ++s) {
+        UsdGenChannelDesc const &d = table[s];
+        if (d.level != 1 || d.name.IsEmpty() || d.arity == 0) continue;
+        TfToken const tok(d.name.GetText());
+        if (tok == TfToken("scaleRoughness") && d.scalar == UsdGenScalar::F32 && d.arity == 1) {
+            sRough = ColumnOf<float>(set, s, n);
+            continue;
+        }
+        if (tok == TfToken("scaleIridescence") && d.scalar == UsdGenScalar::F32 && d.arity == 1) {
+            sIrid = ColumnOf<float>(set, s, n);
+            continue;
+        }
+        if (tok == TfToken("scaleMetallic") && d.scalar == UsdGenScalar::F32 && d.arity == 1) {
+            sMetal = ColumnOf<float>(set, s, n);
+            continue;
+        }
+        if (tok == TfToken("scaleWear") && d.scalar == UsdGenScalar::F32 && d.arity == 1) {
+            sWear = ColumnOf<float>(set, s, n);
+            continue;
+        }
+        if (tok == TfToken("scaleFlowT") || tok == TfToken("scaleLayer") ||
+            tok == TfToken("scalePattern") || tok == TfToken("scaleRootUV")) {
+            continue;
+        }
+
+        UsdGenInstancesPublication::ExtraPrimvar ep;
+        ep.name = tok;
+        if (ep.name == TfToken("displayColor")) ep.role = TfToken("color");
+        else if (ep.name == TfToken("st")) ep.role = TfToken("textureCoordinate");
+
+        if (d.scalar == UsdGenScalar::F32) {
+            UsdGenSpan<const float> const col = ColumnOf<float>(set, s, n * d.arity);
+            if (col.size() < n * d.arity) continue;
+            if (d.arity == 1) {
+                VtFloatArray a(n);
+                std::memcpy(a.data(), col.data(), n * sizeof(float));
+                ep.bytes = n * sizeof(float);
+                ep.values = VtValue::Take(a);
+            } else if (d.arity == 2) {
+                VtVec2fArray a(n);
+                for (size_t i = 0; i < n; ++i) a[i] = GfVec2f(col[i * 2], col[i * 2 + 1]);
+                ep.bytes = n * sizeof(GfVec2f);
+                ep.values = VtValue::Take(a);
+            } else if (d.arity == 3) {
+                VtVec3fArray a(n);
+                for (size_t i = 0; i < n; ++i) a[i] = GfVec3f(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
+                ep.bytes = n * sizeof(GfVec3f);
+                ep.values = VtValue::Take(a);
+            } else if (d.arity == 4) {
+                VtVec4fArray a(n);
+                for (size_t i = 0; i < n; ++i)
+                    a[i] = GfVec4f(col[i * 4], col[i * 4 + 1], col[i * 4 + 2], col[i * 4 + 3]);
+                ep.bytes = n * sizeof(GfVec4f);
+                ep.values = VtValue::Take(a);
+            } else {
+                continue;
+            }
+        } else if (d.scalar == UsdGenScalar::I32 && d.arity == 1) {
+            UsdGenSpan<const int32_t> const col = ColumnOf<int32_t>(set, s, n);
+            if (col.size() < n) continue;
+            VtIntArray a(n);
+            std::memcpy(a.data(), col.data(), n * sizeof(int32_t));
+            ep.bytes = n * sizeof(int32_t);
+            ep.values = VtValue::Take(a);
+        } else {
+            continue;
+        }
+        pub->extraPrimvars.push_back(std::move(ep));
+    }
+
+    if (!sRough.empty() || !sIrid.empty() || !sMetal.empty() || !sWear.empty()) {
+        UsdGenInstancesPublication::ExtraPrimvar packed;
+        packed.name = TfToken("scaleSurfaceParams");
+        VtVec4fArray a(n);
+        for (size_t i = 0; i < n; ++i) {
+            float const r = i < sRough.size() ? sRough[i] : 0.28f;
+            float const ir = i < sIrid.size() ? sIrid[i] : 0.25f;
+            float const m = i < sMetal.size() ? sMetal[i] : 0.08f;
+            float const w = i < sWear.size() ? sWear[i] : 0.0f;
+            a[i] = GfVec4f(r, ir, m, w);
+        }
+        packed.bytes = n * sizeof(GfVec4f);
+        packed.values = VtValue::Take(a);
+        pub->extraPrimvars.push_back(std::move(packed));
+    }
+
     if (ctx.spec) {
         pub->xformMatrix = usdGenUsd::ToHost(ctx.spec->xformMatrix);
         if (usdGenUsd::UsdGenPresentation const *p = usdGenUsd::Presentation(*ctx.spec)) {
@@ -179,6 +273,15 @@ UsdGenRef<const UsdGenPublication> Build(UsdGenPublishContext const &ctx)
     h.Arr(pub->scales);
     h.Arr(pub->protoIndices);
     h.Arr(pub->ids);
+    for (auto const &ep : pub->extraPrimvars) {
+        h.Str(ep.name.GetString());
+        h.Str(ep.role.GetString());
+        if (ep.values.IsHolding<VtFloatArray>()) h.Arr(ep.values.UncheckedGet<VtFloatArray>());
+        else if (ep.values.IsHolding<VtVec2fArray>()) h.Arr(ep.values.UncheckedGet<VtVec2fArray>());
+        else if (ep.values.IsHolding<VtVec3fArray>()) h.Arr(ep.values.UncheckedGet<VtVec3fArray>());
+        else if (ep.values.IsHolding<VtVec4fArray>()) h.Arr(ep.values.UncheckedGet<VtVec4fArray>());
+        else if (ep.values.IsHolding<VtIntArray>()) h.Arr(ep.values.UncheckedGet<VtIntArray>());
+    }
     h.Bytes(pub->xformMatrix.data(), 16 * sizeof(double));
     h.Str(pub->purpose.GetString());
     h.Str(pub->visibility.GetString());
@@ -190,9 +293,12 @@ size_t Bytes(UsdGenPublication const &p)
 {
     UsdGenInstancesPublication const *pub = UsdGenInstancesPublicationOf(&p);
     if (!pub) return 0;
+    size_t extraBytes = 0;
+    for (auto const &ep : pub->extraPrimvars) extraBytes += ep.bytes;
     return sizeof(*pub) + pub->translations.size() * sizeof(GfVec3f) +
            pub->rotations.size() * sizeof(GfQuath) + pub->scales.size() * sizeof(GfVec3f) +
-           pub->protoIndices.size() * sizeof(int) + pub->ids.size() * sizeof(uint64_t);
+           pub->protoIndices.size() * sizeof(int) + pub->ids.size() * sizeof(uint64_t) +
+           extraBytes;
 }
 
 void Register(UsdGenRegistrar &r)
@@ -230,12 +336,14 @@ HdSampledDataSourceHandle Sampled(SdfPath const &path)
     return HdRetainedTypedSampledDataSource<SdfPath>::New(path);
 }
 
-HdContainerDataSourceHandle InstancePrimvar(HdSampledDataSourceHandle const &values)
+HdContainerDataSourceHandle InstancePrimvar(HdSampledDataSourceHandle const &values,
+                                            TfToken const &role = TfToken())
 {
-    return HdPrimvarSchema::Builder()
-        .SetPrimvarValue(values)
-        .SetInterpolation(HdPrimvarSchema::BuildInterpolationDataSource(HdPrimvarSchemaTokens->instance))
-        .Build();
+    HdPrimvarSchema::Builder b;
+    b.SetPrimvarValue(values)
+     .SetInterpolation(HdPrimvarSchema::BuildInterpolationDataSource(HdPrimvarSchemaTokens->instance));
+    if (!role.IsEmpty()) b.SetRole(HdPrimvarSchema::BuildRoleDataSource(role));
+    return b.Build();
 }
 
 }  // namespace
@@ -306,18 +414,38 @@ HdContainerDataSourceHandle UsdGenBuildInstancerDataSource(UsdGenInstancesPublic
             .SetInstanceIndices(HdRetainedSmallVectorDataSource::New(indexSources.size(), indexSources.data()))
             .Build();
 
-    TfToken const primvarNames[3] = {HdInstancerTokens->instanceTranslations, HdInstancerTokens->instanceRotations,
-                                     HdInstancerTokens->instanceScales};
-    HdDataSourceBaseHandle const primvarValues[3] = {
+    std::vector<TfToken> primvarNames = {HdInstancerTokens->instanceTranslations,
+                                         HdInstancerTokens->instanceRotations,
+                                         HdInstancerTokens->instanceScales};
+    std::vector<HdDataSourceBaseHandle> primvarValues = {
         InstancePrimvar(HdRetainedTypedSampledDataSource<VtVec3fArray>::New(pub.translations)),
         InstancePrimvar(HdRetainedTypedSampledDataSource<VtQuathArray>::New(pub.rotations)),
         InstancePrimvar(HdRetainedTypedSampledDataSource<VtVec3fArray>::New(pub.scales))};
+    for (auto const &ep : pub.extraPrimvars) {
+        if (ep.name.IsEmpty()) continue;
+        HdSampledDataSourceHandle ds;
+        if (ep.values.IsHolding<VtFloatArray>()) {
+            ds = HdRetainedTypedSampledDataSource<VtFloatArray>::New(ep.values.UncheckedGet<VtFloatArray>());
+        } else if (ep.values.IsHolding<VtVec2fArray>()) {
+            ds = HdRetainedTypedSampledDataSource<VtVec2fArray>::New(ep.values.UncheckedGet<VtVec2fArray>());
+        } else if (ep.values.IsHolding<VtVec3fArray>()) {
+            ds = HdRetainedTypedSampledDataSource<VtVec3fArray>::New(ep.values.UncheckedGet<VtVec3fArray>());
+        } else if (ep.values.IsHolding<VtVec4fArray>()) {
+            ds = HdRetainedTypedSampledDataSource<VtVec4fArray>::New(ep.values.UncheckedGet<VtVec4fArray>());
+        } else if (ep.values.IsHolding<VtIntArray>()) {
+            ds = HdRetainedTypedSampledDataSource<VtIntArray>::New(ep.values.UncheckedGet<VtIntArray>());
+        } else {
+            continue;
+        }
+        primvarNames.push_back(ep.name);
+        primvarValues.push_back(InstancePrimvar(ds, ep.role));
+    }
 
     std::vector<TfToken> names = {HdInstancerTopologySchema::GetSchemaToken(), HdPrimvarsSchema::GetSchemaToken(),
                                   HdXformSchema::GetSchemaToken(), HdVisibilitySchema::GetSchemaToken()};
     std::vector<HdDataSourceBaseHandle> values = {
         topology,
-        HdRetainedContainerDataSource::New(3, primvarNames, primvarValues),
+        HdRetainedContainerDataSource::New(primvarNames.size(), primvarNames.data(), primvarValues.data()),
         // Translations are in description space: the description's world
         // matrix, replacing any inherited chain, as tiles carry it.
         HdXformSchema::Builder()

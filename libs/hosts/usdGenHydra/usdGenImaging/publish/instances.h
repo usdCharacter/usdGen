@@ -28,18 +28,29 @@
 #include <cstdint>
 #include <string>
 
+#include "pxr/base/vt/value.h"
+#include <vector>
+
 namespace usdGenImaging {
 
 /// One cook's instances. Immutable once built.
 class UsdGenInstancesPublication final : public usdGen::UsdGenPublication
 {
 public:
+    struct ExtraPrimvar {
+        PXR_NS::TfToken name;
+        PXR_NS::TfToken role;
+        PXR_NS::VtValue values;
+        size_t bytes = 0;
+    };
+
     explicit UsdGenInstancesPublication(usdGen::UsdGenTypeId type) noexcept;
     PXR_NS::VtVec3fArray translations;   // description space
     PXR_NS::VtQuathArray rotations;      // USD's PointInstancer encoding
     PXR_NS::VtVec3fArray scales;
     PXR_NS::VtIntArray protoIndices;
     PXR_NS::VtUInt64Array ids;           // empty without an Id channel
+    std::vector<ExtraPrimvar> extraPrimvars;  // dynamic level-1 channels (interpolation=instance)
     PXR_NS::GfMatrix4d xformMatrix{1.0}; // description world matrix
     PXR_NS::TfToken purpose, visibility; // inherited by hand, as tiles do
     uint64_t digest = 0;                 // FNV-1a over everything above

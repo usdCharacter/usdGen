@@ -1352,6 +1352,13 @@ _HReadNode(HdSceneIndexBase &input, SdfPath const &p, _HdTime t)
         maskMaps("colorMap", "usdGen:colorMap");
         maskMaps("surfaceColorMap", "usdGen:surfaceColorMap");
     }
+    if (node.type == TfToken("UsdGenScaleProfile")) {
+        maskMaps("sizeMap", "usdGen:sizeMap");
+        maskMaps("prototypeMap", "usdGen:prototypeMap");
+    }
+    if (node.type == TfToken("UsdGenScaleStamp")) {
+        maskMaps("surfaceColorMap", "usdGen:surfaceColorMap");
+    }
     if (node.type == TfToken("UsdGenCurveSource") || node.type == TfToken("UsdGenDeform") ||
         node.type == TfToken("UsdGenGuideInterpolate")) {
         SdfPathVector regionMap;

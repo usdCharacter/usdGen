@@ -1202,7 +1202,11 @@ BuildGraphDescFromStage(
                   node.type == TfToken("UsdGenFeatherRachis")) &&
                  fullName == "usdGen:lengthMap") ||
                 (node.type == TfToken("UsdGenFeatherStamp") &&
-                 (fullName == "usdGen:colorMap" || fullName == "usdGen:surfaceColorMap"));
+                 (fullName == "usdGen:colorMap" || fullName == "usdGen:surfaceColorMap")) ||
+                (node.type == TfToken("UsdGenScaleProfile") &&
+                 (fullName == "usdGen:sizeMap" || fullName == "usdGen:prototypeMap")) ||
+                (node.type == TfToken("UsdGenScaleStamp") &&
+                 fullName == "usdGen:surfaceColorMap");
             SdfPathVector *bucket = &node.references;
             if (isMaskMap) {
                 SdfPathVector targets;

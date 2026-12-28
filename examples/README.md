@@ -15,10 +15,16 @@ and render headlessly:
 | `scatter-grow-plane.usda` | CPU | the smallest groom: Scatter -> Grow |
 | `styled-fur-plane.usda` | CPU | Grow -> Noise -> Length -> Width |
 | `scales-plane.usda` | CPU | scales, not curves: Scatter -> ScaleGrow -> ScaleJitter, published as a Hydra instancer of two prototype meshes |
+| `scales/scale-hero-types.usda` | CPU | gallery of four distinct scale morphologies & shaders: keeled emerald/gold dragon diamond scales, iridescent cycloid fish/boa scales, glossy coral-snake banded scales, and battle-worn hammered metallic armor scales |
+| `scales/scale-laminated-comparison.usda` | CPU | side-by-side curved domes comparing non-interpenetrating roof-shingle lamination (`UsdGenScaleLay`) vs raw unlaminated scales |
+| `scales/scale-body-stamping.usda` | CPU | whole-body macro texture stamping (`surfaceColorMap`) + `sizeMap` dorsal-to-flank graduation + `prototypeMode="bySize"` switching flank scales to keeled dorsal ridge scutes + lamination |
+| `scales/scale-styled-armor.usda` | CPU | full 6-op stack (`Scatter -> ScaleGrow -> ScaleProfile -> ScaleLay -> ScaleStyle -> ScaleStamp`) on a curved torso with flared plates, roll waves, chipped battle wear, and metallic/iridescent shading |
+| `scales/scale-sphere.usda` | CPU | full 3D sphere clad in laminated emerald/gold dragon diamond scales and dorsal scutes flowing crown-to-base |
 | `feathers/feather-hero-showcase.usda` | CPU | five hero feathers: barred hawk remige, iridescent peacock ocellus, scalloped blue jay covert, 2D image-stamped kingfisher feather, and ruffled mottled owl feather |
 | `feathers/feather-laminated-surface.usda` | CPU | side-by-side curved domes comparing non-interpenetrating lamination (`UsdGenFeatherLay`) vs unlaminated feathers |
 | `feathers/feather-body-stamping.usda` | CPU | whole-body plumage macro texture stamping (`surfaceColorMap`) + `lengthMap` covert-to-remige graduation + lamination |
 | `feathers/feather-styled-plumage.usda` | CPU | dense scattered & laminated plumage styled with `UsdGenFeatherStyle` (barb clumping, ruffle, fray, downy fluff, orientation jitter) |
+| `feathers/feather-sphere.usda` | CPU | full 3D sphere clad in laminated iridescent scalloped feathers flowing crown-to-base without interpenetrations |
 | `expression-width-plane.usda` | CPU | connected SeExpr parameters: a root-to-tip width and a frizz mask |
 | `guide-interpolate-plane.usda` | CPU | a guide-curve groom: strands interpolated between sparse guides, parted by a region field. The `region` variant set picks a `geoSampler` voronoi over the guide roots (`voronoi`), a Ptex region map (`ptexMap`) or no regions (`smooth`) |
 | `clump-ptex-plane.usda` | CPU | clumping from Ptex maps: a region map decides clump membership, a second map the clump tightness; two clump levels |

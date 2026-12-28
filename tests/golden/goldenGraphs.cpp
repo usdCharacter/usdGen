@@ -417,6 +417,41 @@ UsdGenGraphDesc MakeOp(std::string const &type, bool tuned)
         desc.terminal = OpPath();
         return desc;
     }
+    if (type == "UsdGenScaleProfile" || type == "UsdGenScaleLay" ||
+        type == "UsdGenScaleStyle" || type == "UsdGenScaleStamp") {
+        UsdGenGraphDesc desc = Base();
+        desc.surfaces.push_back(Skin("skin", kSkinFaces, 1.0f, false));
+        UsdGenNodeDesc scatter = Node("scatter", "UsdGenScatter", 42);
+        scatter.surfaces = {P("skin")};
+        scatter.params = {Param("density", V(120.0f))};
+        UsdGenNodeDesc grow = Node("grow", "UsdGenScaleGrow", 43);
+        grow.inputs = {P("scatter")};
+        grow.params = {Param("size", V(0.06f)), Param("sizeRandom", V(0.25f)),
+                       Param("tilt", V(12.0f)), Param("prototypeCount", V(3))};
+        desc.nodes = {scatter, grow};
+        op.inputs = {P("grow")};
+        if (type == "UsdGenScaleProfile") {
+            Tune(&op, tuned, {Param("sizeScale", V(1.15f)),
+                              Param("aspectRatio", V(usdGen::UsdGenVec3f(1.3f, 0.9f, 0.85f))),
+                              Param("alignToFlow", V(0.9f)), Param("pitch", V(8.0f)),
+                              Param("prototypeMode", V(TfToken("bySize"))),
+                              Param("prototypeCount", V(3))});
+        } else if (type == "UsdGenScaleLay") {
+            op.surfaces = {P("skin")};
+            Tune(&op, tuned, {Param("layAngle", V(9.0f)), Param("surfaceOffset", V(0.003f)),
+                              Param("layerThickness", V(0.004f)), Param("iterations", V(5))});
+        } else if (type == "UsdGenScaleStyle") {
+            Tune(&op, tuned, {Param("flare", V(10.0f)), Param("rollWave", V(6.0f)),
+                              Param("liftNoise", V(5.0f)), Param("edgeWear", V(0.35f)),
+                              Param("chippedFraction", V(0.2f))});
+        } else {
+            Tune(&op, tuned, {Param("pattern", V(TfToken("diamond"))),
+                              Param("iridescence", V(0.45f)), Param("metallic", V(0.25f))});
+        }
+        desc.nodes.push_back(op);
+        desc.terminal = OpPath();
+        return desc;
+    }
     if (type == "UsdGenFeatherRachis" || type == "UsdGenFeatherBarbs" ||
         type == "UsdGenFeatherLay" || type == "UsdGenFeatherStyle" ||
         type == "UsdGenFeatherStamp") {
@@ -791,9 +826,13 @@ std::vector<GoldenGraph> MakeGoldenGraphs()
         desc.terminal = input;
         graphs.push_back({"chain/guided", desc});
     }
-    // Scales (step 14): Scatter -> ScaleGrow, then -> ScaleJitter.
+    // Scales (step 14): Scatter -> ScaleGrow, then -> ScaleJitter / Profile / Lay / Style / Stamp.
     graphs.push_back({"chain/scales/grow", MakeOp("UsdGenScaleGrow", true)});
     graphs.push_back({"chain/scales/jitter", MakeOp("UsdGenScaleJitter", true)});
+    graphs.push_back({"chain/scales/profile", MakeOp("UsdGenScaleProfile", true)});
+    graphs.push_back({"chain/scales/lay", MakeOp("UsdGenScaleLay", true)});
+    graphs.push_back({"chain/scales/style", MakeOp("UsdGenScaleStyle", true)});
+    graphs.push_back({"chain/scales/stamp", MakeOp("UsdGenScaleStamp", true)});
     // Feathers: Scatter -> FeatherRachis -> FeatherBarbs -> FeatherLay/Style/Stamp.
     graphs.push_back({"chain/feathers/rachis", MakeOp("UsdGenFeatherRachis", true)});
     graphs.push_back({"chain/feathers/barbs", MakeOp("UsdGenFeatherBarbs", true)});
